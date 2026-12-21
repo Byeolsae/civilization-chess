@@ -1,1 +1,48 @@
-.display-host{position:fixed;inset:0;overflow:hidden;background:#070b10;overscroll-behavior:none}.display-frame-space{position:relative;flex:none}.display-frame-space>iframe{position:absolute;left:0;top:0;border:0;display:block;transform-origin:0 0;background:#070b10}.settings-display-select{max-width:100%;min-height:44px;padding:10px 14px;background:#111c28;color:#f1dfbd;border:1px solid #c7ae7855;border-radius:4px;font:inherit}.settings-display-select option{background:#111c28;color:#f1dfbd}
+.display-host {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  background: #070b10;
+  overscroll-behavior: none;
+}
+
+.display-host > iframe {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+  display: block;
+  border: 0;
+  background: inherit;
+}
+.settings-display-select{max-width:100%;min-height:44px;padding:10px 14px;background:#111c28;color:#f1dfbd;border:1px solid #c7ae7855;border-radius:4px;font:inherit}.settings-display-select option{background:#111c28;color:#f1dfbd}
+
+.home-display-tools, .fullscreen-control button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fullscreen-control { position: relative; flex: none; }
+.fullscreen-control button {
+  justify-content: center;
+  min-width: 144px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #c7ae7866;
+  border-radius: 8px;
+  color: #f1dfbd;
+  background: #101b20;
+  font-size: 14px;
+  font-weight: 600;
+}
+.fullscreen-control button:hover { background: #25333a; border-color: #c7ae78; }
+.fullscreen-control [role="alert"] {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 280px;
+  padding: 12px;
+  color: #fff;
+  background: #38251e;
+}
