@@ -426,7 +426,7 @@ function GameSession({online,practice,onReset,onExit}: {
           {reviewPly!==null?<MatchReview game={game} players={players} initialPly={reviewPly} flipped={flipped} viewer={settings.mode==='local'?game.turn():settings.humanColor}/>:<>
           {translateUi(playerBar(topColor))}
           <div className={`board-with-evaluation ${game instanceof AbilityGame ? 'board-with-active' : ''}`}>
-          {translateUi(game instanceof AbilityGame && <aside className="skill-rail" aria-label={translateUi("문명과 기물 능력")}>
+          {translateUi(game instanceof AbilityGame && <aside className="skill-rail" data-civilization={players[activeOwner]} aria-label={translateUi("문명과 기물 능력")}>
             {choosingLaw && <button className="active-skill-button passive-placement-button armed" disabled={!placementHuman} onClick={()=>document.getElementById('law-selection')?.scrollIntoView({behavior:'smooth',block:'center'})}><ScrollText size={24}/><span>{translateUi('12표법')}</span><small>{translateUi('법 선택')}</small></button>}
             {translateUi(placementOwner && !choosingLaw && <>
               <span className="skill-rail-label">{translateUi("시작 배치")}</span>
@@ -436,8 +436,8 @@ function GameSession({online,practice,onReset,onExit}: {
               </button>
             </>)}
             <span className="skill-rail-label">{translateUi("액티브")}</span>
-            <ActiveButton game={game} target={activeTarget} owner={activeOwner} onToggle={() => { setSelected(null); activeTarget.toggle(); }} />
-            <PieceSkillButtons game={game} square={selected} mode={pieceMode} enabled={humanTurn && !confirm && !promotion && !game.state.duel && !activeTarget.armed} onMode={mode => { setPieceMode(mode); setPieceCargo(mode === 'deploy' ? pieceInfo?.cargo[0] ?? '' : ''); }} />
+            <ActiveButton civilization={players[activeOwner]} game={game} target={activeTarget} owner={activeOwner} onToggle={() => { setSelected(null); activeTarget.toggle(); }} />
+            <PieceSkillButtons civilization={players[activeOwner]} owner={activeOwner} game={game} square={selected} mode={pieceMode} enabled={humanTurn && !confirm && !promotion && !game.state.duel && !activeTarget.armed} onMode={mode => { setPieceMode(mode); setPieceCargo(mode === 'deploy' ? pieceInfo?.cargo[0] ?? '' : ''); }} />
           </aside>)}
           <EvaluationBar players={players} game={game} revision={revision} resigned={resigned} flipped={flipped} viewer={settings.mode === 'local' ? game.turn() : settings.humanColor} />
           <div data-board-theme={opponentCivilization(players, settings, game.turn())} className={`board-frame ${!started ? 'awaiting-start' : ''}`}>

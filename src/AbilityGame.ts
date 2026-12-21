@@ -186,9 +186,10 @@ export class AbilityGame extends Chess {
   lawApplies(c: Color, law: RomanLaw) {
     return this.state.laws?.[other(c)] === law && !this.has(c, "twelve-tables");
   }
-  private cooldownPenalty(c: Color) {
+  skillCooldown(c: Color, skill: string) {
     // Both law holders retain their Roman exemption.
-    return this.lawApplies(c, "military-code") ? 1 : 0;
+    const turns = skill === "minotaur" ? 5 : skill === "ballista" ? 4 : 0;
+    return turns && this.lawApplies(c, "military-code") ? turns + 1 : turns;
   }
   has(c: Color, skill: string) {
     return Object.values(this.loadouts[c]).includes(skill);
@@ -1217,14 +1218,14 @@ export class AbilityGame extends Chess {
       for (const t of this.units())
         if (t.square && t.id !== p.id && distance(t.square, p.square!) === 1)
           this.afflict(t, "stun", 3);
-      p.cooldownUntil = this.state.turns[c] + 5 + this.cooldownPenalty(c);
+      p.cooldownUntil = this.state.turns[c] + this.skillCooldown(c, skill);
     }
     if (skill === "cleopatra" && q) {
       q.charmed = { owner: q.owner, until: this.state.turns[q.owner] + 2 };
       q.owner = c;
     }
     if (skill === "ballista" && p && q) {
-      p.cooldownUntil = this.state.turns[c] + 4 + this.cooldownPenalty(c);
+      p.cooldownUntil = this.state.turns[c] + this.skillCooldown(c, skill);
       if (!(q.type === "n" && this.has(q.owner, "sphinx") && a.quiz === false))
         if (this.capture(q)) this.creditKill(p, q);
     }

@@ -1,6 +1,6 @@
 import { translateUi } from './i18n';
 import CooldownBadge from './CooldownBadge';
-import { Swords } from 'lucide-react';
+import SkillDial from './SkillDial';
 import type { Square } from 'chess.js';
 import { AbilityGame, abilityNames } from './AbilityGame';
 import { pieceNames, type Players } from './game';
@@ -25,18 +25,28 @@ export function PieceSkillGuide({ game, square, players, mode, cargo, onCargo }:
   </section>;
 }
 
-export function PieceSkillButtons({ game, square, mode, enabled, onMode }: {
-  game: AbilityGame; square: Square | null; mode: string; enabled: boolean; onMode: (mode: string) => void;
+export function PieceSkillButtons({ owner, civilization, game, square, mode, enabled, onMode }: {
+  owner: keyof Players; civilization: Players[keyof Players]; game: AbilityGame; square: Square | null; mode: string; enabled: boolean; onMode: (mode: string) => void;
 }) {
   const info = square ? pieceSkillInfo(game, square) : null;
-  const modes = info?.skill === 'trojan' ? ['trojan', 'deploy'] : info ? [info.skill] : [];
+  const skill = info?.skill ?? game.loadouts[owner].piece;
+  const card = skills[civilization].piece.find(s => s.id === skill);
+  const capacity = skill === 'gladiator' ? 2 : game.skillCooldown(owner, skill);
+  const uses = skill === 'gladiator' && info && square ? game.unit(square)?.duelUses ?? 0 : 0;
+  const spent = capacity > 0 && uses >= capacity;
+  const modes = info && skill === 'trojan' ? ['trojan', 'deploy'] : [skill];
   return <div className="piece-skill-rail" aria-label={translateUi("기물 스킬 버튼")}>
     <span className="skill-rail-label">{translateUi("기물 스킬")}</span>
-    {translateUi(!info && <button className="active-skill-button piece-rail-button" disabled title={translateUi("보드에서 스킬을 가진 아군 기물을 선택하세요")}><Swords size={22}/><span>{translateUi("기물 선택")}</span><small>{translateUi("보드에서 선택")}</small></button>)}
-    {translateUi(info && modes.map(id => <button key={id} className={`active-skill-button piece-rail-button ${mode === id ? 'armed' : ''}`}
-      aria-pressed={mode === id} disabled={!enabled || info.automatic || (!info.actions.some(a => a.skill === id) && mode !== id)}
-      title={translateUi(info.status)} onClick={() => onMode(mode === id ? '' : id)}>
-      <>{translateUi(info.cooldown > 0 ? <CooldownBadge turns={info.cooldown}/> : <Swords size={22}/>)}</><span>{translateUi(abilityNames[id] ?? id)}</span><small>{translateUi(info.cooldown > 0 ? '대기 중' : info.automatic ? '자동 적용' : mode === id ? '선택 중 · 취소' : info.actions.some(a => a.skill === id) ? '사용하기' : '사용 불가')}</small>
-    </button>))}
+    {modes.map(id => {
+      const armed = mode === id;
+      const available = info?.actions.some(a => a.skill === id);
+      return <SkillDial key={id} piece deploy={id==='deploy'} card={card}
+        name={abilityNames[id] ?? card?.name ?? '기물 선택'} armed={armed} spent={spent}
+        disabled={!enabled || !info || info.automatic || (!available && !armed)}
+        cooldown={info?.cooldown} capacity={capacity} uses={uses}
+        status={!card ? '없음' : !info ? '기물 선택' : spent ? '사용 완료' : info.cooldown ? '대기 중' : info.automatic ? '자동 적용' : armed ? '선택 중 · 취소' : available ? '사용하기' : '사용 불가'}
+        hint={!card ? '없음' : info?.status ?? '보드에서 스킬을 가진 아군 기물을 선택하세요'}
+        onClick={() => onMode(armed ? '' : id)}/>;
+    })}
   </div>;
 }

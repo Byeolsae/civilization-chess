@@ -1,0 +1,95 @@
+/* Extend into the left gutter without changing the board's grid tracks. */
+.app-shell .skill-rail[data-civilization] {
+  --dial: var(--accent);
+  margin-left: -168px;
+  padding: 18px 12px;
+  align-items: center;
+  justify-content: safe center;
+  gap: 9px;
+  container-type: size;
+  overflow: visible;
+}
+.app-shell .skill-rail[data-civilization="greece"] { --dial: #66efe0; }
+.app-shell .skill-rail[data-civilization="egypt"] { --dial: #ffce58; }
+.app-shell .skill-rail[data-civilization="rome"] { --dial: #ff5362; }
+.skill-rail[data-civilization] .piece-skill-rail {
+  justify-items: center;
+  margin-top: 33px;
+  gap: 10px;
+}
+.skill-rail[data-civilization] .skill-rail-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #fff6db;
+  font-size: 21px;
+  letter-spacing: 1.4px;
+}
+.skill-rail-label::before, .skill-rail-label::after {
+  content: "";
+  background: var(--dial);
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+}
+.skill-rail[data-civilization] .skill-rail-label, .skill-dial b {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px #162026;
+}
+.app-shell .skill-rail .passive-placement-button { width: 136px; }
+.skill-rail .skill-dial {
+  background: transparent;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0;
+  width: 216px;
+  color: #fffaea;
+  border: none;
+  border-radius: 12px;
+  line-height: 1.2;
+  font-size: 24px;
+}
+.skill-rail .skill-dial:disabled { opacity: 1; cursor: default; }
+.skill-dial small {
+  background: #10191e;
+  color: var(--dial);
+  font-size: 18px;
+  padding: 3px 14px;
+  border-radius: 20px;
+}
+.skill-dial:disabled small { color: #dedcd6; }
+.dial-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(86px, 18cqh, 180px);
+  aspect-ratio: 1;
+  background: #162128;
+  color: var(--dial);
+  border-radius: 50%;
+  transition: transform .18s;
+}
+.dial-ring, .dial-symbol, .dial-face strong {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  fill: none;
+}
+.dial-symbol > svg { width: 54%; height: 54%; }
+.dial-symbol .draft-horse { font-size: 88px; line-height: 1; }
+.dial-face strong { font-size: 64px; color: white; }
+.dial-face:has(strong) .dial-symbol { opacity: .22; }
+.skill-dial:disabled:not(.spent) .dial-face:not(:has(strong)) { color: color-mix(in srgb,var(--dial) 45%,#687478); }
+.skill-dial.spent .dial-face { color: #929a9e; }
+.skill-dial:enabled:is(:hover,:focus-visible) .dial-face { transform: scale(1.05); }
+.skill-dial.armed .dial-face { outline: 3px solid #fff3cc; color: #fff3cc; }
+.skill-dial.armed small { background: var(--dial); color: #121719; }
+@container (height < 740px) {
+  .skill-rail .skill-dial {font-size:17px;gap:3px}
+  .skill-dial small {font-size:14px}
+  .skill-rail .dial-face {width: min(16cqh,112px)}
+}
