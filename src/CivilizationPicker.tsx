@@ -30,18 +30,18 @@ export default function CivilizationPicker({choice,color,disabled,onChoose,picks
   const candidates=useMemo(()=>filterCivilizations(query,region).filter(c=>isDraftCivilization(c.id)),[query,region,locale]);
   const visible=useMemo(()=>candidates.filter(c=>!developerMode||matchesProgress(civilizationProgress(c.id),progressFilter)),[candidates,developerMode,progressFilter]);
   const gridRef=useRef<HTMLDivElement>(null);
-  const [capacity,setCapacity]=useState({columns:5,rows:3});
+  const [capacity,setCapacity]=useState({columns:13,rows:2});
   const [page,setPage]=useState(0);
   useEffect(()=>{
     if(!rosterOnly||!gridRef.current)return;
     const observer=new ResizeObserver(([entry])=>{
-      const columns=Math.max(1,Math.floor((entry.contentRect.width+6)/86));
-      const rows=Math.max(1,Math.floor((entry.contentRect.height+6)/106));
+      const columns=Math.min(13,Math.max(1,Math.floor((entry.contentRect.width+6)/142)));
+      const rows=developerMode ? 1 : 2;
       setCapacity(old=>old.columns===columns&&old.rows===rows?old:{columns,rows});
     });
     observer.observe(gridRef.current);
     return()=>observer.disconnect();
-  },[rosterOnly]);
+  },[rosterOnly,developerMode]);
   const pageSize=capacity.columns*capacity.rows;
   const pageCount=Math.max(1,Math.ceil(visible.length/pageSize));
   const currentPage=Math.min(page,pageCount-1);
@@ -61,7 +61,7 @@ export default function CivilizationPicker({choice,color,disabled,onChoose,picks
         </button>)}
         {!visible.length&&<p className="civ-pick-empty">{text('조건에 맞는 문명이 없어요. 검색어나 필터를 바꿔보세요.','No civilizations found. Change your search or filters.')}</p>}
       </div>
-      {rosterOnly&&<nav className="civ-pick-pages" aria-label={text('문명 목록 페이지','Civilization pages')}><button disabled={currentPage===0} onClick={()=>setPage(currentPage-1)} aria-label={text('이전 문명 페이지','Previous civilizations')}>‹</button><span aria-live="polite">{currentPage+1} / {pageCount}</span><button disabled={currentPage===pageCount-1} onClick={()=>setPage(currentPage+1)} aria-label={text('다음 문명 페이지','Next civilizations')}>›</button></nav>}
+      {rosterOnly&&pageCount>1&&<nav className="civ-pick-pages" aria-label={text('문명 목록 페이지','Civilization pages')}><button disabled={currentPage===0} onClick={()=>setPage(currentPage-1)} aria-label={text('이전 문명 페이지','Previous civilizations')}>‹</button><span aria-live="polite">{currentPage+1} / {pageCount}</span><button disabled={currentPage===pageCount-1} onClick={()=>setPage(currentPage+1)} aria-label={text('다음 문명 페이지','Next civilizations')}>›</button></nav>}
     </div>
     {!rosterOnly&&<DraftCivilizationCard side="b" {...{color,choice,picks,settings}}/>}
   </div>;

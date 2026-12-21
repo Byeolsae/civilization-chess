@@ -125,3 +125,223 @@
  .home-draft-stage .draft-screen.draft-selection-room{gap:6px}
  .home-draft-stage .theater-center>.passive-pick-center{gap:6px}
 }
+
+/* Two facing civilizations above the roster, then three skill choices between them. */
+.home-screen.is-drafting .home-content.home-draft-stage:has(.draft-selection-room) {
+  width: 92%;
+  max-width: 2352px;
+  max-height: 1260px;
+}
+.draft-selection-room .draft-theater {
+  display: grid;
+  grid-template-columns: 19% minmax(0,1fr) 19%;
+  gap: 30px;
+}
+.home-screen.is-drafting .home-content.home-draft-stage:has(.is-civilization-picking) {
+  width: 94%;
+  max-width: 2400px;
+  max-height: 1320px;
+}
+.draft-selection-room .theater-civilizations {
+  grid-template-columns: 1fr 86px 1fr;
+  grid-template-rows: minmax(0,1fr) 284px;
+  gap: 24px;
+}
+.draft-selection-room .draft-theater > :is(.theater-card,.theater-center) {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-height: 0;
+  transform: none;
+  transition: opacity .2s;
+}
+.draft-versus {
+  grid-area: 1 / 2;
+  align-self: center;
+  text-align: center;
+  color: #efd29a;
+  font: italic 600 54px Georgia,serif;
+  text-shadow: 0 3px 14px #000;
+}
+.theater-civilizations .theater-white { grid-area: 1 / 1; }
+.theater-civilizations .theater-black { grid-area: 1 / 3; }
+.theater-civilizations .theater-center { grid-area: 2 / 1 / 3 / -1; }
+.draft-selection-room .draft-theater .theater-card > .duel-civ-card {
+  padding: 26px 34px;
+  border-radius: 12px;
+}
+.draft-selection-room .draft-theater .duel-card-identity h2 { font-size: 40px; }
+.draft-selection-room .draft-theater .duel-card-identity > .civ-pick-hero {
+  height: 154px;
+}
+.draft-selection-room .duel-card-identity .civ-pick-hero > .civilization-icon { max-width: 154px; }
+.draft-selection-room .draft-theater .duel-card-identity > .civ-selection-intro {
+  display: block;
+  line-height: 1.65;
+  font-size: 22px;
+  max-width: 910px;
+  overflow-y: auto;
+  text-wrap: pretty;
+  margin: 12px auto;
+}
+.draft-selection-room .duel-card-owner, .draft-selection-room .duel-card-state { font-size: 18px; }
+.draft-selection-room .theater-center .civ-pick-roster {
+  display: grid;
+  grid-template-columns: 1fr auto 490px;
+  grid-template-rows: auto minmax(0,1fr);
+  gap: 12px;
+  padding: 14px 22px;
+}
+.draft-selection-room .theater-center .civ-pick-roster:has(.progress-filters) { grid-template-rows: auto auto minmax(0,1fr); }
+.draft-selection-room .civ-pick-roster > :nth-child(n+4) { grid-column: 1 / -1; }
+.draft-selection-room .civ-continent-filter { justify-content: flex-start; gap: 10px; }
+.draft-selection-room .civ-continent-filter button { font-size: 18px; padding: 8px 20px; }
+.draft-selection-room .civ-pick-search input { font-size: 18px; }
+.draft-selection-room .theater-center .civ-pick-grid { gap: 10px; }
+.draft-selection-room .theater-center .civ-pick-tile {
+  flex-direction: row;
+  justify-content: flex-start;
+  padding-inline: 12px;
+  gap: 10px;
+}
+.draft-selection-room .civ-pick-tile strong { text-align: center; }
+.draft-selection-room .civ-pick-check { top: 3px; right: 3px; }
+.draft-selection-room .theater-civilizations .duel-card-state {
+  position: absolute;
+  top: 22px;
+  right: 32px;
+  margin: 0;
+}
+.draft-selection-room .theater-civilizations .duel-card-owner { padding-right: 190px; }
+.draft-selection-room .theater-civilizations .duel-card-identity > .civ-pick-hero { height: 204px; }
+.draft-selection-room .theater-civilizations .civ-pick-hero > .civilization-icon { max-width: 204px; }
+.draft-selection-room .theater-civilizations .duel-card-identity h2 { font-size: 50px; }
+.draft-selection-room .theater-civilizations .duel-card-identity > small { font-size: 16px; margin-top: 16px; }
+.draft-selection-room .civ-pick-tile strong { font-size: 18px; }
+.draft-selection-room .theater-center > .passive-pick-center {
+  grid-template-rows: 44% minmax(0,1fr);
+  gap: 26px;
+  animation: none;
+}
+.draft-selection-room .passive-symbol-options { gap: 22px; }
+.draft-selection-room .passive-symbol-options .passive-symbol-option {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  padding: 22px;
+  text-align: center;
+  height: 100%;
+}
+.draft-selection-room .passive-symbol-option .passive-option-symbol {
+  width: 120px;
+  height: 120px;
+  flex: 0 0 120px;
+}
+.draft-selection-room .passive-symbol-option .passive-option-symbol > :is(img,svg) { width: 100%; height: 100%; }
+.draft-selection-room .passive-symbol-option strong { font-size: 32px; }
+.draft-card-description { font-size: 19px; line-height: 1.55; min-height: 3.1em; color: #e4e6ed; white-space: normal; }
+.draft-selection-room .passive-choice-indicator { font-size: 17px; }
+.draft-skill-info {
+  height: 100%;
+  padding: 32px 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 18px;
+  color: #f1d49a;
+  border: 1px solid #d5bb8055;
+  background: #0c1525db;
+  border-radius: 12px;
+  text-align: center;
+}
+.draft-skill-info strong { font-size: 30px; }
+.draft-skill-info p { font-size: 21px; line-height: 1.6; color: #f2f3f5; }
+.draft-skill-info small { font-size: 17px; color: #bbc4ce; }
+.draft-skill-info button { padding: 12px 30px; border: 1px solid #cead73; border-radius: 6px; background: #273344; color: inherit; font-size: 18px; }
+.draft-selection-room .theater-skills .theater-center .passive-demo-slot .skill-demo-compact {
+  grid-template-columns: 44% 1fr;
+  grid-template-rows: auto minmax(0,1fr);
+  padding: 20px;
+  gap: 18px;
+}
+.draft-selection-room .theater-skills .theater-center .passive-demo-slot .skill-demo-compact .demo-visual {
+  grid-area: 1 / 1 / 3 / 2;
+  width: min(100%,calc(100cqh - 48px));
+  justify-self: center;
+}
+.draft-selection-room .skill-demo-compact > header { grid-area: 1 / 2; }
+.draft-selection-room .skill-demo-compact .demo-explanation { grid-area: 2 / 2; align-self: center; }
+.draft-selection-room .theater-skills .theater-center .passive-demo-slot .skill-demo-compact .demo-caption { font-size: 21px; margin: 24px 0; }
+.draft-selection-room .skill-demo-compact .demo-details { font-size: 18px; }
+.draft-selection-room .draft-pick-header {
+  padding: 8px 18px;
+  background: #0c1525cf;
+  border-radius: 8px;
+}
+.draft-selection-room .draft-pick-header :is(button,.draft-pick-mode,.draft-pick-steps span,.draft-pick-status span) { font-size: 18px; }
+.draft-selection-room .draft-pick-header .draft-pick-status { font-size: 23px; }
+.draft-selection-room .draft-pick-steps > span:not(.current) { color: #b6c2cd; }
+.draft-selection-room .skill-demo-compact > header h3 { font-size: 25px; }
+.draft-selection-room .skill-demo-compact > header small,
+.draft-selection-room .skill-demo-compact .demo-timeline span,
+.draft-selection-room .skill-demo-compact .demo-details summary { font-size: 16px; }
+.draft-selection-room .skill-demo-compact .demo-timeline button { width: 46px; height: 46px; }
+.draft-selection-room .skill-demo-compact .demo-timeline button svg { width: 22px; height: 22px; }
+.draft-selection-room .theater-civilizations:has(.progress-filters) {
+  grid-template-rows: minmax(0,1fr) 408px;
+}
+.draft-selection-room .civ-pick-roster:has(.progress-filters) .civ-pick-tile {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.draft-selection-room .civ-pick-roster:has(.progress-filters) .civ-pick-tile strong { flex: none; text-align: center; }
+/* Give expanded developer filters room without covering the selectable roster. */
+.draft-selection-room .theater-civilizations:has(.progress-filter-details[open]) {
+  grid-template-rows: minmax(0,1fr) 514px;
+}
+.draft-selection-room .theater-civilizations:has(.progress-filter-details[open]) .duel-card-identity > .civ-pick-hero {
+  height: 100px;
+}
+/* Anchor both emblems independently of the introduction length. */
+.is-civilization-picking .theater-civilizations .theater-card .duel-card-identity {
+  justify-content: flex-start;
+  padding-top: 7cqh;
+}
+.is-civilization-picking .theater-civilizations:has(.progress-filters) .theater-card .duel-card-identity {
+  padding-top: 1cqh;
+}
+.is-civilization-picking .theater-civilizations .duel-card-identity > p:not(.civ-selection-intro) {
+  font-size: 20px;
+  margin-top: 12px;
+}
+.is-civilization-picking .theater-center .civ-pick-tile {
+  justify-content: center;
+  padding-inline: 12px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.is-civilization-picking .civ-pick-tile .civ-pick-emblem {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 78%;
+  height: auto;
+  aspect-ratio: 1;
+  opacity: .2;
+  mask-image: radial-gradient(circle, #000 42%, transparent 72%);
+}
+.is-civilization-picking .civ-pick-tile:is(:hover, :focus-visible, [aria-pressed=true]) .civ-pick-emblem {
+  opacity: .32;
+}
+.is-civilization-picking .civ-pick-tile strong {
+  color: #fff;
+  text-shadow: 0 1px 3px #000, 0 2px 8px #000;
+}
+.is-civilization-picking .duel-card-owner small { font-size: 15px; }
