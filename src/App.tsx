@@ -1,3 +1,4 @@
+import { PracticeContext, practiceMatch, openings, type Practice } from './SkillPractice';
 import MatchTools from './MatchTools';
 import PlayerSkills from './PlayerSkills';
 import FullscreenButton from './FullscreenButton';
@@ -63,15 +64,33 @@ function Modal({ title, children, onClose }: { title: string; children: ReactNod
 }
 
 export default function App() {
-  useLocale();
   const online = useOnlineRoom();
-  const [onlineRequested] = useState(() => !!online.session || new URL(location.href).searchParams.has('room'));
+  const [practice, setPractice] = useState<Practice | null>(null);
+  const [round, setRound] = useState(0);
+  return <PracticeContext.Provider value={{active: !!practice, start: setPractice}}>
+    <div style={{display: practice ? 'none' : 'contents'}}>
+      <GameSession online={online}/>
+    </div>
+    {practice && <GameSession key={round} online={online}
+      practice={practice} onReset={() => setRound(n => n + 1)} onExit={() => setPractice(null)}/>}
+  </PracticeContext.Provider>;
+}
+
+function GameSession({online,practice,onReset,onExit}: {
+  online: ReturnType<typeof useOnlineRoom>;
+  practice?: Practice;
+  onReset?: () => void;
+  onExit?: () => void;
+}) {
+  const ko = useLocale() === 'ko';
+  const [onlineRequested] = useState(() => !practice && (!!online.session || new URL(location.href).searchParams.has('room')));
   const [draftCivilization,setDraftCivilization]=useState<Civilization|null>(null);
-  const [home, setHome] = useState(!onlineRequested);
+  const [home, setHome] = useState(!practice && !onlineRequested);
   const onlineApplied = useRef('');
   const onlineRound = useRef('');
-  const [restored] = useState(() => { try { return onlineRequested ? null : decodeMatch(localStorage.getItem(STORAGE_KEY)); } catch { return null; } });
+  const [restored] = useState(() => { if (practice) return practiceMatch(practice); try { return onlineRequested ? null : decodeMatch(localStorage.getItem(STORAGE_KEY)); } catch { return null; } });
   const [preparation] = useState(() => {
+    if (practice) return null;
     try {
       const saved = JSON.parse(localStorage.getItem(SETUP_KEY) ?? 'null');
       if (isMatchSettings(saved)) return saved;
@@ -124,12 +143,12 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [home, entering, game, placementOwner, settings.mode, settings.humanColor]);
   useEffect(() => {
-    if (!online.session) return;
+    if (practice || !online.session) return;
     setSettings({...defaultSettings,mode:'online',humanColor:online.session.color});
     setSetupReady(true);setFlipped(online.session.color === 'b');
   }, [online.session]);
   useEffect(() => {
-    const room=online.room;if (!online.session || !room) return;
+    const room=online.room;if (practice || !online.session || !room) return;
     const key=room.id+':'+room.revision;
     const roundKey=room.id+':'+(room.round??0);
     const newRound=onlineRound.current!==roundKey;
@@ -158,7 +177,7 @@ export default function App() {
   const humanTurn = reviewPly === null && !entering && !placementOwner && started && !status.over && !aiTurn && !quiz && (settings.mode !== 'online' || (!!online.room && online.connected && !online.busy && game.turn() === settings.humanColor && !online.room.quiz));
   const resigningColor = settings.mode !== 'local' ? settings.humanColor : game.turn();
   const ai = useAiTurn(game, revision, aiTurn && !confirm && !home && !entering, settings.difficulty, setRevision);
-  const modeLabel = settings.mode === 'online' ? '온라인 PvP' : settings.mode === 'ai' ? `AI 대전 · ${difficultyNames[settings.difficulty]}` : '로컬 2인 대전';
+  const modeLabel = practice ? (ko ? '연습 · 양쪽 직접 조작' : 'Practice · Both sides') : settings.mode === 'online' ? '온라인 PvP' : settings.mode === 'ai' ? `AI 대전 · ${difficultyNames[settings.difficulty]}` : '로컬 2인 대전';
   const activeOwner = settings.mode !== 'local' ? settings.humanColor : game.turn();
   const activeTarget = useActiveTargeting(game, humanTurn && !confirm && !promotion && !(game instanceof AbilityGame && game.state.duel), revision, flipped, activeOwner, performAbility);
   const pieceInfo = game instanceof AbilityGame && selected ? pieceSkillInfo(game, selected) : null;
@@ -203,7 +222,7 @@ export default function App() {
       const now = performance.now(); const ended = game.tick(now - last); last = now;
       refreshClock(value => value + 1);
       if (ended) { ai.cancel(); setQuiz(null); setRevision(value => value + 1); }
-      try { if (settings.mode !== 'online') localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings)); } catch { /* Main save reports errors. */ }
+      try { if (!practice && settings.mode !== 'online') localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings)); } catch { /* Main save reports errors. */ }
     }, 250);
     return () => clearInterval(timer);
   }, [home, entering, game, started, status.over, players, resigned, loadouts, settings, placementOwner]);
@@ -218,7 +237,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      if (settings.mode === 'online') return;
+      if (practice || settings.mode === 'online') return;
       if (started) localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings));
       else localStorage.removeItem(STORAGE_KEY);
       setStorageError(false);
@@ -392,8 +411,8 @@ export default function App() {
   return <div inert={entering} className={`app-shell ${started?'is-playing':''} ${entering?'match-entering':''}`} data-ui-theme={started ? opponentCivilization(players, settings, game.turn()) : undefined}>
     {entering&&<VersusScene players={players} loadouts={loadouts} opening/>}
     <header className="site-header">
-      <a href="/" className="brand" aria-label={translateUi("문명체스 홈")}><span className="brand-icon"><Crown size={25} /></span><span>{translateUi("문명체스")}<small>CIVILIZATION CHESS</small></span></a>
-      <div className="header-right"><LanguageSwitch /><FullscreenButton/><span className="mode-label"><Swords size={15} /> {translateUi(setupReady || started ? modeLabel : '대전 준비')}</span><span className="version">ALPHA 0.3</span>{started && <MatchTools mode={settings.mode} abilities={game instanceof AbilityGame} />}
+      {practice ? <button className="practice-back" onClick={onExit}>← {ko ? '시연으로 돌아가기' : 'Back to demo'}</button> : <a href="/" className="brand" aria-label={translateUi("문명체스 홈")}><span className="brand-icon"><Crown size={25} /></span><span>{translateUi("문명체스")}<small>CIVILIZATION CHESS</small></span></a>}
+      <div className="header-right"><LanguageSwitch /><FullscreenButton/><span className="mode-label"><Swords size={15} /> {translateUi(setupReady || started ? modeLabel : '대전 준비')}</span><span className="version">ALPHA 0.3</span>{started && <MatchTools practice={!!practice} mode={settings.mode} abilities={game instanceof AbilityGame} />}
         {started&&<MatchAtmosphere entering={entering} civilization={opponentCivilization(players, settings, game.turn())}/>}</div>
     </header>
 
@@ -493,7 +512,15 @@ export default function App() {
               {translateUi(game instanceof AbilityGame && <ActiveGuide game={game} target={activeTarget} players={players} />)}
               {translateUi(game instanceof AbilityGame && selected && !activeTarget.armed && <PieceSkillGuide game={game} square={selected} players={players} mode={pieceMode} cargo={pieceCargo} onCargo={setPieceCargo} />)}
             </>}
-            <MatchHistory onAction={setConfirm} moves={history} players={players} listRef={historyRef} onReview={ply=>{setSelected(null);setPieceMode('');activeTarget.cancel();setReviewPly(ply);}} reviewPly={reviewPly} onLive={()=>setReviewPly(null)} onFlip={()=>setFlipped(value=>!value)} live={!status.over} waiting={placementOwner ? '먼저 시작 준비를 완료하세요.' : aiTurn ? 'AI가 첫 수를 고르고 있어요.' : '체스판에서 기물을 움직여 보세요.'}/>
+            {practice && <section className="practice-note">
+              <strong>{translateUi(practice.skill.name)}</strong>
+              <p>{translateUi(practice.skill.description)}</p>
+              {!history.length && openings[practice.skill.id] && <small>{ko?'추천':'Try'} · {openings[practice.skill.id]}</small>}
+            </section>}
+            <MatchHistory practiceControls={practice && <>
+              <button onClick={onReset}><RotateCcw size={20}/>{ko?'초기화':'Reset'}</button>
+              <button onClick={onExit}>{ko?'시연으로':'Back to demo'}</button>
+            </>} onAction={setConfirm} moves={history} players={players} listRef={historyRef} onReview={ply=>{setSelected(null);setPieceMode('');activeTarget.cancel();setReviewPly(ply);}} reviewPly={reviewPly} onLive={()=>setReviewPly(null)} onFlip={()=>setFlipped(value=>!value)} live={!status.over} waiting={placementOwner ? '먼저 시작 준비를 완료하세요.' : aiTurn ? 'AI가 첫 수를 고르고 있어요.' : '체스판에서 기물을 움직여 보세요.'}/>
             {translateUi(game instanceof AbilityGame && <AbilityPanel compact game={game} players={players} enabled={humanTurn && !confirm} onAction={performAbility} onUndo={settings.mode === 'online' ? undefined : undo} undoEnabled={reviewPly===null && started && !confirm && canUndoTurn(game, settings)} undoLabel={settings.mode === 'ai' ? '내 차례로 무르기' : '한 수 무르기'} />)}
 
           </>
@@ -503,7 +530,7 @@ export default function App() {
       </>)}
       <footer><span>{translateUi("문명체스")}</span><span>{translateUi("같은 체스판, 서로 다른 문명의 시작.")}</span><span>{translateUi((settings.mode === 'online' ? 'ONLINE PVP' : settings.mode === 'ai' ? 'VS AI' : 'LOCAL PLAY') + (game instanceof AbilityGame && game.state.clocks ? ' · TIMED' : ' · NO TIMER'))}</span></footer>
     </main>
-    {translateUi(started && status.over && <VictoryScene winner={status.kind === 'draw' ? null : resigned ? opposite(resigned) : game instanceof AbilityGame && game.winner() || opposite(game.turn())} players={players} detail={status.detail} onNew={() => setConfirm('new')} />)}
+    {translateUi(!practice && started && status.over && <VictoryScene winner={status.kind === 'draw' ? null : resigned ? opposite(resigned) : game instanceof AbilityGame && game.winner() || opposite(game.turn())} players={players} detail={status.detail} onNew={() => setConfirm('new')} />)}
     {translateUi(dragVisual && <div className="drag-layer" aria-hidden="true"><div className="drag-piece" style={{ left: dragVisual.x, top: dragVisual.y, width: dragVisual.size, height: dragVisual.size }}><Piece type={dragVisual.type} color={dragVisual.color} civilization={players[dragVisual.color]} revived={game instanceof AbilityGame ? game.unit(dragVisual.from)?.revived : undefined} lives={game instanceof AbilityGame ? game.unit(dragVisual.from)?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[dragVisual.color].piece : undefined} /></div></div>)}
     {translateUi(settings.mode === 'online' && <OnlineQuiz online={online}/>)}
     {translateUi(quiz && <SphinxChallenge onResolve={correct => performAbility({ ...quiz, quiz: correct })} />)}{translateUi(promotion && !quiz && <Modal title={translateUi("폰을 승격하세요")} onClose={() => setPromotion(null)}><p className="muted">{translateUi("마지막 줄에 도착했습니다. 새로운 기물을 선택하세요.")}</p><div className="promotion-options">{translateUi((['q', 'r', 'b', 'n'] as Promotion[]).filter(type => !(game instanceof AbilityGame) || game.actions().some(a => a.kind === 'move' && a.from === promotion.from && a.to === promotion.to && a.promotion === type)).map(type => <button key={type} onClick={() => commit(promotion.from, promotion.to, type)}><Piece type={type} color={game.turn()} civilization={players[game.turn()]} skill={game instanceof AbilityGame ? game.loadouts[game.turn()].piece : undefined} /><span>{translateUi(pieceNames[type])}</span></button>))}</div></Modal>)}

@@ -1,17 +1,17 @@
 import { translateUi, useLocale } from './i18n';
-import { useEffect, useId, useState } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
 import type { Color } from 'chess.js';
 import { X, Play, Pause, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Skill } from './draft';
 import type { Civilization } from './civilizations';
 import { createSkillScenario, skillScenarioAtStep } from './skillScenarios';
-import SkillPractice from './SkillPractice';
+import { PracticeContext } from './SkillPractice';
 import SkillDemoBoard from './SkillDemoBoard';
 import './skillDemo.css';
 
 export default function SkillDemo({skill,civilization,onClose,compact=false}:{compact?:boolean;skill:Skill;civilization:Civilization;color:Color;onClose:()=>void}) {
   const title=useId();
-  const [practicing,setPracticing]=useState(false);
+  const practice = useContext(PracticeContext);
   const locale=useLocale();
   const [scenario,setScenario]=useState(()=>createSkillScenario(skill.id));
   const [step,setStep]=useState(0);
@@ -37,13 +37,14 @@ export default function SkillDemo({skill,civilization,onClose,compact=false}:{co
     const timer=setTimeout(()=>{if(!document.hidden)next();else setPlaying(false);},step===scenario.steps.length?6000:Math.max(3800,(step?scenario.steps[step-1].text:scenario.intro).length*90));
     return()=>clearTimeout(timer);
   },[playing,step,scenario,error]);
-  useEffect(()=>{const escape=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose();};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[onClose]);
-  if(practicing) return <SkillPractice skill={skill} civilization={civilization} onClose={onClose} onBack={()=>setPracticing(false)}/>;
+  useEffect(()=>{const escape=(e:KeyboardEvent)=>{if(!practice.active && e.key==='Escape')onClose();};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[onClose,practice.active]);
+  // Keep the paused scenario, but remove duplicate board and law controls during practice.
+  if (practice.active) return null;
   return <aside className={`skill-demo ${compact?'skill-demo-compact':''}`} role="region" aria-labelledby={title}>
     <header><div><small>{translateUi("인게임 시연 · 백 진영 예시")}</small><h3 id={title}>{translateUi(skill.name)}</h3></div><button onClick={onClose} aria-label={translateUi("시연 닫기")}><X size={19}/></button></header>
     {translateUi(scenario?<>
       <div className="demo-visual"><SkillDemoBoard game={scenario.game} civilization={civilization} storm={skill.id==='sandstorm'} step={step}/></div><div className="demo-explanation">
-      {!compact && <button className="try-skill" onClick={()=>{setPlaying(false);setPracticing(true);}}>{locale==='ko'?'직접 해보기':'Try it yourself'}</button>}
+      {!compact && <button className="try-skill" onClick={()=>{setPlaying(false);practice.start({skill,civilization});}}>{locale==='ko'?'직접 해보기':'Try it yourself'}</button>}
       <div className="demo-timeline"><button onClick={()=>setPlaying(p=>!p)} aria-label={translateUi(playing?'시연 일시정지':'시연 재생')}>{translateUi(playing?<Pause size={15}/>:<Play size={15}/>)}</button><button onClick={restart} aria-label={translateUi("시연 처음부터")}><RotateCcw size={15}/></button><button onClick={previous} disabled={step===0} aria-label={locale==='ko'?'이전 장면':'Previous scene'} title={locale==='ko'?'이전 장면':'Previous scene'}><ChevronLeft size={18}/></button><button onClick={()=>{setPlaying(false);next();}} aria-label={translateUi("다음 장면")}><ChevronRight size={18}/></button><span>{translateUi(step)} / {translateUi(scenario.steps.length)} · {translateUi(playing?'반복 재생':'일시정지')}</span></div>
       <p className="demo-caption" aria-live="polite">{translateUi(error?'시연을 다시 시작해 주세요.':step?scenario.steps[step-1].text:compact?skill.description:scenario.intro)}</p>
       {compact?<details className="demo-details"><summary>{locale==='ko'?'자세히 · 규칙과 시연 순서':'Details · rules and walkthrough'}</summary>      <div className="demo-rules"><strong>{translateUi("사용 방법과 효과")}</strong><p>{translateUi(skill.description)}</p><p>{translateUi(skill.detail)}</p></div>

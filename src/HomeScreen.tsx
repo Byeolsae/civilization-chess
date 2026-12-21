@@ -1,3 +1,4 @@
+import { PracticeContext } from './SkillPractice';
 import FullscreenButton from './FullscreenButton';
 import { ProfilePage, SocialPage } from './CommunityPages';
 import SettingsPage from './SettingsPage';
@@ -6,7 +7,7 @@ import { useDeveloperMode } from './developerMode';
 import ProgressFilters from './ProgressFilters';
 import { defaultProgressFilter, matchesProgress } from './civilizationProgress';
 import { filterCivilizations } from './civilizationFilters';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crown, Pause, Play, Globe2, Bot, Users, ScrollText } from 'lucide-react';
 import { civilizations, type Civilization } from './civilizations';
 import CivilizationDetail, { type CivilizationDetailTab } from './CivilizationDetail';
@@ -44,6 +45,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
   const archiveVisible=useMemo(()=>archiveCandidates.filter(c=>!developerMode||matchesProgress(civilizationProgress(c.id),progressFilter)),[archiveCandidates,developerMode,progressFilter]);
   const [scene,setScene]=useState(()=>Math.max(0,scenes.findIndex(c=>c.id==='greece'))); const [cycling,setCycling]=useState(()=>{try{const saved=localStorage.getItem('civilization-chess.home-cycle');if(saved!==null)return saved==='true';}catch{}return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;});
   const [selected,setSelected]=useState<Civilization>('greece');
+  const {active: practicing} = useContext(PracticeContext);
   const [demoSkill,setDemoSkill]=useState<Skill|null>(null);
   const demoRef=useRef<HTMLDivElement>(null);
   const archiveRef=useRef<HTMLDivElement>(null);
@@ -80,7 +82,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
   const [aiSettings,setAiSettings]=useState<MatchSettings>({...defaultSettings});
   const [preferences,setPreferences]=useState(()=>{try{return parseMediaPreferences(localStorage.getItem(MEDIA_SETTINGS_KEY));}catch{return parseMediaPreferences(null);}});
   const [saveError,setSaveError]=useState(false);
-  const menuMusic=useBackgroundMusic('/media/home/bgm-loop-v1.mp3',preferences.music,preferences.volume);
+  const menuMusic=useBackgroundMusic('/media/home/bgm-loop-v1.mp3',preferences.music && !practicing,preferences.volume);
   const musicRetry=useRef(menuMusic.retry);
   musicRetry.current=menuMusic.retry;
   useEffect(()=>{
@@ -92,7 +94,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
   },[menuMusic.status]);
   useEffect(()=>{try{localStorage.setItem('civilization-chess.home-cycle',String(cycling));}catch{setSaveError(true);}},[cycling]);
   useEffect(()=>{if(scenes.length<2||draft||!cycling||(page==='civilizations'||page==='civilization-detail'))return;const timer=setInterval(()=>setScene(v=>(v+1)%scenes.length),10000);return()=>clearInterval(timer);},[cycling,page,draft]);
-  useEffect(()=>{const listener=(e:KeyboardEvent)=>{if(e.key==='Escape'){if(draft)return;if(demoSkill)setDemoSkill(null);else if(page==='civilization-detail')leaveDetail();else setPage('main');}};window.addEventListener('keydown',listener);return()=>window.removeEventListener('keydown',listener);},[page,demoSkill,draft]);
+  useEffect(()=>{const listener=(e:KeyboardEvent)=>{if(e.key==='Escape'){if(draft || practicing)return;if(demoSkill)setDemoSkill(null);else if(page==='civilization-detail')leaveDetail();else setPage('main');}};window.addEventListener('keydown',listener);return()=>window.removeEventListener('keydown',listener);},[page,demoSkill,draft,practicing]);
   const drafting=!!draft;
   const wasDrafting=useRef(drafting);
   useEffect(()=>{if(drafting)window.scrollTo(0,0);else if(wasDrafting.current){setPage('play');setAiOptions(false);}wasDrafting.current=drafting;},[drafting]);

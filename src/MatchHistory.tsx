@@ -1,14 +1,14 @@
 import { translateUi } from './i18n';
-import { useEffect, type RefObject } from 'react';
+import { useEffect, type ReactNode, type RefObject } from 'react';
 import type { Move } from 'chess.js';
 import { Flag, RotateCcw, History, Play, ChevronRight, Swords, Sparkles, ChevronLeft, ChevronsLeft, ChevronsRight, RotateCw } from 'lucide-react';
 import Piece from './Piece';
 import type { Players } from './game';
 import './matchHistory.css';
 
-export default function MatchHistory({ moves, players, listRef, onReview, waiting, reviewPly, onLive, onFlip, live, onAction }: {
+export default function MatchHistory({ moves, players, listRef, onReview, waiting, reviewPly, onLive, onFlip, live, onAction, practiceControls }: {
   moves: Move[]; players: Players; listRef: RefObject<HTMLDivElement | null>;
-  onReview: (ply: number) => void; waiting: string; reviewPly:number|null; onLive:()=>void; onFlip:()=>void; live:boolean; onAction: (action: 'new' | 'resign') => void;
+  onReview: (ply: number) => void; waiting: string; reviewPly:number|null; onLive:()=>void; onFlip:()=>void; live:boolean; practiceControls?: ReactNode; onAction: (action: 'new' | 'resign') => void;
 }) {
   const current=reviewPly===null?moves.length:Math.min(reviewPly,moves.length);
   useEffect(()=>{
@@ -44,8 +44,10 @@ export default function MatchHistory({ moves, players, listRef, onReview, waitin
       <button disabled={reviewPly===null} onClick={onLive} aria-label={translateUi('현재 대전으로 돌아가기')} title={translateUi('현재 대전으로 돌아가기')}><ChevronsRight size={20}/></button>
     </nav>
     <div className="history-match-actions">
+      {practiceControls ?? <>
       <button aria-haspopup="dialog" onClick={() => onAction('new')}><RotateCcw size={20}/>{translateUi('새 대전')}</button>
       <button aria-haspopup="dialog" disabled={!live} onClick={() => onAction('resign')}><Flag size={20}/>{translateUi('기권')}</button>
+      </>}
     </div>
   </section>;
 }
