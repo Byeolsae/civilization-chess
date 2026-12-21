@@ -1,14 +1,14 @@
 import { translateUi } from './i18n';
 import { useEffect, type RefObject } from 'react';
 import type { Move } from 'chess.js';
-import { History, Play, ChevronRight, Swords, Sparkles, ChevronLeft, ChevronsLeft, ChevronsRight, RotateCw } from 'lucide-react';
+import { Flag, RotateCcw, History, Play, ChevronRight, Swords, Sparkles, ChevronLeft, ChevronsLeft, ChevronsRight, RotateCw } from 'lucide-react';
 import Piece from './Piece';
 import type { Players } from './game';
 import './matchHistory.css';
 
-export default function MatchHistory({ moves, players, listRef, onReview, waiting, reviewPly, onLive, onFlip, live }: {
+export default function MatchHistory({ moves, players, listRef, onReview, waiting, reviewPly, onLive, onFlip, live, onAction }: {
   moves: Move[]; players: Players; listRef: RefObject<HTMLDivElement | null>;
-  onReview: (ply: number) => void; waiting: string; reviewPly:number|null; onLive:()=>void; onFlip:()=>void; live:boolean;
+  onReview: (ply: number) => void; waiting: string; reviewPly:number|null; onLive:()=>void; onFlip:()=>void; live:boolean; onAction: (action: 'new' | 'resign') => void;
 }) {
   const current=reviewPly===null?moves.length:Math.min(reviewPly,moves.length);
   useEffect(()=>{
@@ -43,5 +43,9 @@ export default function MatchHistory({ moves, players, listRef, onReview, waitin
       <button disabled={current===moves.length} onClick={()=>onReview(current+1)} aria-label={translateUi('다음 수')} title={translateUi('다음 수')}><ChevronRight size={21}/></button>
       <button disabled={reviewPly===null} onClick={onLive} aria-label={translateUi('현재 대전으로 돌아가기')} title={translateUi('현재 대전으로 돌아가기')}><ChevronsRight size={20}/></button>
     </nav>
+    <div className="history-match-actions">
+      <button aria-haspopup="dialog" onClick={() => onAction('new')}><RotateCcw size={20}/>{translateUi('새 대전')}</button>
+      <button aria-haspopup="dialog" disabled={!live} onClick={() => onAction('resign')}><Flag size={20}/>{translateUi('기권')}</button>
+    </div>
   </section>;
 }

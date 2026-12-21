@@ -1,10 +1,8 @@
 import DuelArena from './DuelArena';
-import { romanLaws } from './romanLaws';
 import { SphinxRiddle } from './SphinxRiddle';
 import { translateUi } from './i18n';
 import { useEffect, useState } from "react";
 import { AbilityGame, abilityNames, type AbilityAction } from "./AbilityGame";
-import { skills } from "./draft";
 import { type Players, colorNames, pieceNames } from "./game";
 import "./abilities.css";
 export function AbilityPanel({
@@ -73,7 +71,7 @@ export function AbilityPanel({
                 ? "일회용 액티브 사용 완료"
                 : "액티브 1회 남음")}
       </p>}
-      {translateUi(!compact&&!duel && <p>{translateUi("기물을 클릭하면 보드 아래에서 스킬과 사용 조건을 확인할 수 있습니다.")}</p>)}
+      {translateUi(!compact&&!duel && <p>{translateUi("기물을 클릭하면 대전 기록 위에서 스킬과 사용 조건을 확인할 수 있습니다.")}</p>)}
       {translateUi(!!groups.length && <><label>{translateUi("능력 / 특수 행동")}<select
           aria-label={translateUi("능력 선택")}
           disabled={!enabled || !groups.length}
@@ -117,29 +115,6 @@ export function AbilityPanel({
           }
         }}
       >{translateUi("선택한 행동 실행")}</button></>)}
-      <details>
-        <summary>{translateUi("선택한 능력과 규칙")}</summary>
-        <p>{translateUi("능력도 한 행동을 사용합니다. 지속시간·재장전은 각 플레이어의 턴 기준입니다. 올림픽 추가 행동은 턴 수를 늘리지 않습니다.")}</p>
-        {translateUi((["w", "b"] as const).map((color) => (
-          <div key={color}>
-            <strong>{translateUi(colorNames[color])}</strong>
-            {game.state.laws?.[color] && <p>{translateUi('선택한 법')}: {translateUi(romanLaws.find(law=>law.id===game.state.laws?.[color])?.name ?? '')}</p>}
-            {translateUi(Object.entries(game.loadouts[color]).map(([cat, id]) => {
-              const skill = skills[players[color]][
-                cat as "passive" | "active" | "piece"
-              ].find((s) => s.id === id);
-              return (
-                skill && (
-                  <p key={id}>
-                    <b>{translateUi(skill.name)}</b> — {translateUi(skill.description)} {translateUi(skill.detail)}
-                  </p>
-                )
-              );
-            }))}
-          </div>
-        )))}
-        <p>{translateUi("민주주의는 킹을 잡혀도 계속하며, 수송 중인 폰은 생존으로 셉니다. 승격한 폰은 폰 수에 포함하지 않습니다. 능력 대전은 반복·50수·기물 부족 자동 무승부를 사용하지 않습니다. AI는 능력의 합법성과 기물·상태 가치를 평가하는 실험 버전입니다.")}</p>
-      </details>
     </section>
   );
 }

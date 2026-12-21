@@ -1,0 +1,43 @@
+.match-tool, .match-tool-dialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 16px;
+  background: #101b20;
+  color: #f1dfbd;
+  border: 1px solid #c7ae7866;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.match-tool:hover, .match-tool-dialog button:enabled:hover {
+  background: #25333a;
+  border-color: #c7ae78;
+}
+.match-tool-dialog {
+  width: 840px;
+  max-height: 84svh;
+  margin: auto;
+  padding: 32px;
+  border: 1px solid #c7ae7866;
+  border-radius: 14px;
+  background: var(--panel);
+  color: #f5f1e7;
+  text-align: left;
+  white-space: normal;
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 80px #0009;
+}
+.match-tool-dialog::backdrop { background: #060c16ab; }
+.match-tool-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.match-tool-dialog h2 { font-size: 26px; }
+.match-help h3 { margin-top: 24px; font-size: 22px; color: #f1cf8c; }
+.match-help p { margin-top: 16px; font-size: 20px; line-height: 1.6; color: #e2e7ee; }

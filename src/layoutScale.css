@@ -60,3 +60,116 @@
   margin: 0;
   width: fit-content;
 }
+
+/* The online banner takes its natural height. The board and log share the rest. */
+.app-shell.is-playing > main {
+  display: flex;
+  flex-direction: column;
+  height: calc(100svh - 96px);
+  padding-block: 18px 22px;
+  max-width: 1792px;
+}
+.app-shell.is-playing .online-banner { margin: 0 0 12px; }
+.app-shell.is-playing .game-layout {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  grid-template-columns: minmax(0, 1fr) 480px;
+  /* Player, board, player, toolbar. Only the board determines the log height. */
+  grid-template-rows: auto auto auto auto 1fr;
+}
+.app-shell.is-playing .board-section {
+  grid-column: 1;
+  grid-row: 1 / 5;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;
+  width: min(100%, calc(100cqh - 70px));
+  justify-self: end;
+}
+.app-shell.is-playing .game-layout { row-gap: 0; }
+.app-shell.is-playing .board-section :is(.inline-match-review, .review-stage) {
+  display: grid;
+  grid-row: 1 / 4;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.app-shell.is-playing .board-section:not(:has(.board-with-active, .has-abilities)) {
+  width: min(100%, calc(100cqh - 155px));
+}
+.app-shell.is-playing .side-panel {
+  grid-column: 2;
+  grid-row: 2;
+  contain: size;
+  align-self: stretch;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.app-shell.is-playing .side-panel > * { flex-shrink: 0; }
+.app-shell.is-playing .side-panel > .match-history {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 340px;
+  min-height: 320px;
+}
+.app-shell.is-playing .match-history-list { height: auto; min-height: 0; flex: 1; }
+.app-shell.is-playing .match-history-heading h3,
+.app-shell.is-playing .match-history-empty strong,
+.app-shell.is-playing .player-identity strong { font-size: 20px; }
+.app-shell.is-playing .match-history .history-review-action,
+.app-shell.is-playing .side-panel summary,
+.app-shell.is-playing .board-toolbar button { font-size: 16px; }
+.app-shell.is-playing .side-panel > :is(.active-guide,.placement-toolbar,.piece-skill-guide) {
+  margin: 12px;
+  flex-wrap: wrap;
+  max-height: 330px;
+  overflow-y: auto;
+}
+.player-skills, .skill-reference button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #101923d9;
+  color: #ffe1a3;
+  border: 1px solid #e6c27b80;
+  border-radius: 7px;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.player-skills:hover, .skill-reference button:hover { background: #354152; }
+.skill-reference {
+  margin: auto;
+  padding: 0;
+  width: 860px;
+  max-height: 85svh;
+  overscroll-behavior: contain;
+  border: 1px solid #dfbf7d80;
+  border-radius: 16px;
+  color: #f5f1e7;
+  background: var(--panel);
+  box-shadow: 0 30px 100px #0009;
+  text-align: left;
+}
+.skill-reference::backdrop { background: #060c16a8; }
+.skill-reference header, .skill-reference section {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 26px 36px;
+  border-bottom: 1px solid var(--line);
+}
+.skill-reference header { justify-content: space-between; }
+.skill-reference h2 { font-size: 26px; }
+.skill-reference h3 { font-size: 25px; margin: 4px 0 8px; }
+.skill-reference small { font-size: 16px; color: #f2cf89; }
+.skill-reference p { font-size: 20px; line-height: 1.55; color: #e2e7ee; white-space: normal; }
+.reference-symbol { flex: 0 0 64px; color: #f2cf89; }
+.reference-symbol > :is(svg,img) { width: 64px; height: 64px; }
+.app-shell.is-playing .history-notation { font-size: 19px; }
+.app-shell.is-playing :is(.history-index,.history-side,.match-history-columns,.board-toolbar,.turn-tag) { font-size: 15px; }
+.app-shell.is-playing .match-history .match-history-entry { min-height: 52px; }
+.app-shell.is-playing .side-panel .ability-panel > details > summary { font-size: 16px; }

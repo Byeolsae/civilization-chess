@@ -1,0 +1,33 @@
+import { useRef } from 'react';
+import { CircleHelp, X } from 'lucide-react';
+import type { MatchSettings } from './matchSettings';
+import { translateUi } from './i18n';
+import './matchTools.css';
+
+type Props = {
+  mode: MatchSettings['mode'];
+  abilities: boolean;
+};
+
+export default function MatchTools({ mode, abilities }: Props) {
+  const help = useRef<HTMLDialogElement>(null);
+  return <>
+    <button className="match-tool" aria-haspopup="dialog" onClick={() => help.current?.showModal()}>
+      <CircleHelp size={20}/>{translateUi('플레이 안내')}
+    </button>
+    <dialog ref={help} className="match-tool-dialog match-help" aria-labelledby="help-title">
+      <header><h2 id="help-title">{translateUi('플레이 안내')}</h2>
+        <button aria-label={translateUi('닫기')} onClick={() => help.current?.close()}><X/></button>
+      </header>
+      <p>{translateUi("기물을 클릭한 뒤 목적지를 누르거나, 마우스·터치로 기물을 끌어서 놓으세요. 둘 수 없는 칸이나 보드 밖에 놓으면 원래 자리로 돌아옵니다. Esc로 드래그를 취소할 수 있습니다.")}</p>
+      <p>{translateUi("캐슬링, 앙파상, 폰 승격을 지원합니다. 체크 상태에서는 킹을 보호해야 하며 체크메이트로 승패가 결정됩니다.")}</p>
+      <p>{translateUi(abilities ? '능력 대전은 특수 행동까지 포함해 합법적 행동이 없을 때 스테일메이트를 판정합니다. 반복·50수·기물 부족 자동 무승부는 사용하지 않습니다.' : '스테일메이트, 기물 부족, 3회 동형 반복, 50수 규칙은 자동 무승부입니다.')}</p>
+      <p>{translateUi(mode === 'online' ? '온라인 방은 서버에 저장되며 같은 탭에서 새로고침하면 복원됩니다. 온라인 대전에서는 무르기를 지원하지 않습니다.' : '대전은 이 브라우저에 자동 저장됩니다.')} {translateUi(mode === 'online' ? '' : mode === 'ai' ? '무르기를 누르면 AI의 응수와 내 수를 되돌려 내 이전 차례로 돌아갑니다.' : '한 수 무르기는 두 플레이어가 합의하고 사용하세요.')}</p>
+      {abilities && <>
+        <h3>{translateUi('능력 규칙')}</h3>
+        <p>{translateUi("능력도 한 행동을 사용합니다. 지속시간·재장전은 각 플레이어의 턴 기준입니다. 올림픽 추가 행동은 턴 수를 늘리지 않습니다.")}</p>
+        <p>{translateUi("민주주의는 킹을 잡혀도 계속하며, 수송 중인 폰은 생존으로 셉니다. 승격한 폰은 폰 수에 포함하지 않습니다. 능력 대전은 반복·50수·기물 부족 자동 무승부를 사용하지 않습니다. AI는 능력의 합법성과 기물·상태 가치를 평가하는 실험 버전입니다.")}</p>
+      </>}
+    </dialog>
+  </>;
+}
