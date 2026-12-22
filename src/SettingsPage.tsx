@@ -24,6 +24,7 @@ export default function SettingsPage({preferences,onChange,cycling,onCycling,sce
         <h2>{sections.find(s=>s.id===category)!.name}</h2>
         {category==='audio'&&<>
           <div className="settings-option"><div><h3>{text('배경음악','Background music')}</h3><p>{text('시작화면과 대전에서 음악을 재생합니다.','Play music in menus and matches.')}</p></div>{toggle(text('배경음악','Background music'),preferences.music,value=>onChange({...preferences,music:value}))}</div>
+          <div className="settings-option"><div><h3>{text('기물 이동음','Piece sounds')}</h3><p>{text('기물을 놓을 때 소리를 재생합니다.','Play a sound when a piece lands.')}</p></div>{toggle(text('기물 이동음','Piece sounds'),preferences.moveSound,value=>onChange({...preferences,moveSound:value}))}</div>
           <div className="settings-option"><div><label htmlFor="settings-volume">{text('음악 음량','Music volume')}</label><p>{text('모든 문명 BGM에 적용됩니다.','Applies to every civilization soundtrack.')}</p></div><div className="settings-volume"><input id="settings-volume" type="range" min="0" max="100" value={Math.round(preferences.volume*100)} onChange={e=>onChange({...preferences,volume:Number(e.target.value)/100})}/><output htmlFor="settings-volume">{Math.round(preferences.volume*100)}%</output></div></div>
         </>}
         {category==='display'&&<>

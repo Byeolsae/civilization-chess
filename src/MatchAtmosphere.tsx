@@ -1,4 +1,5 @@
-import { translateUi } from './i18n';
+import { playPieceSound } from './pieceSound';
+import { getLocale, translateUi } from './i18n';
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Music2, Settings, Volume2, X } from 'lucide-react';
@@ -24,7 +25,7 @@ function BackgroundViewer({ src, name, onClose }: { src: string; name: string; o
   </dialog>, document.body);
 }
 
-export default function MatchAtmosphere({ civilization, entering=false }: { civilization: Civilization; entering?:boolean }) {
+export default function MatchAtmosphere({ civilization, entering=false, ply, moveSound }: { ply: number; moveSound: boolean; civilization: Civilization; entering?:boolean }) {
   const [fadeEntry] = useState(entering);
   const settingsDialog=useRef<HTMLDialogElement>(null);
   const media = mediaForCivilization(civilization);
@@ -37,6 +38,12 @@ export default function MatchAtmosphere({ civilization, entering=false }: { civi
   const [loadedBackground, setLoadedBackground] = useState<string | null>(null);
   const [backgroundRetry, setBackgroundRetry] = useState(0);
   const [viewing, setViewing] = useState<{ src: string; name: string } | null>(null);
+  const previousPly = useRef(ply);
+  useEffect(() => {
+    const advanced = ply === previousPly.current + 1;
+    previousPly.current = ply;
+    if (advanced && moveSound && preferences.moveSound) playPieceSound();
+  }, [ply, moveSound, preferences.moveSound]);
   const music = useBackgroundMusic(media.bgm, preferences.music, preferences.volume);
   useEffect(() => {
     try { localStorage.setItem(MEDIA_SETTINGS_KEY, JSON.stringify(preferences)); }
@@ -56,6 +63,11 @@ export default function MatchAtmosphere({ civilization, entering=false }: { civi
       <button type="button" className="music-toggle" aria-label={translateUi(`BGM ${preferences.music ? '켜짐' : '꺼짐'}`)} aria-pressed={preferences.music} disabled={!media.bgm}
         onClick={() => setPreferences(value => ({ ...value, music: !value.music }))}>
         <span className="music-toggle-light" aria-hidden="true"/><strong>BGM {translateUi(media.bgm ? preferences.music ? '켜짐' : '꺼짐' : '준비 중')}</strong><span className="music-toggle-action">{translateUi(media.bgm ? preferences.music ? '눌러서 끄기' : '눌러서 켜기' : '')}</span>
+      </button>
+      <button type="button" className="music-toggle" aria-pressed={preferences.moveSound}
+        onClick={() => setPreferences(value => ({ ...value, moveSound: !value.moveSound }))}>
+        <span className="music-toggle-light" aria-hidden="true"/><strong>{getLocale()==='ko'?'기물 이동음':'Piece sounds'} {translateUi(preferences.moveSound?'켜짐':'꺼짐')}</strong>
+        <span className="music-toggle-action">{translateUi(preferences.moveSound?'눌러서 끄기':'눌러서 켜기')}</span>
       </button>
     </div>
     <div className="atmosphere-settings-content">

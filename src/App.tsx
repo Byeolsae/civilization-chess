@@ -413,7 +413,8 @@ function GameSession({online,practice,onReset,onExit}: {
     <header className="site-header">
       {practice ? <button className="practice-back" onClick={onExit}>← {ko ? '시연으로 돌아가기' : 'Back to demo'}</button> : <a href="/" className="brand" aria-label={translateUi("문명체스 홈")}><span className="brand-icon"><Crown size={25} /></span><span>{translateUi("문명체스")}<small>CIVILIZATION CHESS</small></span></a>}
       <div className="header-right"><LanguageSwitch /><FullscreenButton/><span className="mode-label"><Swords size={15} /> {translateUi(setupReady || started ? modeLabel : '대전 준비')}</span><span className="version">ALPHA 0.3</span>{started && <MatchTools practice={!!practice} mode={settings.mode} abilities={game instanceof AbilityGame} />}
-        {started&&<MatchAtmosphere entering={entering} civilization={opponentCivilization(players, settings, game.turn())}/>}</div>
+        {started&&<MatchAtmosphere entering={entering} ply={history.length}
+          moveSound={reviewPly === null && !entering && (!(game instanceof AbilityGame) || game.lastActionKind === 'move' || game.lastActionKind === 'duel')} civilization={opponentCivilization(players, settings, game.turn())}/>}</div>
     </header>
 
     <main>

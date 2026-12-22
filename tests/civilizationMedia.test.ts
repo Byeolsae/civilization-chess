@@ -53,7 +53,8 @@ test('media preferences handle corrupted and old storage and clamp volume', () =
   for (const input of [null, 'null', '[]', '{}', 'broken', '{"music":"false","volume":"50"}']) {
     assert.deepEqual(parseMediaPreferences(input), defaultMediaPreferences);
   }
-  assert.deepEqual(parseMediaPreferences('{"music":true,"volume":0.6,"background":false}'), { music: true, volume: 0.6, background: false });
+  assert.equal(parseMediaPreferences('{"moveSound":false}').moveSound, false);
+  assert.deepEqual(parseMediaPreferences('{"music":true,"volume":0.6,"background":false}'), { music: true, moveSound: true, volume: 0.6, background: false });
   assert.equal(parseMediaPreferences('{"volume":100}').volume, 1);
   assert.equal(parseMediaPreferences('{"volume":-1}').volume, 0);
 });

@@ -308,6 +308,7 @@ export class AbilityGame extends Chess {
     }
     return false;
   }
+  get lastActionKind() { return this.journal.at(-1)?.action.kind; }
   override history: Chess["history"] = ((options?: { verbose?: boolean }) =>
     options?.verbose
       ? this.journal.map((j) => j.move)

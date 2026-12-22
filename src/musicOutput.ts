@@ -1,8 +1,8 @@
 // Reuse one audio context; each retired track disconnects its own nodes.
 let context: AudioContext | undefined;
+export function audioContext() { return context ??= new AudioContext(); }
 export function createMusicOutput(audio: HTMLAudioElement) {
-  context ??= new AudioContext();
-  const ctx = context;
+  const ctx = audioContext();
   const source = ctx.createMediaElementSource(audio);
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0, ctx.currentTime);
