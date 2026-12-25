@@ -95,7 +95,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
   },[menuMusic.status]);
   useEffect(()=>{try{localStorage.setItem('civilization-chess.home-cycle',String(cycling));}catch{setSaveError(true);}},[cycling]);
   useEffect(()=>{if(scenes.length<2||draft||!cycling||(page==='civilizations'||page==='civilization-detail'))return;const timer=setInterval(()=>setScene(v=>(v+1)%scenes.length),10000);return()=>clearInterval(timer);},[cycling,page,draft]);
-  useEffect(()=>{const listener=(e:KeyboardEvent)=>{if(e.key==='Escape'){if(draft || practicing)return;if(aiOptions)setAiOptions(false);else if(demoSkill)setDemoSkill(null);else if(page==='civilization-detail')leaveDetail();else setPage('main');}};window.addEventListener('keydown',listener);return()=>window.removeEventListener('keydown',listener);},[page,demoSkill,draft,practicing,aiOptions]);
+  useEffect(()=>{const listener=(e:KeyboardEvent)=>{if(e.key==='Escape'){if(draft || practicing || document.querySelector('dialog[open]'))return;if(aiOptions)setAiOptions(false);else if(demoSkill)setDemoSkill(null);else if(page==='civilization-detail')leaveDetail();else setPage('main');}};window.addEventListener('keydown',listener);return()=>window.removeEventListener('keydown',listener);},[page,demoSkill,draft,practicing,aiOptions]);
   const drafting=!!draft;
   const wasDrafting=useRef(drafting);
   useEffect(()=>{if(drafting)window.scrollTo(0,0);else if(wasDrafting.current)setPage('play');wasDrafting.current=drafting;},[drafting]);

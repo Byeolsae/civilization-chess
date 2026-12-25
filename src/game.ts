@@ -41,15 +41,16 @@ export function playMove(game: Chess, from: Square, to: Square, promotion?: Prom
 }
 
 export const STORAGE_KEY = 'civilization-chess.match.v1';
-export function encodeMatch(game: Chess, players: Players, resigned: Color | null, loadouts: Loadouts | null = null, settings: MatchSettings = localSettings) {
-  if (game instanceof AbilityGame) return JSON.stringify({ version: 4, variant: game.save(), players, resigned, loadouts, settings });
-  return JSON.stringify({ version: 3, moves: game.history(), players, resigned, loadouts, settings });
+export function encodeMatch(game: Chess, players: Players, resigned: Color | null, loadouts: Loadouts | null = null, settings: MatchSettings = localSettings, archiveId?: string) {
+  if (game instanceof AbilityGame) return JSON.stringify({ archiveId, version: 4, variant: game.save(), players, resigned, loadouts, settings });
+  return JSON.stringify({ archiveId, version: 3, moves: game.history(), players, resigned, loadouts, settings });
 }
 
-export function decodeMatch(raw: string | null): { game: Chess; players: Players; resigned: Color | null; loadouts: Loadouts | null; settings: MatchSettings } | null {
+export function decodeMatch(raw: string | null): { game: Chess; players: Players; resigned: Color | null; loadouts: Loadouts | null; settings: MatchSettings; archiveId?: string } | null {
   if (!raw) return null;
   try {
     const data = JSON.parse(raw);
+    const archive = typeof data.archiveId === 'string' ? {archiveId:data.archiveId} : {};
     const ids = civilizations.map(c => c.id as string);
     if (![1, 2, 3, 4].includes(data.version) || (data.version !== 4 && (!Array.isArray(data.moves) || data.moves.length > 10000)) || !ids.includes(data.players?.w) || !ids.includes(data.players?.b) || ![null, 'w', 'b'].includes(data.resigned)) return null;
     const loadouts = data.version >= 2 ? data.loadouts : null;
@@ -58,13 +59,13 @@ export function decodeMatch(raw: string | null): { game: Chess; players: Players
     if (!isMatchSettings(settings)) return null;
     if (data.version === 4) {
       if (!loadouts || JSON.stringify(data.variant?.loadouts) !== JSON.stringify(loadouts)) return null;
-      return { game: AbilityGame.restoreSave(data.variant), players: data.players, resigned: data.resigned, loadouts, settings };
+      return { ...archive, game: AbilityGame.restoreSave(data.variant), players: data.players, resigned: data.resigned, loadouts, settings };
     }
     const game = new Chess();
     for (const move of data.moves) {
       if (typeof move !== 'string' || gameStatus(game).over) return null;
       game.move(move);
     }
-    return { game, players: data.players, resigned: data.resigned, loadouts, settings };
+    return { ...archive, game, players: data.players, resigned: data.resigned, loadouts, settings };
   } catch { return null; }
 }

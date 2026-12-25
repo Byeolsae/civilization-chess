@@ -1,3 +1,4 @@
+import { finishedMatch, saveRecord } from './matchArchive';
 import { LiveAnalysis } from './liveAnalysis';
 import { PracticeContext, practiceMatch, openings, type Practice } from './SkillPractice';
 import MatchTools from './MatchTools';
@@ -103,6 +104,10 @@ function GameSession({online,practice,onReset,onExit}: {
   const [settings, setSettings] = useState<MatchSettings>(onlineRequested ? {...defaultSettings,mode:'online',humanColor:online.session?.color??'w'} : restored?.settings ?? preparation ?? defaultSettings);
   const [setupReady, setSetupReady] = useState(onlineRequested || !!restored || !!preparation);
   const [game, setGame] = useState(() => restored?.game ?? new Chess());
+  const archiveId = useMemo(() => (game === restored?.game && 'archiveId' in restored && typeof restored.archiveId === 'string')
+    ? restored.archiveId : 'local-' + (crypto.randomUUID?.() ?? Date.now()+'-'+Math.random()), [game, restored]);
+  const [archiveError, setArchiveError] = useState(false);
+  const archived = useRef<string | null>(null);
   const [players, setPlayers] = useState<Players>(() => restored?.players ?? { w: 'greece', b: 'egypt' });
   const [loadouts, setLoadouts] = useState<Loadouts | null>(restored?.loadouts ?? null);
   const [entering,setEntering]=useState(false);
@@ -207,6 +212,19 @@ function GameSession({online,practice,onReset,onExit}: {
   useEffect(() => {
     if (!practice && started && !home) analysis.sync(history);
   }, [analysis, revision, started, home, practice, history.length]);
+  useEffect(() => {
+    if (practice || !started) return;
+    const id = settings.mode === 'online' ? 'online-' + onlineRound.current : archiveId;
+    if (status.over && archived.current !== id) {
+      archived.current = id;
+      setArchiveError(false);
+      void saveRecord(id, finishedMatch(id,game,players,resigned,loadouts,settings)).catch(()=>setArchiveError(true));
+    } else if (!status.over && archived.current === id) {
+      // Undoing a resignation or the final move reopens this same match.
+      archived.current = null;
+      void saveRecord(id,null).catch(()=>setArchiveError(true));
+    }
+  }, [game, archiveId, started, practice, status.over, players, loadouts, resigned, settings]);
   const analyze = !practice && status.over && history.length ? () => setAnalyzing(true) : undefined;
   useEffect(() => { setAnalyzing(false); }, [game, status.over]);
   const turn = game.turn();
@@ -238,7 +256,7 @@ function GameSession({online,practice,onReset,onExit}: {
       const now = performance.now(); const ended = game.tick(now - last); last = now;
       refreshClock(value => value + 1);
       if (ended) { ai.cancel(); setQuiz(null); setRevision(value => value + 1); }
-      try { if (!practice && settings.mode !== 'online') localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings)); } catch { /* Main save reports errors. */ }
+      try { if (!practice && settings.mode !== 'online') localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings, archiveId)); } catch { /* Main save reports errors. */ }
     }, 250);
     return () => clearInterval(timer);
   }, [home, entering, game, started, status.over, players, resigned, loadouts, settings, placementOwner, suspended]);
@@ -254,7 +272,7 @@ function GameSession({online,practice,onReset,onExit}: {
   useEffect(() => {
     try {
       if (practice || settings.mode === 'online') return;
-      if (started) localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings));
+      if (started) localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings, archiveId));
       else localStorage.removeItem(STORAGE_KEY);
       setStorageError(false);
     } catch { setStorageError(true); }
@@ -553,6 +571,7 @@ function GameSession({online,practice,onReset,onExit}: {
             {translateUi(game instanceof AbilityGame && <AbilityPanel compact game={game} players={players} enabled={humanTurn && !confirm} onAction={performAbility} onUndo={watching || settings.mode === 'online' ? undefined : undo} undoEnabled={reviewPly===null && started && !confirm && canUndoTurn(game, settings)} undoLabel={settings.mode === 'ai' ? '내 차례로 무르기' : '한 수 무르기'} />)}
 
           </>
+          {archiveError && <p role="alert" className="storage-warning">{ko?'대전 기록을 저장하지 못했어요.':'Could not save match history.'}</p>}
           {translateUi(storageError && <p role="alert" className="storage-warning">{translateUi("자동 저장을 사용할 수 없습니다. 새로고침하면 대전이 사라질 수 있습니다.")}</p>)}
         </aside>
       </div>
