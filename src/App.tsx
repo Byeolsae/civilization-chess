@@ -109,6 +109,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const [rematchPicks,setRematchPicks] = useState<string[] | undefined>();
   const [resigned, setResigned] = useState<Color | null>(restored?.resigned ?? null);
   const [reviewPly, setReviewPly] = useState<number | null>(null);
+  const [illegalAttempts, setIllegalAttempts] = useState(0);
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState<Square | null>(null);
   const [pieceMode, setPieceMode] = useState('');
@@ -277,7 +278,10 @@ function GameSession({online,practice,onReset,onExit}: {
   function requestMove(from: Square, to: Square) {
     if (!humanTurn || promotion || confirm) return false;
     const options = legalMoves(game, from).filter(move => move.to === to);
-    if (!options.length) return false;
+    if (!options.length) {
+      if (game.get(to)?.color !== game.turn()) setIllegalAttempts(count => count + 1);
+      return false;
+    }
     if (options.some(move => move.promotion)) setPromotion({ from, to });
     else commit(from, to);
     return true;
@@ -413,8 +417,16 @@ function GameSession({online,practice,onReset,onExit}: {
     <header className="site-header">
       {practice ? <button className="practice-back" onClick={onExit}>← {ko ? '시연으로 돌아가기' : 'Back to demo'}</button> : <a href="/" className="brand" aria-label={translateUi("문명체스 홈")}><span className="brand-icon"><Crown size={25} /></span><span>{translateUi("문명체스")}<small>CIVILIZATION CHESS</small></span></a>}
       <div className="header-right"><LanguageSwitch /><FullscreenButton/><span className="mode-label"><Swords size={15} /> {translateUi(setupReady || started ? modeLabel : '대전 준비')}</span><span className="version">ALPHA 0.3</span>{started && <MatchTools practice={!!practice} mode={settings.mode} abilities={game instanceof AbilityGame} />}
-        {started&&<MatchAtmosphere entering={entering} ply={history.length}
-          moveSound={reviewPly === null && !entering && (!(game instanceof AbilityGame) || game.lastActionKind === 'move' || game.lastActionKind === 'duel')} civilization={opponentCivilization(players, settings, game.turn())}/>}</div>
+        {started&&<MatchAtmosphere entering={entering} audioState={{
+          round: game, fresh: !practice && game !== restored?.game, ply: history.length,
+          move: !(game instanceof AbilityGame) || game.lastActionKind === 'move' || game.lastActionKind === 'duel' || lastMove?.captured ? lastMove : undefined,
+          player: settings.mode === 'local' ? undefined : settings.humanColor,
+          check: status.kind === 'check', over: status.over,
+          mate: status.over && !resigned && !(game instanceof AbilityGame && game.winner()) && game.isCheckmate(),
+          reviewing: reviewPly !== null, illegal: illegalAttempts,
+          request: settings.mode === 'online' && !!online.room?.rematch && online.room.rematch.color !== online.session?.color,
+          clocks: game instanceof AbilityGame && game.state.clocks ? {...game.state.clocks} : null,
+        }} civilization={opponentCivilization(players, settings, game.turn())}/>}</div>
     </header>
 
     <main>

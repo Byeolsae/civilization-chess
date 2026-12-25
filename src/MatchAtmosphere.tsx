@@ -1,4 +1,4 @@
-import { playPieceSound } from './pieceSound';
+import { matchSounds, playSounds, preloadSounds, type MatchAudioState } from './pieceSound';
 import { getLocale, translateUi } from './i18n';
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
@@ -25,7 +25,7 @@ function BackgroundViewer({ src, name, onClose }: { src: string; name: string; o
   </dialog>, document.body);
 }
 
-export default function MatchAtmosphere({ civilization, entering=false, ply, moveSound }: { ply: number; moveSound: boolean; civilization: Civilization; entering?:boolean }) {
+export default function MatchAtmosphere({ civilization, entering=false, audioState }: { audioState: MatchAudioState; civilization: Civilization; entering?:boolean }) {
   const [fadeEntry] = useState(entering);
   const settingsDialog=useRef<HTMLDialogElement>(null);
   const media = mediaForCivilization(civilization);
@@ -38,12 +38,15 @@ export default function MatchAtmosphere({ civilization, entering=false, ply, mov
   const [loadedBackground, setLoadedBackground] = useState<string | null>(null);
   const [backgroundRetry, setBackgroundRetry] = useState(0);
   const [viewing, setViewing] = useState<{ src: string; name: string } | null>(null);
-  const previousPly = useRef(ply);
+  const previous = useRef<MatchAudioState | undefined>(undefined);
   useEffect(() => {
-    const advanced = ply === previousPly.current + 1;
-    previousPly.current = ply;
-    if (advanced && moveSound && preferences.moveSound) playPieceSound();
-  }, [ply, moveSound, preferences.moveSound]);
+    if (preferences.moveSound) preloadSounds();
+  }, [preferences.moveSound]);
+  useEffect(() => {
+    const sounds = matchSounds(previous.current, audioState);
+    previous.current = audioState;
+    if (preferences.moveSound) void playSounds(sounds);
+  }, [audioState, preferences.moveSound]);
   const music = useBackgroundMusic(media.bgm, preferences.music, preferences.volume);
   useEffect(() => {
     try { localStorage.setItem(MEDIA_SETTINGS_KEY, JSON.stringify(preferences)); }
@@ -66,7 +69,7 @@ export default function MatchAtmosphere({ civilization, entering=false, ply, mov
       </button>
       <button type="button" className="music-toggle" aria-pressed={preferences.moveSound}
         onClick={() => setPreferences(value => ({ ...value, moveSound: !value.moveSound }))}>
-        <span className="music-toggle-light" aria-hidden="true"/><strong>{getLocale()==='ko'?'기물 이동음':'Piece sounds'} {translateUi(preferences.moveSound?'켜짐':'꺼짐')}</strong>
+        <span className="music-toggle-light" aria-hidden="true"/><strong>{getLocale()==='ko'?'대전 효과음':'Match sounds'} {translateUi(preferences.moveSound?'켜짐':'꺼짐')}</strong>
         <span className="music-toggle-action">{translateUi(preferences.moveSound?'눌러서 끄기':'눌러서 켜기')}</span>
       </button>
     </div>

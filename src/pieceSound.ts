@@ -1,46 +1,84 @@
+import type { Color, Move } from 'chess.js';
 import { audioContext } from './musicOutput';
 
-let knock: AudioBuffer | undefined;
+const names = ['game-start','game-end','move-self','move-opponent','capture','castle',
+  'move-check','promote','notify','illegal','tenseconds'] as const;
+type Sound = typeof names[number];
 
-// Two brief contacts excite the piece and the lower resonances of the board.
-function makeKnock(ctx: AudioContext) {
-  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.13), ctx.sampleRate);
-  const samples = buffer.getChannelData(0);
-  const modes = [
-    // Hz, decay in seconds, amplitude
-    [184, 0.021, 0.18], [318, 0.016, 0.29], [486, 0.012, 0.19],
-    [741, 0.008, 0.12], [1127, 0.005, 0.09], [1920, 0.003, 0.055],
-  ];
-  for (const [delay, strength] of [[0, 1], [0.0065, 0.24]]) {
-    const start = Math.round(delay * ctx.sampleRate);
-    for (const [hz, decay, gain] of modes) {
-      for (let i = start; i < samples.length; i++) {
-        const t = (i - start) / ctx.sampleRate;
-        samples[i] += strength * gain * Math.exp(-t / decay) * Math.sin(2 * Math.PI * hz * t);
-      }
-    }
+export type MatchAudioState = {
+  round: object;
+  fresh: boolean;
+  ply: number;
+  move?: Pick<Move, 'color' | 'flags' | 'promotion' | 'captured'>;
+  player?: Color;
+  check: boolean;
+  over: boolean;
+  mate: boolean;
+  reviewing: boolean;
+  illegal: number;
+  request: boolean;
+  clocks?: Partial<Record<Color, number>> | null;
+};
+
+export function matchSounds(previous: MatchAudioState | undefined, state: MatchAudioState): Sound[] {
+  const {move, player, ply, over} = state;
+  if (state.reviewing) return [];
+  if (!previous || previous.round !== state.round) {
+    return state.fresh && !ply && !over ? ['game-start'] : [];
   }
-  // Soften the initial tap without losing the attack on small speakers.
-  let noise = 0;
-  let seed = 42;
-  const cutoff = 1 - Math.exp(-2 * Math.PI * 3200 / ctx.sampleRate);
-  for (let i = 0; i < samples.length; i++) {
-    const t = i / ctx.sampleRate;
-    seed = (1664525 * seed + 1013904223) >>> 0;
-    noise += cutoff * (seed / 2147483648 - 1 - noise);
-    samples[i] += 0.25 * noise * Math.exp(-t / 0.0035);
-    samples[i] *= Math.min(1, t / 0.00022, (samples.length - i - 1) / 128);
+  if (state.request && !previous.request) return ['notify'];
+  if (over) {
+    if (previous.over) return [];
+    return state.mate ? ['move-check','game-end'] : ['game-end'];
+  }
+  if (state.illegal !== previous.illegal) return ['illegal'];
+  if (ply === previous.ply + 1) {
+    if (state.check) return ['move-check'];
+    if (move?.promotion) return ['promote'];
+    if (move && /[kq]/.test(move.flags)) return ['castle'];
+    if (move && (move.captured || /[ce]/.test(move.flags))) return ['capture'];
+    if (move) return [player && move.color !== player ? 'move-opponent' : 'move-self'];
+  }
+  for (const color of ['w','b'] as const) {
+    if (player && color !== player) continue;
+    const time = state.clocks?.[color];
+    if (time && time <= 10000 && (previous.clocks?.[color] ?? 0) > 10000) return ['tenseconds'];
+  }
+  return [];
+}
+
+const buffers = new Map<Sound, Promise<AudioBuffer>>();
+function load(name: Sound) {
+  let buffer = buffers.get(name);
+  if (!buffer) {
+    buffer = fetch('/media/match-sounds/' + name + '.mp3')
+      .then(response => response.arrayBuffer())
+      .then(data => audioContext().decodeAudioData(data))
+      .catch(error => { buffers.delete(name); throw error; });
+    buffers.set(name, buffer);
   }
   return buffer;
 }
-export function playPieceSound() {
+
+export function preloadSounds() {
+  void Promise.allSettled(names.map(load));
+}
+
+export async function playSounds(names: Sound[]) {
+  if (!names.length) return;
   try {
     const ctx = audioContext();
     if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
-    const source = ctx.createBufferSource();
-    source.buffer = knock ??= makeKnock(ctx);
-    source.connect(ctx.destination);
-    source.onended = () => source.disconnect();
-    source.start();
-  } catch { /* Audio may be unavailable. The move is already committed. */ }
+    const clips = await Promise.all(names.map(load));
+    if (ctx.state !== 'running') return;
+    let start = ctx.currentTime;
+    for (const buffer of clips) {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.onended = () => source.disconnect();
+      source.start(start);
+      start += buffer.duration;
+    }
+  } catch { /* Missing audio must not interrupt a match. */ }
 }
