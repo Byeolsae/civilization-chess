@@ -1,8 +1,6 @@
-import { Chess, type Move, type Color } from 'chess.js';
+import { Chess, type Move } from 'chess.js';
 import { AbilityGame, type AbilityAction } from './AbilityGame';
-import { effectActive } from './abilityState';
-import { evaluate } from './ai';
-import { score } from './abilityAi';
+import { positionScore } from './positionScore';
 
 export type Grade = 'brilliant' | 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder' | 'forced';
 export type Assessment = {
@@ -54,34 +52,6 @@ function priority(game: Chess, action: Option) {
   if (action.skill==='ballista') return target ? material[target.type] : 0;
   if (action.kind==='skill') return action.skill==='zeus' || action.skill==='set' ? 45 : 10;
   return 0;
-}
-
-function positionScore(game: Chess, color: Color) {
-  if (!(game instanceof AbilityGame)) return evaluate(game) * (game.turn()===color ? 1 : -1);
-  let result = score(game,color);
-  if (Math.abs(result)>=90000) return result;
-  // A transient check is not worth more than a pawn. Value the duration of
-  // disabling effects and the piece affected, rather than a flat cost per icon.
-  if (!game.state.duel && game.isCheck()) result += game.turn()===color ? 105 : -105;
-  for (const piece of game.units()) {
-    if (!piece.square) continue;
-    const sign = piece.owner===color ? 1 : -1;
-    const worth = material[piece.type];
-    const turns = game.state.turns[piece.owner];
-    let penalty = 0;
-    for (const effect of ['stun','shock','disarm'] as const) {
-      if (!effectActive(game.state,piece,effect)) continue;
-      const duration = Math.min(3, piece.effects[effect]! - turns + 1);
-      penalty = Math.max(penalty, (effect==='disarm' ? .05 : .12)*duration*worth);
-    }
-    result += sign * (25*Object.keys(piece.effects).length - penalty);
-    if (piece.charmed) result -= sign * worth * 1.4;
-    if (piece.cooldownUntil > turns) result -= sign * Math.min(30, 6*(piece.cooldownUntil-turns));
-  }
-  for (const side of ['w','b'] as const) {
-    if (game.state.activeUsed[side]) result -= side===color ? 45 : -45;
-  }
-  return result;
 }
 
 function explore<T>(game: Chess, action: Option, inspect: (move: Move)=>T, exchangesOnly=false) {

@@ -2,7 +2,7 @@ import type { Chess, Move } from 'chess.js';
 import { AbilityGame } from './AbilityGame';
 import type { AnalysisRequest, Assessment } from './moveAnalysis';
 
-// One queue per match. Only the post-game dialog subscribes to evaluations.
+// One queue per match. The bar and post-game dialog share the same evaluations.
 export class LiveAnalysis {
   private worker?: Worker;
   private keys: string[] = [];
