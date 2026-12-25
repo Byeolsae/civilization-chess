@@ -1,4 +1,5 @@
 import { AbilityGame, type AbilityAction } from "./AbilityGame";
+import { profiles, pickCandidate } from "./aiProfiles";
 import type { Difficulty } from "./matchSettings";
 import type { Color } from "chess.js";
 const value = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 2000 };
@@ -7,8 +8,10 @@ export function score(game: AbilityGame, color: Color) {
   if (winner) return winner === color ? 100000 : -100000;
   if (game.isCheckmate()) return game.turn() === color ? -100000 : 100000;
   let total = 0;
-  for (const p of game.units())
-    if (p.square || game.units().some((n) => n.cargo.includes(p.id)) || game.state.duel?.attacker===p.id || game.state.duel?.defender===p.id) {
+  const units = game.units();
+  const cargo = new Set(units.flatMap(unit => unit.cargo));
+  for (const p of units)
+    if (p.square || cargo.has(p.id) || game.state.duel?.attacker===p.id || game.state.duel?.defender===p.id) {
       const sign = p.owner === color ? 1 : -1;
       const center = p.square
         ? 7 -
@@ -34,9 +37,9 @@ export function chooseAbilityAction(
 ): AbilityAction | null {
   const actions = game.actions();
   if (!actions.length) return null;
-  const c = game.turn(),
-    deadline =
-      performance.now() + { easy: 250, normal: 900, hard: 2000 }[difficulty];
+  const c = game.turn();
+  const level = profiles[difficulty];
+  const deadline = performance.now() + level.maxTimeMs;
   // Prioritize captures and tactical abilities before considering large area-target sets.
   actions.sort((a, b) => priority(b) - priority(a));
   function priority(a: AbilityAction) {
@@ -55,42 +58,58 @@ export function chooseAbilityAction(
       (a.skill === "anubis" ? (a.id?.split(",").reduce((sum, id) => sum + value[game.state.pieces[id].type] * .25, 0) ?? 0) : 0)
     );
   }
-  let best = actions[0],
-    bestScore = -Infinity;
-  for (const action of actions) {
-    if (performance.now() > deadline) break;
-    game.perform(action);
-    let result: number;
+  const timeout = Symbol("ability timeout");
+  function search(depth: number, alpha: number, beta: number): number {
+    if (performance.now() >= deadline) throw timeout;
+    if (!depth || game.winner()) return score(game, c);
+    const replies = game.actions();
+    if (!replies.length) return game.isCheckmate() ? score(game, c) : 0;
+    // Extra actions and duels can give the same side another turn.
+    const maximize = game.turn() === c;
+    let best = maximize ? -Infinity : Infinity;
+    const width = depth === 1 ? level.replies : Math.min(level.replies, 6);
+    replies.sort((a,b) => priority(b) - priority(a));
+    for (const reply of replies.slice(0,width)) {
+      if (performance.now() >= deadline) throw timeout;
+      game.perform(reply);
+      try {
+        const value = search(depth - 1, alpha, beta);
+        best = maximize ? Math.max(best, value) : Math.min(best, value);
+        if (maximize) alpha = Math.max(alpha, best);
+        else beta = Math.min(beta, best);
+      } finally {
+        game.undo();
+      }
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+
+  let ranked: { action: AbilityAction; score: number }[] = [];
+  for (let depth = 1; depth <= level.abilityDepth; depth++) {
+    // Deeper passes concentrate on the strongest moves of the last complete pass.
+    const candidates = depth === 1 ? actions : ranked.slice(0, depth === 2 ? 16 : 6).map(item => item.action);
+    const pass: typeof ranked = [];
+    let alpha = -Infinity;
     try {
-      result =
-        score(game, c) + (difficulty === "easy" ? Math.random() * 100 : 0);
-      if (
-        difficulty !== "easy" &&
-        game.turn() !== c &&
-        Math.abs(result) < 90000 &&
-        performance.now() < deadline
-      ) {
-        const replies = game
-          .actions()
-          .sort((a, b) => priority(b) - priority(a))
-          .slice(0, difficulty === "hard" ? 12 : 5);
-        for (const reply of replies) {
-          if (performance.now() > deadline) break;
-          game.perform(reply);
-          try {
-            result = Math.min(result, score(game, c));
-          } finally {
-            game.undo();
-          }
+      for (const action of candidates) {
+        if (performance.now() >= deadline) throw timeout;
+        game.perform(action);
+        try {
+          const result = search(depth - 1, alpha - level.margin - 1, Infinity);
+          pass.push({ action, score: result });
+          alpha = Math.max(alpha, result);
+        } finally {
+          game.undo();
         }
       }
-    } finally {
-      game.undo();
+    } catch (error) {
+      if (error !== timeout) throw error;
+      if (!ranked.length) ranked = pass.sort((a,b) => b.score - a.score);
+      break;
     }
-    if (result > bestScore) {
-      bestScore = result;
-      best = action;
-    }
+    ranked = pass.sort((a,b) => b.score - a.score);
+    if (alpha >= 90000) break;
   }
-  return best;
+  return ranked.length ? pickCandidate(ranked, difficulty, Math.random).action : actions[0];
 }

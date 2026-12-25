@@ -1,18 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
+import { AbilityGame } from '../src/AbilityGame';
+import { chooseAbilityAction } from '../src/abilityAi';
+import { pickCandidate, profiles } from '../src/aiProfiles';
 import { chooseAiMove } from '../src/ai';
 import { canUndoTurn, undoTurn } from '../src/aiMatch';
 import { decodeMatch, encodeMatch } from '../src/game';
 import { completeDraft, confirmPick, draftSteps, optionsAt, previousHumanPick, restoreDraft } from '../src/draft';
-import { isMatchSettings, localSettings, type MatchSettings } from '../src/matchSettings';
+import { difficulties, isMatchSettings, localSettings, type MatchSettings } from '../src/matchSettings';
 
 const blackAI: MatchSettings = { mode: 'ai', humanColor: 'w', difficulty: 'normal' };
 const whiteAI: MatchSettings = { mode: 'ai', humanColor: 'b', difficulty: 'hard' };
 const limits = { maxTimeMs: 10000, maxNodes: 100000, maxDepth: 2, random: () => 0 };
 
 test('all AI levels return legal moves and leave board and repetition history intact', () => {
-  for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+  for (const difficulty of difficulties) {
     const game = new Chess();
     ['e4', 'e5', 'Nf3'].forEach(move => game.move(move));
     const before = game.fen();
@@ -107,5 +110,37 @@ test('automated draft can complete both sides and rewind only human choices', ()
     assert.equal(draftSteps[previous.length].color, human);
     assert.equal(previousHumanPick(['greece'], 'b'), null);
     assert.ok(completeDraft(picks));
+  }
+});
+
+test('eight ordered levels preserve saves and increase search budgets', () => {
+  assert.equal(difficulties.length, 8);
+  for (const [i, difficulty] of difficulties.entries()) {
+    const settings = { ...whiteAI, difficulty };
+    const saved = encodeMatch(new Chess(), { w: 'greece', b: 'rome' }, null, null, settings);
+    assert.deepEqual(decodeMatch(saved)?.settings, settings);
+    if (!i) continue;
+    const prev = profiles[difficulties[i - 1]], current = profiles[difficulty];
+    assert.ok(current.maxTimeMs > prev.maxTimeMs && current.maxNodes > prev.maxNodes);
+    assert.ok(current.replies >= prev.replies && current.abilityDepth >= prev.abilityDepth);
+    assert.ok(current.mistake <= prev.mistake);
+  }
+  const choices = [{ score: 200 }, { score: 0 }];
+  assert.equal(pickCandidate(choices, 'settler', () => .8), choices[1]);
+  assert.equal(pickCandidate(choices, 'deity', () => 0), choices[0]);
+});
+
+test('each ability AI searches without mutating pieces, skills or history', () => {
+  const game = new AbilityGame({
+    w: { passive: 'democracy', active: 'zeus', piece: 'minotaur' },
+    b: { passive: 'sandstorm', active: 'set', piece: 'cleopatra' },
+  });
+  const state = game.snapshot();
+  const moves = game.actions();
+  for (const level of difficulties) {
+    const action = chooseAbilityAction(game, level);
+    assert.ok(moves.some(move => JSON.stringify(move) === JSON.stringify(action)));
+    assert.deepEqual(game.snapshot(), state);
+    assert.deepEqual(game.history(), []);
   }
 });

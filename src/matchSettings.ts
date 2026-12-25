@@ -1,6 +1,15 @@
 import type { Color } from 'chess.js';
 
-export const difficultyNames = { easy: '쉬움', normal: '보통', hard: '어려움' } as const;
+// Keep the three original keys so saved games and drafts remain playable.
+export const difficultyNames = {
+  settler: '개척자', easy: '족장', warlord: '대장군', normal: '왕자',
+  king: '왕', hard: '황제', immortal: '불멸자', deity: '신',
+} as const;
+export const difficultyEnglish = {
+  settler: 'Settler', easy: 'Chieftain', warlord: 'Warlord', normal: 'Prince',
+  king: 'King', hard: 'Emperor', immortal: 'Immortal', deity: 'Deity',
+} satisfies Record<Difficulty, string>;
+export const difficulties = Object.keys(difficultyNames) as Difficulty[];
 export type Difficulty = keyof typeof difficultyNames;
 export type MatchSettings = { mode: 'local' | 'ai' | 'online'; humanColor: Color; difficulty: Difficulty };
 export const localSettings: MatchSettings = { mode: 'local', humanColor: 'w', difficulty: 'normal' };

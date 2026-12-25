@@ -1,14 +1,10 @@
 import { Chess, type Move, type PieceSymbol } from 'chess.js';
+import { profiles, pickCandidate } from './aiProfiles';
 import type { Difficulty } from './matchSettings';
 
 export type AiMove = Pick<Move, 'from' | 'to' | 'promotion'>;
 export type SearchResult = { move: AiMove | null; depth: number; nodes: number };
 const values: Record<PieceSymbol, number> = { p: 100, n: 320, b: 335, r: 500, q: 900, k: 0 };
-const profiles = {
-  easy: { maxDepth: 1, maxTimeMs: 250, maxNodes: 1500 },
-  normal: { maxDepth: 3, maxTimeMs: 850, maxNodes: 14000 },
-  hard: { maxDepth: 5, maxTimeMs: 2200, maxNodes: 50000 },
-};
 const MATE = 100000;
 
 export function evaluate(game: Chess) {
@@ -40,7 +36,7 @@ function movePriority(move: Move) {
 }
 
 // Searches a disposable board in a Web Worker. Every branch unwinds even on timeout.
-export function chooseAiMove(game: Chess, difficulty: Difficulty, overrides: Partial<typeof profiles.hard> & { random?: () => number } = {}): SearchResult {
+export function chooseAiMove(game: Chess, difficulty: Difficulty, overrides: Partial<Pick<typeof profiles.hard, 'maxDepth' | 'maxNodes' | 'maxTimeMs'>> & { random?: () => number } = {}): SearchResult {
   const limits = { ...profiles[difficulty], ...overrides };
   const deadline = performance.now() + limits.maxTimeMs;
   const random = overrides.random ?? Math.random;
@@ -87,7 +83,7 @@ export function chooseAiMove(game: Chess, difficulty: Difficulty, overrides: Par
       for (const move of rootMoves) {
         game.move(move);
         let score: number;
-        try { score = -search(depth - 1, -Infinity, difficulty === 'easy' ? Infinity : -alpha, 1, difficulty === 'easy' ? 0 : 3); }
+        try { score = -search(depth - 1, -Infinity, -alpha + limits.margin + 1, 1, limits.quiet); }
         finally { game.undo(); }
         scored.push({ move, score });
         alpha = Math.max(alpha, score);
@@ -97,12 +93,8 @@ export function chooseAiMove(game: Chess, difficulty: Difficulty, overrides: Par
       break; // Use only a fully evaluated iteration; keep a legal fallback at depth zero.
     }
     scored.sort((a, b) => b.score - a.score);
-    best = scored[0].move;
+    best = pickCandidate(scored, difficulty, random).move;
     completedDepth = depth;
-    if (difficulty === 'easy' && scored[0].score < MATE / 2) {
-      const choices = scored.filter(candidate => candidate.score >= scored[0].score - 180).slice(0, 5);
-      best = choices[Math.min(choices.length - 1, Math.floor(random() * choices.length))].move;
-    }
     if (scored[0].score >= MATE / 2) break;
   }
   return { move: { from: best.from, to: best.to, ...(best.promotion ? { promotion: best.promotion } : {}) }, depth: completedDepth, nodes };
