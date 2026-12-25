@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCw, X } from 'lucide-react';
 import type { Chess } from 'chess.js';
-import { AbilityGame } from './AbilityGame';
+import type { LiveAnalysis } from './liveAnalysis';
 import type { Players } from './game';
 import { translateUi as t, useLocale } from './i18n';
 import MatchReview from './MatchReview';
-import type { AnalysisRequest, Assessment, Grade } from './moveAnalysis';
+import type { Grade } from './moveAnalysis';
 import './gameAnalysis.css';
 
 const grades = {
@@ -19,16 +19,15 @@ const grades = {
 } as const;
 const gradeKeys = Object.keys(grades) as Grade[];
 
-export default function GameAnalysis({game,players,flipped,onClose}: {
-  game: Chess; players: Players; flipped: boolean; onClose: () => void;
+export default function GameAnalysis({analysis,game,players,flipped,onClose}: {
+  analysis: LiveAnalysis; game: Chess; players: Players; flipped: boolean; onClose: () => void;
 }) {
   const ko = useLocale() === 'ko';
   const text = (kr:string,en:string) => ko ? kr : en;
   const dialog = useRef<HTMLDialogElement>(null);
   const rows = useRef<HTMLDivElement>(null);
   const moves = useMemo(()=>game.history({verbose:true}),[game]);
-  const [results,setResults] = useState<Assessment[]>([]);
-  const [failed,setFailed] = useState(false);
+  const {results,failed} = useSyncExternalStore(analysis.subscribe,analysis.snapshot);
   const [index,setIndex] = useState(0);
   const [reverse,setReverse] = useState(flipped);
   const [preview,setPreview] = useState(false);
@@ -45,18 +44,7 @@ export default function GameAnalysis({game,players,flipped,onClose}: {
     element.showModal();
     return ()=>element.close();
   },[]);
-  useEffect(()=>{
-    const worker = new Worker(new URL('./analysis.worker.ts',import.meta.url),{type:'module'});
-    worker.onmessage = ({data}:MessageEvent<Assessment | {error:true}>) => {
-      if ('error' in data) setFailed(true);
-      else setResults(previous=>[...previous,data]);
-    };
-    worker.onerror = () => setFailed(true);
-    const request: AnalysisRequest = game instanceof AbilityGame ? {variant:game.save()}
-      : {initial:moves[0].before,moves:moves.map(move=>move.san)};
-    worker.postMessage(request);
-    return ()=>worker.terminate();
-  },[game,moves]);
+
   useEffect(()=>{
     const list = rows.current;
     const row = list?.children[index] as HTMLButtonElement | undefined;
@@ -95,6 +83,7 @@ export default function GameAnalysis({game,players,flipped,onClose}: {
     <header className="analysis-top">
       <h2 id="analysis-title">{text('대전 분석','Game analysis')}</h2>
       <span role="status">{failed?text('분석 중단','Analysis stopped'):done?text('분석 완료','Complete'):text('분석 중','Analyzing')} · {results.length} / {moves.length}</span>
+      {failed && <button onClick={analysis.retry}>{text('다시 시도','Retry')}</button>}
       <button onClick={onClose}><X/>{text('닫기','Close')}</button>
     </header>
     <div className="analysis-grid">

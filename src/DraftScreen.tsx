@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
 import Piece from './Piece';
 import { specialPieceTypes } from './specialPieces';
-import { aiDifficulty, isAiSide, difficultyNames, difficultyEnglish, type MatchSettings } from './matchSettings';
+import { aiDifficulty, isAiSide, isManualSpectatorDraft, difficultyNames, difficultyEnglish, type MatchSettings } from './matchSettings';
 import { civilizationAppearance } from './civilizations';
 import CivilizationPicker, { DraftCivilizationCard } from './CivilizationPicker';
 import { ArrowLeft, Check, ChevronRight, Sparkles, Swords } from 'lucide-react';
@@ -63,11 +63,12 @@ export default function Draft({ onStart, settings, onSettings, network, initialP
   const theaterRef = useRef<HTMLDivElement>(null);
   const step = draftSteps[picks.length];
   const complete = completeDraft(picks);
-  const aiTurn = !!step && isAiSide(settings, step.color);
+  const manual = isManualSpectatorDraft(settings);
+  const aiTurn = !manual && !!step && isAiSide(settings, step.color);
   const watching = settings.mode === 'spectate';
   const difficulty = aiDifficulty(settings,step?.color ?? 'w');
   const onlineWaiting = !!network && (!network.connected || network.busy || step?.color !== network.color);
-  const previous = network || watching ? null : settings.mode === 'ai' ? previousHumanPick(picks, settings.humanColor) : picks.length ? previousPick(picks) : null;
+  const previous = network || (watching && !manual) ? null : settings.mode === 'ai' ? previousHumanPick(picks, settings.humanColor) : picks.length ? previousPick(picks) : null;
   const category = categories.find(c => c.id === step?.category);
   const civilization = step && step.category !== 'civilization' ? picks[step.color === 'w' ? 0 : 1] as Civilization : null;
   const currentCards = civilization && category ? skills[civilization][category.id] : null;
@@ -117,10 +118,10 @@ export default function Draft({ onStart, settings, onSettings, network, initialP
     onStart(complete.players, complete.loadouts);
   }
   useEffect(() => {
-    if (!watching || transitioning || !complete) return;
+    if (!watching || manual || transitioning || !complete) return;
     const timer = window.setTimeout(startMatch, 1800);
     return () => window.clearTimeout(timer);
-  }, [watching, transitioning, picks]);
+  }, [watching, manual, transitioning, picks]);
 
   function back() {
     if (!previous || locking || transitioning || aiTurn || onlineWaiting) return;

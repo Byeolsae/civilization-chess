@@ -1,3 +1,4 @@
+import { LiveAnalysis } from './liveAnalysis';
 import { PracticeContext, practiceMatch, openings, type Practice } from './SkillPractice';
 import MatchTools from './MatchTools';
 import PlayerSkills from './PlayerSkills';
@@ -18,7 +19,7 @@ import EvaluationBar from './EvaluationBar';
 import { useOnlineRoom } from './useOnlineRoom';
 import { OnlineLobby, OnlineBanner, OnlineQuiz, OnlineWaitingRoom } from './OnlineLobby';
 import { completeDraft } from './draft';
-import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { ScrollText, Pyramid, Route, ArrowRight, ArrowLeftRight, Crown, RotateCcw, Swords, X } from 'lucide-react';
 import { civilizations, colorNames, decodeMatch, encodeMatch, gameStatus, legalMoves, opposite, pieceNames, playMove, STORAGE_KEY, type Civilization, type Players, type Promotion } from './game';
@@ -201,6 +202,11 @@ function GameSession({online,practice,onReset,onExit}: {
   }, []);
   const history = game.history({ verbose: true });
   const lastMove = history.at(-1);
+  const analysis = useMemo(() => new LiveAnalysis(game), [game]);
+  useEffect(() => () => analysis.stop(), [analysis]);
+  useEffect(() => {
+    if (!practice && started && !home) analysis.sync(history);
+  }, [analysis, revision, started, home, practice, history.length]);
   const analyze = !practice && status.over && history.length ? () => setAnalyzing(true) : undefined;
   useEffect(() => { setAnalyzing(false); }, [game, status.over]);
   const turn = game.turn();
@@ -553,7 +559,7 @@ function GameSession({online,practice,onReset,onExit}: {
       </>)}
       <footer><span>{translateUi("문명체스")}</span><span>{translateUi("같은 체스판, 서로 다른 문명의 시작.")}</span><span>{translateUi((watching ? 'AI VS AI' : settings.mode === 'online' ? 'ONLINE PVP' : settings.mode === 'ai' ? 'VS AI' : 'LOCAL PLAY') + (game instanceof AbilityGame && game.state.clocks ? ' · TIMED' : ' · NO TIMER'))}</span></footer>
     </main>
-    {analyzing && analyze && <GameAnalysis game={game} players={players} flipped={flipped} onClose={()=>setAnalyzing(false)}/>}
+    {analyzing && analyze && <GameAnalysis analysis={analysis} game={game} players={players} flipped={flipped} onClose={()=>setAnalyzing(false)}/>}
     {translateUi(!practice && started && status.over && <VictoryScene onAnalyze={analyze} winner={status.kind === 'draw' ? null : resigned ? opposite(resigned) : game instanceof AbilityGame && game.winner() || opposite(game.turn())} players={players} detail={status.detail} onNew={() => setConfirm('new')} />)}
     {translateUi(dragVisual && <div className="drag-layer" aria-hidden="true"><div className="drag-piece" style={{ left: dragVisual.x, top: dragVisual.y, width: dragVisual.size, height: dragVisual.size }}><Piece type={dragVisual.type} color={dragVisual.color} civilization={players[dragVisual.color]} revived={game instanceof AbilityGame ? game.unit(dragVisual.from)?.revived : undefined} lives={game instanceof AbilityGame ? game.unit(dragVisual.from)?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[dragVisual.color].piece : undefined} /></div></div>)}
     {translateUi(settings.mode === 'online' && <OnlineQuiz online={online}/>)}

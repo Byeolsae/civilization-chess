@@ -226,6 +226,11 @@ export class AbilityGame extends Chess {
       { skipValidation: true },
     );
   }
+  // postMessage clones this position, so the live board never needs to be rewound.
+  analysisStep(ply: number) {
+    const { before, action } = this.journal[ply];
+    return { loadouts: this.loadouts, before, action };
+  }
   reviewPosition(ply: number) {
     if (!Number.isInteger(ply) || ply < 0 || ply > this.journal.length) throw Error("Invalid review position");
     const copy = new AbilityGame(this.loadouts);

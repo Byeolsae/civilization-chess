@@ -8,7 +8,7 @@ import { chooseAiMove } from '../src/ai';
 import { canUndoTurn, undoTurn } from '../src/aiMatch';
 import { decodeMatch, encodeMatch } from '../src/game';
 import { completeDraft, confirmPick, draftSteps, optionsAt, previousHumanPick, restoreDraft } from '../src/draft';
-import { aiDifficulty, isAiSide, difficulties, isMatchSettings, localSettings, type MatchSettings } from '../src/matchSettings';
+import { isManualSpectatorDraft, aiDifficulty, isAiSide, difficulties, isMatchSettings, localSettings, type MatchSettings } from '../src/matchSettings';
 
 const blackAI: MatchSettings = { mode: 'ai', humanColor: 'w', difficulty: 'normal' };
 const whiteAI: MatchSettings = { mode: 'ai', humanColor: 'b', difficulty: 'hard' };
@@ -174,4 +174,16 @@ test('AI spectator matches preserve each difficulty and have no human turn to un
     assert.equal(isAiSide(localSettings,side), false);
   }
   assert.equal(canUndoTurn(restored.game, restored.settings), false);
+});
+
+test('manual spectator picks survive reload without handing either army to the viewer', () => {
+  const match: MatchSettings = {...blackAI, mode:'spectate', blackDifficulty:'king'};
+  assert.equal(isManualSpectatorDraft(match), false);
+  assert.equal(isManualSpectatorDraft({...match, spectatorDraft:'auto'}), false);
+  assert.equal(isManualSpectatorDraft({...blackAI, spectatorDraft:'manual'}), false);
+  assert.equal(isMatchSettings({...match, spectatorDraft:'bad'}), false);
+  const saved = encodeMatch(new Chess(), {w:'greece', b:'egypt'}, null, null, {...match, spectatorDraft:'manual'});
+  const {settings} = decodeMatch(saved)!;
+  assert.ok(isManualSpectatorDraft(settings));
+  assert.ok(isAiSide(settings,'w') && isAiSide(settings,'b'));
 });

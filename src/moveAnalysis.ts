@@ -1,5 +1,5 @@
 import { Chess, type Move, type Color } from 'chess.js';
-import { AbilityGame, type AbilityAction, type AbilitySave } from './AbilityGame';
+import { AbilityGame, type AbilityAction } from './AbilityGame';
 import { effectActive } from './abilityState';
 import { evaluate } from './ai';
 import { score } from './abilityAi';
@@ -17,7 +17,8 @@ export type Assessment = {
   mate: boolean;
   gap: number;
 };
-export type AnalysisRequest = { variant: AbilitySave } | { initial: string; moves: string[] };
+export type AnalysisRequest = ReturnType<AbilityGame['analysisStep']>
+  | { san: string; reset?: { initial: string; prefix: string[] } };
 type Choice = Move | AbilityAction;
 
 export function gradeMove(loss: number, gap: number, count: number): Grade {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Sprout, Tent, Swords, Shield, Crown, Castle, Flame, Sun } from 'lucide-react';
 import { useLocale } from './i18n';
 import type { Difficulty, MatchSettings } from './matchSettings';
-import { aiDifficulty, difficulties, difficultyNames, difficultyEnglish } from './matchSettings';
+import { isManualSpectatorDraft, aiDifficulty, difficulties, difficultyNames, difficultyEnglish } from './matchSettings';
 import { civilizationMedia } from './civilizationMedia';
 import './aiBattleMenu.css';
 
@@ -40,6 +40,7 @@ type Props = {
 export default function AiBattleMenu({settings,onChange,onBack,onPlay}: Props) {
   const ko = useLocale() === 'ko';
   const watching = settings.mode === 'spectate';
+  const manual = isManualSpectatorDraft(settings);
   const [editing, setEditing] = useState<'w'|'b'>('w');
   const names = ko ? difficultyNames : difficultyEnglish;
   return <section className="ai-arena" aria-labelledby="ai-title">
@@ -67,7 +68,7 @@ export default function AiBattleMenu({settings,onChange,onBack,onPlay}: Props) {
         </button>;
       })}
     </div>
-    <div className="ai-actions">
+    <div className={watching ? "ai-actions ai-spectator-options" : "ai-actions"}>
       <div className="ai-sides" role="group" aria-label={watching ? (ko?'난이도 설정':'Set difficulty') : ko?'내 진영':'Your side'}>
         <strong>{watching ? (ko?'난이도 설정':'Set difficulty') : ko?'내 진영':'Your side'}</strong>
         {(['w','b'] as const).map(color=><button key={color} aria-pressed={(watching?editing:settings.humanColor)===color}
@@ -76,7 +77,12 @@ export default function AiBattleMenu({settings,onChange,onBack,onPlay}: Props) {
           {watching ? <>{color==='w'?(ko?'백':'White'):(ko?'흑':'Black')} · {names[aiDifficulty(settings,color)]}</> : color==='w'?(ko?'백 · 먼저 두기':'White · First'):(ko?'흑 · 나중에 두기':'Black · Second')}
         </button>)}
       </div>
-      <button className="ai-next" onClick={onPlay}>{watching ? (ko?'관전 시작':'Start watching') : ko?'문명 선택으로':'Choose civilizations'}<ArrowRight/></button>
+      {watching && <div className="ai-sides ai-draft-choice" role="group" aria-label={ko?'문명과 스킬':'Civilizations and skills'}>
+        <strong>{ko?'문명 · 스킬':'Civilizations & skills'}</strong>
+        <button aria-pressed={!manual} onClick={()=>onChange({...settings,spectatorDraft:'auto'})}>{ko?'AI 자동 선택':'Auto pick'}</button>
+        <button aria-pressed={manual} onClick={()=>onChange({...settings,spectatorDraft:'manual'})}>{ko?'직접 선택':'Pick both sides'}</button>
+      </div>}
+      <button className="ai-next" onClick={onPlay}>{watching && !manual ? (ko?'관전 시작':'Start watching') : ko?'문명 선택으로':'Choose civilizations'}<ArrowRight/></button>
     </div>
   </section>;
 }

@@ -1,3 +1,4 @@
+import { LiveAnalysis } from '../src/liveAnalysis';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
@@ -91,4 +92,51 @@ test('exchange generation preserves the full legal list and rolls back nested br
   assert.deepEqual(game.snapshot(),before);
   assert.deepEqual(game.actions(),actions);
   assert.equal(game.history().length,2);
+});
+
+test('live analysis queues each turn once, keeps shared results and ignores cancelled workers', () => {
+  const game = new Chess();
+  const jobs: any[] = [];
+  const workers: any[] = [];
+  const live = new LiveAnalysis(game, () => {
+    const worker = {postMessage: (job: unknown) => jobs.push(job), terminate() {}};
+    workers.push(worker);
+    return worker as unknown as Worker;
+  });
+  const sync = () => live.sync(game.history({verbose:true}));
+  game.move('e4'); sync();
+  game.move('e5'); sync();
+  assert.equal(jobs.length,1);
+  assert.equal(jobs[0].san,'e4');
+  workers[0].onmessage({data:{grade:'good'}});
+  assert.equal(jobs[1].san,'e5');
+  game.undo();
+  game.move('c5'); sync();
+  workers[0].onmessage({data:{grade:'mistake'}});
+  assert.equal(live.snapshot().results.length,1);
+  assert.equal(jobs[2].san,'c5');
+  assert.deepEqual(jobs[2].reset.prefix,['e4']);
+  workers[1].onerror();
+  assert.equal(live.snapshot().failed,true);
+  live.retry();
+  workers[2].onmessage({data:{grade:'best'}});
+  sync();
+  assert.deepEqual(live.snapshot().results.map(r=>r.grade),['good','best']);
+  assert.equal(jobs.length,4);
+  assert.deepEqual(game.history(),['e4','c5']);
+  live.stop();
+});
+
+test('a live skill job carries the same pre-action state as postgame review', () => {
+  const game = new AbilityGame({
+    w:{passive:'democracy',active:'zeus',piece:'minotaur'},
+    b:{passive:'sandstorm',active:'set',piece:'cleopatra'},
+  });
+  game.perform(game.actions().find(a=>a.skill==='zeus')!);
+  const job = structuredClone(game.analysisStep(0));
+  const copy = new AbilityGame(job.loadouts);
+  copy.restore(job.before);
+  assert.deepEqual(copy.snapshot(),game.reviewPosition(0).snapshot());
+  copy.perform(job.action);
+  assert.deepEqual(copy.snapshot(),game.snapshot());
 });
