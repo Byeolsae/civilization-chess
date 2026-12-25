@@ -1,5 +1,5 @@
-import { Chess, type Move, type PieceSymbol } from 'chess.js';
-import { profiles, pickCandidate } from './aiProfiles';
+import { Chess, type Move, type PieceSymbol, type Square } from 'chess.js';
+import { profiles, pickCandidate, expertLevel } from './aiProfiles';
 import type { Difficulty } from './matchSettings';
 
 export type AiMove = Pick<Move, 'from' | 'to' | 'promotion'>;
@@ -47,10 +47,27 @@ export function chooseAiMove(game: Chess, difficulty: Difficulty, overrides: Par
   if (!rootMoves.length || drawn()) return { move: null, depth: 0, nodes };
   let best = rootMoves[0];
   let completedDepth = 0;
+  const preferred = new Map<string,string>();
+  const killers = new Map<number,string>();
+  const expert = expertLevel(difficulty);
+  function order(san:string, hint:string | undefined, ply:number) {
+    if (san===hint) return 30000;
+    if (san.endsWith('#')) return 20000;
+    if (san.includes('=')) return 12000;
+    if (san.includes('x')) {
+      const square = san.split('x')[1].slice(0,2) as Square;
+      const victim = game.get(square);
+      return 1000 + (victim ? 10*values[victim.type] : 1000) - (/^[KQRBN]/.test(san) ? values[san[0].toLowerCase() as PieceSymbol] : values.p);
+    }
+    if (san===killers.get(ply)) return 800;
+    if (san.endsWith('+')) return 500;
+    if (san.startsWith('O-O')) return 300;
+    return /[de][45]/.test(san) ? 80 : /^[NB]/.test(san) ? 40 : 0;
+  }
 
   function search(depth: number, alpha: number, beta: number, ply: number, quietLeft: number): number {
     if (++nodes > limits.maxNodes || performance.now() >= deadline) throw timeout;
-    const moves = game.moves({ verbose: true });
+    const moves = game.moves();
     if (!moves.length) return game.isCheck() ? -MATE + ply : 0;
     if (drawn()) return 0;
     const checked = game.isCheck();
@@ -62,14 +79,20 @@ export function chooseAiMove(game: Chess, difficulty: Difficulty, overrides: Par
         alpha = Math.max(alpha, standing);
       }
     }
-    const candidates = depth > 0 || checked ? moves : moves.filter(move => move.captured || move.promotion);
-    candidates.sort((a, b) => movePriority(b) - movePriority(a));
-    for (const move of candidates) {
+    const key = expert && depth>0 ? game.hash() : '';
+    const hint = preferred.get(key);
+    const candidates = (depth > 0 || checked ? moves : moves.filter(san => san.includes('x') || san.includes('=')))
+      .map(move=>({move,priority:order(move,hint,ply)})).sort((a,b)=>b.priority-a.priority);
+    for (const {move} of candidates) {
       game.move(move);
       let value: number;
       try { value = -search(depth - 1, -beta, -alpha, ply + 1, depth <= 0 ? quietLeft - 1 : quietLeft); }
       finally { game.undo(); }
-      if (value >= beta) return value;
+      if (key && value>alpha) preferred.set(key,move);
+      if (value >= beta) {
+        if (key && !move.includes('x')) killers.set(ply,move);
+        return value;
+      }
       alpha = Math.max(alpha, value);
     }
     return alpha;

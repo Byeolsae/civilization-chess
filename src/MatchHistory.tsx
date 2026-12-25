@@ -1,15 +1,16 @@
-import { translateUi } from './i18n';
+import { translateUi, useLocale } from './i18n';
 import { useEffect, type ReactNode, type RefObject } from 'react';
 import type { Move } from 'chess.js';
-import { Flag, RotateCcw, History, Play, ChevronRight, Swords, Sparkles, ChevronLeft, ChevronsLeft, ChevronsRight, RotateCw } from 'lucide-react';
+import { ChartNoAxesCombined, Flag, RotateCcw, History, Pause, Play, ChevronRight, Swords, Sparkles, ChevronLeft, ChevronsLeft, ChevronsRight, RotateCw } from 'lucide-react';
 import Piece from './Piece';
 import type { Players } from './game';
 import './matchHistory.css';
 
-export default function MatchHistory({ moves, players, listRef, onReview, waiting, reviewPly, onLive, onFlip, live, onAction, practiceControls }: {
+export default function MatchHistory({ moves, players, listRef, onReview, waiting, reviewPly, onLive, onFlip, live, onAction, onAnalyze, spectator, practiceControls }: {
   moves: Move[]; players: Players; listRef: RefObject<HTMLDivElement | null>;
-  onReview: (ply: number) => void; waiting: string; reviewPly:number|null; onLive:()=>void; onFlip:()=>void; live:boolean; practiceControls?: ReactNode; onAction: (action: 'new' | 'resign') => void;
+  onReview: (ply: number) => void; waiting: string; reviewPly:number|null; onLive:()=>void; onFlip:()=>void; live:boolean; onAnalyze?: () => void; spectator?: {paused:boolean;toggle:()=>void}; practiceControls?: ReactNode; onAction: (action: 'new' | 'resign') => void;
 }) {
+  const ko = useLocale() === 'ko';
   const current=reviewPly===null?moves.length:Math.min(reviewPly,moves.length);
   useEffect(()=>{
     if(reviewPly===null)return;
@@ -46,7 +47,11 @@ export default function MatchHistory({ moves, players, listRef, onReview, waitin
     <div className="history-match-actions">
       {practiceControls ?? <>
       <button aria-haspopup="dialog" onClick={() => onAction('new')}><RotateCcw size={20}/>{translateUi('새 대전')}</button>
-      <button aria-haspopup="dialog" disabled={!live} onClick={() => onAction('resign')}><Flag size={20}/>{translateUi('기권')}</button>
+      {onAnalyze ? <button aria-haspopup="dialog" onClick={onAnalyze}><ChartNoAxesCombined size={20}/>{ko?'분석하기':'Analyze game'}</button> : spectator ?
+        <button disabled={!live} onClick={spectator.toggle}>
+          {spectator.paused ? <Play size={20}/> : <Pause size={20}/>}
+          {spectator.paused ? (ko?'계속하기':'Resume') : (ko?'일시정지':'Pause')}
+        </button> : <button aria-haspopup="dialog" disabled={!live} onClick={() => onAction('resign')}><Flag size={20}/>{translateUi('기권')}</button>}
       </>}
     </div>
   </section>;

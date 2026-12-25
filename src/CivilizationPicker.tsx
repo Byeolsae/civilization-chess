@@ -75,7 +75,7 @@ export function DraftCivilizationCard({side,color,choice,picks,settings,skillSta
     const active=!ready&&color===side;
     const selected=civilizations.find(c=>c.id===(!skillStage&&active&&choice?choice:picks[index]));
     const locked=!!picks[index];
-    const owner=settings.mode==='local'?text(`플레이어 ${index+1}`,`Player ${index+1}`):side===settings.humanColor?text('나','You'):settings.mode==='ai'?'AI':text('상대','Opponent');
+    const owner=settings.mode==='spectate'?'AI':settings.mode==='local'?text(`플레이어 ${index+1}`,`Player ${index+1}`):side===settings.humanColor?text('나','You'):settings.mode==='ai'?'AI':text('상대','Opponent');
     return <aside className={`duel-civ-card side-${side} ${active?'is-picking':''} ${locked?'is-locked':''} ${skillStage?'in-skill-stage':''} ${selected?`theme-${civilizationAppearance[selected.id]}`:''}`} aria-label={`${owner} ${text('문명 카드','civilization card')}`}>
       <div className="duel-card-art" aria-hidden="true">{civilizations.filter(c=>civilizationMedia[c.id]?.background).map(c=><SceneImage key={c.id} visible={selected?.id===c.id} className={selected?.id===c.id?'visible':''} src={civilizationMedia[c.id]!.background!}/>)}</div>
       <div className="duel-card-owner"><span className={`side-dot ${side}`}/><b>{owner}</b><small>{text(side==='w'?'백':'흑',side==='w'?'WHITE':'BLACK')}</small></div>

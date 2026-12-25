@@ -1,4 +1,4 @@
-import { translateUi } from './i18n';
+import { translateUi, useLocale } from './i18n';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import type { Color } from 'chess.js';
 import { Crown, Handshake, X } from 'lucide-react';
@@ -21,9 +21,10 @@ function Wing({ metal }: { metal: string }) {
     <path d="M254 114Q222 85 185 87L201 115 175 118 208 142 189 147Q217 175 254 165Z" fill={`url(#${metal})`} stroke="#fff0c3" strokeOpacity=".65" strokeWidth="1.5"/>
   </g>;
 }
-export default function VictoryScene({ winner, players, detail, onNew }: {
-  winner: Color | null; players: Players; detail: string; onNew: () => void;
+export default function VictoryScene({ winner, players, detail, onNew, onAnalyze }: {
+  winner: Color | null; players: Players; detail: string; onAnalyze?: () => void; onNew: () => void;
 }) {
+  const ko = useLocale() === 'ko';
   const metal = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [dismissed, setDismissed] = useState(false);
@@ -53,7 +54,7 @@ export default function VictoryScene({ winner, players, detail, onNew }: {
       <div className="victory-copy"><span className="victory-kicker">{translateUi(winner ? `${winner === 'w' ? '백' : '흑'} 진영 · VICTORY` : 'DRAW')}</span>
         <h2 id="victory-heading">{translateUi(winner ? `${name} 승리` : '무승부')}</h2><p id="victory-detail">{translateUi(detail)}</p>
       </div>
-      <div className="victory-actions"><button onClick={() => { close(); onNew(); }}>{translateUi("다시 대전")}</button><button onClick={close}>{translateUi("보드 보기")}</button></div>
+      <div className="victory-actions">{onAnalyze && <button onClick={()=>{close();onAnalyze();}}>{ko?'분석하기':'Analyze game'}</button>}<button onClick={() => { close(); onNew(); }}>{translateUi("다시 대전")}</button><button onClick={close}>{translateUi("보드 보기")}</button></div>
     </div>
   </dialog>;
 }

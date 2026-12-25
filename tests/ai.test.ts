@@ -8,7 +8,7 @@ import { chooseAiMove } from '../src/ai';
 import { canUndoTurn, undoTurn } from '../src/aiMatch';
 import { decodeMatch, encodeMatch } from '../src/game';
 import { completeDraft, confirmPick, draftSteps, optionsAt, previousHumanPick, restoreDraft } from '../src/draft';
-import { difficulties, isMatchSettings, localSettings, type MatchSettings } from '../src/matchSettings';
+import { aiDifficulty, isAiSide, difficulties, isMatchSettings, localSettings, type MatchSettings } from '../src/matchSettings';
 
 const blackAI: MatchSettings = { mode: 'ai', humanColor: 'w', difficulty: 'normal' };
 const whiteAI: MatchSettings = { mode: 'ai', humanColor: 'b', difficulty: 'hard' };
@@ -143,4 +143,35 @@ test('each ability AI searches without mutating pieces, skills or history', () =
     assert.deepEqual(game.snapshot(), state);
     assert.deepEqual(game.history(), []);
   }
+});
+
+test('deity defends against mate on f7 with skills enabled', () => {
+  const none = { passive: 'pending', active: 'pending', piece: 'pending' } as const;
+  const game = new AbilityGame({ w: none, b: { ...none, active: 'zeus', piece: 'minotaur' } });
+  for (const move of ['e2e4','e7e5','f1c4','b8c6','d1h5']) {
+    game.perform(game.actions().find(a => a.kind === 'move' && a.from + a.to === move)!);
+  }
+  game.state.clocks = { w: 30000, b: 30000 };
+  game.perform(chooseAbilityAction(game, 'deity')!);
+  assert.equal(game.actions().some(a => game.explore(a, () => game.isCheckmate())), false);
+});
+
+test('AI spectator matches preserve each difficulty and have no human turn to undo', () => {
+  const settings: MatchSettings = {mode:'spectate', humanColor:'w', difficulty:'settler', blackDifficulty:'deity'};
+  assert.ok(isMatchSettings(settings));
+  assert.equal(isMatchSettings({...settings, blackDifficulty:undefined}), false);
+  assert.equal(isMatchSettings({...settings, blackDifficulty:'unknown'}), false);
+  const game = new Chess();
+  game.move('e4');
+  const saved = encodeMatch(game, { w:'greece', b:'egypt' }, null, null, settings);
+  const restored = decodeMatch(saved)!;
+  assert.deepEqual(restored.settings, settings);
+  assert.equal(aiDifficulty(restored.settings,'w'), 'settler');
+  assert.equal(aiDifficulty(restored.settings,'b'), 'deity');
+  for (const side of ['w','b'] as const) {
+    assert.equal(isAiSide(restored.settings,side), true);
+    assert.equal(isAiSide(blackAI,side), side==='b');
+    assert.equal(isAiSide(localSettings,side), false);
+  }
+  assert.equal(canUndoTurn(restored.game, restored.settings), false);
 });

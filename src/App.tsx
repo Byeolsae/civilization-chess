@@ -10,6 +10,7 @@ import { translateUi, useLocale } from './i18n';
 import LanguageSwitch from './LanguageSwitch';
 import MatchHistory from './MatchHistory';
 import BoardTerrain from './BoardTerrain';
+import GameAnalysis from './GameAnalysis';
 import MatchReview from './MatchReview';
 import CooldownBadge from './CooldownBadge';
 import VictoryScene from './VictoryScene';
@@ -25,7 +26,7 @@ import { civilizations, colorNames, decodeMatch, encodeMatch, gameStatus, legalM
 import Draft from './DraftScreen';
 import { DRAFT_KEY, restoreDraft, type Loadouts } from './draft';
 import HomeScreen from './HomeScreen';
-import { defaultSettings, localSettings, isMatchSettings, SETUP_KEY, difficultyNames, difficultyEnglish, type MatchSettings } from './matchSettings';
+import { aiDifficulty, isAiSide, defaultSettings, localSettings, isMatchSettings, SETUP_KEY, difficultyNames, difficultyEnglish, type MatchSettings } from './matchSettings';
 import { canUndoTurn, undoTurn } from './aiMatch';
 import { useAiTurn } from './useAiTurn';
 import { useMoveAnimation } from './useMoveAnimation';
@@ -108,13 +109,14 @@ function GameSession({online,practice,onReset,onExit}: {
   const [started, setStarted] = useState(!!restored);
   const [rematchPicks,setRematchPicks] = useState<string[] | undefined>();
   const [resigned, setResigned] = useState<Color | null>(restored?.resigned ?? null);
+  const [analyzing, setAnalyzing] = useState(false);
   const [reviewPly, setReviewPly] = useState<number | null>(null);
   const [illegalAttempts, setIllegalAttempts] = useState(0);
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState<Square | null>(null);
   const [pieceMode, setPieceMode] = useState('');
   const [pieceCargo, setPieceCargo] = useState('');
-  const [flipped, setFlipped] = useState(onlineRequested ? online.session?.color === 'b' : restored?.settings.mode === 'ai' ? restored.settings.humanColor === 'b' : restored?.game.turn() === 'b');
+  const [flipped, setFlipped] = useState(onlineRequested ? online.session?.color === 'b' : restored?.settings.mode === 'spectate' ? false : restored?.settings.mode === 'ai' ? restored.settings.humanColor === 'b' : restored?.game.turn() === 'b');
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
   const [quiz, setQuiz] = useState<AbilityAction | null>(null);
   const [, refreshClock] = useState(0);
@@ -132,17 +134,22 @@ function GameSession({online,practice,onReset,onExit}: {
   const [placementArmed, setPlacementArmed] = useState(false);
   const [placementSquare, setPlacementSquare] = useState<Square | null>(null);
   const [placementAxis, setPlacementAxis] = useState<'row' | 'column'>('row');
-  const placementHuman = reviewPly === null && !entering && !!placementOwner && (settings.mode === 'local' || placementOwner === settings.humanColor) && (settings.mode !== 'online' || (online.connected && !online.busy));
+  const watching = settings.mode === 'spectate';
+  const [paused, setPaused] = useState(false);
+  const suspended = watching && (paused || reviewPly !== null || !!confirm);
+  const difficulty = aiDifficulty(settings, game.turn());
+  const rankName = (color: Color) => (ko ? difficultyNames : difficultyEnglish)[aiDifficulty(settings,color)];
+  const placementHuman = !watching && reviewPly === null && !entering && !!placementOwner && (settings.mode === 'local' || placementOwner === settings.humanColor) && (settings.mode !== 'online' || (online.connected && !online.busy));
   const placementArea = game instanceof AbilityGame && placementOwner && placementArmed && placementSquare ? game.placementSquares(placementOwner, {square:placementSquare,axis:placementAxis}) : [];
   useEffect(() => { setPlacementArmed(false); setPlacementSquare(null); setPlacementAxis('row'); }, [game, placementOwner]);
   useEffect(() => {
-    if (home || entering || !(game instanceof AbilityGame) || !placementOwner || settings.mode !== 'ai' || placementOwner === settings.humanColor) return;
+    if (home || entering || !(game instanceof AbilityGame) || !placementOwner || suspended || !isAiSide(settings,placementOwner)) return;
     const timer = setTimeout(() => {
       game.placePassive(placementOwner, game.loadouts[placementOwner].passive === 'twelve-tables' ? {law:romanLaws[Math.floor(Math.random()*romanLaws.length)].id} : {square:placementOwner === 'w' ? 'd2' : game.loadouts.b.passive === 'roads' ? 'd6' : 'd7',axis:'row'});
       setRevision(value => value + 1);
     }, 650);
     return () => clearTimeout(timer);
-  }, [home, entering, game, placementOwner, settings.mode, settings.humanColor]);
+  }, [home, entering, game, placementOwner, settings, suspended]);
   useEffect(() => {
     if (practice || !online.session) return;
     setSettings({...defaultSettings,mode:'online',humanColor:online.session.color});
@@ -174,11 +181,11 @@ function GameSession({online,practice,onReset,onExit}: {
     }
   }, [online.room,online.session]);
   const status = gameStatus(game, resigned);
-  const aiTurn = !placementOwner && started && settings.mode === 'ai' && game.turn() !== settings.humanColor && !status.over;
+  const aiTurn = !placementOwner && started && isAiSide(settings,game.turn()) && !status.over;
   const humanTurn = reviewPly === null && !entering && !placementOwner && started && !status.over && !aiTurn && !quiz && (settings.mode !== 'online' || (!!online.room && online.connected && !online.busy && game.turn() === settings.humanColor && !online.room.quiz));
   const resigningColor = settings.mode !== 'local' ? settings.humanColor : game.turn();
-  const ai = useAiTurn(game, revision, aiTurn && !confirm && !home && !entering, settings.difficulty, setRevision);
-  const modeLabel = practice ? (ko ? '연습 · 양쪽 직접 조작' : 'Practice · Both sides') : settings.mode === 'online' ? '온라인 PvP' : settings.mode === 'ai' ? `AI 대전 · ${(ko ? difficultyNames : difficultyEnglish)[settings.difficulty]}` : '로컬 2인 대전';
+  const ai = useAiTurn(game, revision, aiTurn && !suspended && !confirm && !home && !entering, difficulty, setRevision);
+  const modeLabel = watching ? 'AI vs AI' : practice ? (ko ? '연습 · 양쪽 직접 조작' : 'Practice · Both sides') : settings.mode === 'online' ? '온라인 PvP' : settings.mode === 'ai' ? `AI 대전 · ${(ko ? difficultyNames : difficultyEnglish)[settings.difficulty]}` : '로컬 2인 대전';
   const activeOwner = settings.mode !== 'local' ? settings.humanColor : game.turn();
   const activeTarget = useActiveTargeting(game, humanTurn && !confirm && !promotion && !(game instanceof AbilityGame && game.state.duel), revision, flipped, activeOwner, performAbility);
   const pieceInfo = game instanceof AbilityGame && selected ? pieceSkillInfo(game, selected) : null;
@@ -194,6 +201,8 @@ function GameSession({online,practice,onReset,onExit}: {
   }, []);
   const history = game.history({ verbose: true });
   const lastMove = history.at(-1);
+  const analyze = !practice && status.over && history.length ? () => setAnalyzing(true) : undefined;
+  useEffect(() => { setAnalyzing(false); }, [game, status.over]);
   const turn = game.turn();
   const autoFlipPrevious = useRef({ game, count: history.length });
   useEffect(() => {
@@ -217,7 +226,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const bottomColor = opposite(topColor);
 
   useEffect(() => {
-    if (home || entering || placementOwner || !started || status.over || !(game instanceof AbilityGame) || !game.state.clocks) return;
+    if (home || entering || suspended || placementOwner || !started || status.over || !(game instanceof AbilityGame) || !game.state.clocks) return;
     let last = performance.now();
     const timer = setInterval(() => {
       const now = performance.now(); const ended = game.tick(now - last); last = now;
@@ -226,7 +235,7 @@ function GameSession({online,practice,onReset,onExit}: {
       try { if (!practice && settings.mode !== 'online') localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings)); } catch { /* Main save reports errors. */ }
     }, 250);
     return () => clearInterval(timer);
-  }, [home, entering, game, started, status.over, players, resigned, loadouts, settings, placementOwner]);
+  }, [home, entering, game, started, status.over, players, resigned, loadouts, settings, placementOwner, suspended]);
 
   function performAbility(action: AbilityAction) {
     if (settings.mode === 'online') { if (humanTurn && !confirm) {void online.send({kind:'action',action});setSelected(null);} return; }
@@ -346,6 +355,7 @@ function GameSession({online,practice,onReset,onExit}: {
   }
 
   function reset() {
+    setPaused(false);
     if (online.session) online.leave(); onlineApplied.current='';
     ai.cancel(); setSetupReady(false); setFlipped(false); dragRef.current = null; setDragVisual(null);
     setGame(new Chess()); setStarted(false); setResigned(null); setSelected(null);
@@ -396,7 +406,7 @@ function GameSession({online,practice,onReset,onExit}: {
     const captured = game instanceof AbilityGame ? ordinaryGraves.map(piece => piece.type) : history.filter(move => move.color === color && move.captured).map(move => move.captured!);
     return <div className={`player-bar ${started && !status.over && (placementOwner ?? game.turn()) === color ? 'current-player' : ''}`}>
       {translateUi(hasCivilizationIcon(players[color]) && <div className={`player-avatar ${color}`}><CivilizationIcon civilization={players[color]} color={color} size={36} /></div>)}
-      <div className="player-identity"><strong>{translateUi(civ.name)}{translateUi(settings.mode !== 'local' && <small className="opponent-label">{translateUi(color === settings.humanColor ? '나' : settings.mode === 'online' ? '상대' : 'AI')}</small>)}<span className={`color-chip ${color}`}>{translateUi(colorNames[color])}</span></strong><span>{translateUi(placementOwner ? placementOwner === color ? '시작 준비 중' : '상대 준비를 기다리는 중' : started ? (game.turn() === color && !status.over ? (settings.mode === 'online' && color !== settings.humanColor ? '상대의 차례' : settings.mode === 'ai' && color !== settings.humanColor ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : '당신의 차례') : status.over ? '대전 종료' : '상대의 수를 기다리는 중') : '문명 선택 중')}</span></div>
+      <div className="player-identity"><strong>{translateUi(civ.name)}{translateUi(settings.mode !== 'local' && <small className="opponent-label">{translateUi(watching ? 'AI · '+rankName(color) : color === settings.humanColor ? '나' : settings.mode === 'online' ? '상대' : 'AI')}</small>)}<span className={`color-chip ${color}`}>{translateUi(colorNames[color])}</span></strong><span>{translateUi(placementOwner ? placementOwner === color ? '시작 준비 중' : '상대 준비를 기다리는 중' : started ? (game.turn() === color && !status.over ? (settings.mode === 'online' && color !== settings.humanColor ? '상대의 차례' : suspended ? (ko?'관전 일시정지':'Paused') : isAiSide(settings,color) ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : '당신의 차례') : status.over ? '대전 종료' : '상대의 수를 기다리는 중') : '문명 선택 중')}</span></div>
       {game instanceof AbilityGame && <PlayerSkills game={game} color={color} civilization={players[color]} name={civ.name} />}
       <div className="captured" aria-label={translateUi(`${colorNames[color]}이 잡은 기물: ${captured.map(p => pieceNames[p]).join(', ') || '없음'}`)}>
         {translateUi(captured.map((type, index) => <Piece key={index} type={type} color={opposite(color)} civilization={players[opposite(color)]} revived={game instanceof AbilityGame ? ordinaryGraves[index]?.revived : undefined} lives={game instanceof AbilityGame ? ordinaryGraves[index]?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[opposite(color)].piece : undefined} small />))}
@@ -420,7 +430,7 @@ function GameSession({online,practice,onReset,onExit}: {
         {started&&<MatchAtmosphere entering={entering} audioState={{
           round: game, fresh: !practice && game !== restored?.game, ply: history.length,
           move: !(game instanceof AbilityGame) || game.lastActionKind === 'move' || game.lastActionKind === 'duel' || lastMove?.captured ? lastMove : undefined,
-          player: settings.mode === 'local' ? undefined : settings.humanColor,
+          player: watching || settings.mode === 'local' ? undefined : settings.humanColor,
           check: status.kind === 'check', over: status.over,
           mate: status.over && !resigned && !(game instanceof AbilityGame && game.winner()) && game.isCheckmate(),
           reviewing: reviewPly !== null, illegal: illegalAttempts,
@@ -498,7 +508,7 @@ function GameSession({online,practice,onReset,onExit}: {
               {translateUi(game instanceof AbilityGame && <Sandstorm game={game} viewer={settings.mode !== 'local' ? settings.humanColor : game.turn()} flipped={flipped} />)}
               <SkillEffects game={game} flipped={flipped} players={players} />
             </div>
-            {placementOwner && choosingLaw && game instanceof AbilityGame && <div className="board-law-overlay"><LawSelection key={placementOwner} enabled={placementHuman && !confirm} onSelect={law => {
+            {!watching && placementOwner && choosingLaw && game instanceof AbilityGame && <div className="board-law-overlay"><LawSelection key={placementOwner} enabled={placementHuman && !confirm} onSelect={law => {
             if (!placementHuman || confirm) return;
             if (settings.mode === 'online') void online.send({kind:'place',placement:{law}});
             else { game.placePassive(placementOwner,{law}); setRevision(value=>value+1); }
@@ -516,13 +526,13 @@ function GameSession({online,practice,onReset,onExit}: {
 
         <aside className="side-panel">
           <>
-            <section className={`status-panel ${status.kind}`} aria-live="polite"><div className="panel-kicker">{translateUi(placementOwner ? 'PLACEMENT' : status.over ? 'GAME OVER' : aiTurn ? 'AI TURN' : 'YOUR MOVE')}</div><div className="status-title">{translateUi(status.over ? <Crown size={25} /> : <span className={`side-dot large ${game.turn()}`} />)}<h2>{translateUi(placementOwner ? choosingLaw ? '12표법 선택' : `${colorNames[placementOwner]} 지형 배치` : aiTurn ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : status.title)}</h2></div>{(!!placementOwner||status.over||status.kind==='check'||!!ai.error)&&<p>{translateUi(placementOwner ? choosingLaw ? '체스판 위에서 이번 대전에 적용할 법을 선택하세요.' : placementArmed ? '보드에서 위치를 선택하고 대전 기록 위에서 배치를 확정하세요.' : '보드 왼쪽의 시작 배치 버튼을 눌러주세요.' : aiTurn ? ai.error ?? `${(ko ? difficultyNames : difficultyEnglish)[settings.difficulty]} AI가 다음 수를 고르고 있어요.` : status.detail)}</p>}{translateUi(aiTurn && ai.error && <button className="secondary-button" onClick={ai.retry}>{translateUi("AI 다시 시도")}</button>)}{translateUi(status.over && <button className="primary-button" onClick={() => setConfirm('new')}>{translateUi("새로운 대전 ")}<ArrowRight size={17} /></button>)}</section>
+            <section className={`status-panel ${status.kind}`} aria-live="polite"><div className="panel-kicker">{translateUi(placementOwner ? 'PLACEMENT' : status.over ? 'GAME OVER' : aiTurn ? 'AI TURN' : 'YOUR MOVE')}</div><div className="status-title">{translateUi(status.over ? <Crown size={25} /> : <span className={`side-dot large ${game.turn()}`} />)}<h2>{translateUi(placementOwner ? choosingLaw ? '12표법 선택' : `${colorNames[placementOwner]} 지형 배치` : suspended ? (ko?'관전 일시정지':'Paused') : aiTurn ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : status.title)}</h2></div>{(!!placementOwner||status.over||status.kind==='check'||!!ai.error)&&<p>{translateUi(placementOwner ? watching ? (ko?'AI가 시작 배치를 준비합니다.':'AI is setting up the board.') : choosingLaw ? '체스판 위에서 이번 대전에 적용할 법을 선택하세요.' : placementArmed ? '보드에서 위치를 선택하고 대전 기록 위에서 배치를 확정하세요.' : '보드 왼쪽의 시작 배치 버튼을 눌러주세요.' : aiTurn ? ai.error ?? `${(ko ? difficultyNames : difficultyEnglish)[difficulty]} AI가 다음 수를 고르고 있어요.` : status.detail)}</p>}{translateUi(aiTurn && ai.error && <button className="secondary-button" onClick={ai.retry}>{translateUi("AI 다시 시도")}</button>)}{translateUi(status.over && <button className="primary-button" onClick={() => setConfirm('new')}>{translateUi("새로운 대전 ")}<ArrowRight size={17} /></button>)}</section>
             {reviewPly===null && <>
-              {translateUi(placementOwner && !choosingLaw && game instanceof AbilityGame && <section className="placement-guide placement-toolbar" aria-label={translateUi("시작 지형 배치")}>
+              {translateUi(!watching && placementOwner && !choosingLaw && game instanceof AbilityGame && <section className="placement-guide placement-toolbar" aria-label={translateUi("시작 지형 배치")}>
                 <div role="status"><strong>{translateUi(colorNames[placementOwner])} · {translateUi(game.loadouts[placementOwner].passive === 'pyramid' ? '피라미드' : '로마길')}</strong><p>{translateUi(!placementHuman ? '상대의 시작 배치를 기다리고 있어요.' : !placementArmed ? '왼쪽 시작 배치 버튼을 눌러주세요.' : placementSquare ? `${placementSquare} 선택됨 · 강조된 영역을 확인하고 확정하세요.` : '보드에서 배치할 칸을 누르세요. 기물이 있는 칸도 선택할 수 있어요.')}</p></div>
                 {translateUi(placementHuman && placementArmed && <div className="placement-controls">{translateUi(game.loadouts[placementOwner].passive === 'roads' && (['row','column'] as const).map(axis => <button key={axis} aria-pressed={placementAxis === axis} onClick={() => setPlacementAxis(axis)}>{translateUi(axis === 'row' ? '가로 2행' : '세로 2열')}</button>))}<button className="primary-button" disabled={!placementSquare || !!confirm} onClick={confirmPlacement}>{translateUi("배치 확정")}</button><button onClick={() => {setPlacementArmed(false);setPlacementSquare(null);}}>{translateUi("취소")}</button></div>)}
               </section>)}
-              {translateUi(game instanceof AbilityGame && <ActiveGuide game={game} target={activeTarget} players={players} />)}
+              {translateUi(!watching && game instanceof AbilityGame && <ActiveGuide game={game} target={activeTarget} players={players} />)}
               {translateUi(game instanceof AbilityGame && selected && !activeTarget.armed && <PieceSkillGuide game={game} square={selected} players={players} mode={pieceMode} cargo={pieceCargo} onCargo={setPieceCargo} />)}
             </>}
             {practice && <section className="practice-note">
@@ -530,20 +540,21 @@ function GameSession({online,practice,onReset,onExit}: {
               <p>{translateUi(practice.skill.description)}</p>
               {!history.length && openings[practice.skill.id] && <small>{ko?'추천':'Try'} · {openings[practice.skill.id]}</small>}
             </section>}
-            <MatchHistory practiceControls={practice && <>
+            <MatchHistory onAnalyze={analyze} spectator={watching ? {paused:suspended, toggle:()=>{setReviewPly(null);setPaused(!suspended);}} : undefined} practiceControls={practice ? <>
               <button onClick={onReset}><RotateCcw size={20}/>{ko?'초기화':'Reset'}</button>
               <button onClick={onExit}>{ko?'시연으로':'Back to demo'}</button>
-            </>} onAction={setConfirm} moves={history} players={players} listRef={historyRef} onReview={ply=>{setSelected(null);setPieceMode('');activeTarget.cancel();setReviewPly(ply);}} reviewPly={reviewPly} onLive={()=>setReviewPly(null)} onFlip={()=>setFlipped(value=>!value)} live={!status.over} waiting={placementOwner ? '먼저 시작 준비를 완료하세요.' : aiTurn ? 'AI가 첫 수를 고르고 있어요.' : '체스판에서 기물을 움직여 보세요.'}/>
-            {translateUi(game instanceof AbilityGame && <AbilityPanel compact game={game} players={players} enabled={humanTurn && !confirm} onAction={performAbility} onUndo={settings.mode === 'online' ? undefined : undo} undoEnabled={reviewPly===null && started && !confirm && canUndoTurn(game, settings)} undoLabel={settings.mode === 'ai' ? '내 차례로 무르기' : '한 수 무르기'} />)}
+            </> : undefined} onAction={setConfirm} moves={history} players={players} listRef={historyRef} onReview={ply=>{setSelected(null);setPieceMode('');activeTarget.cancel();setReviewPly(ply);}} reviewPly={reviewPly} onLive={()=>setReviewPly(null)} onFlip={()=>setFlipped(value=>!value)} live={!status.over} waiting={watching && paused ? (ko?'관전 일시정지':'Paused') : watching && placementOwner ? (ko?'AI 배치 중':'AI placing pieces') : placementOwner ? '먼저 시작 준비를 완료하세요.' : aiTurn ? 'AI가 첫 수를 고르고 있어요.' : '체스판에서 기물을 움직여 보세요.'}/>
+            {translateUi(game instanceof AbilityGame && <AbilityPanel compact game={game} players={players} enabled={humanTurn && !confirm} onAction={performAbility} onUndo={watching || settings.mode === 'online' ? undefined : undo} undoEnabled={reviewPly===null && started && !confirm && canUndoTurn(game, settings)} undoLabel={settings.mode === 'ai' ? '내 차례로 무르기' : '한 수 무르기'} />)}
 
           </>
           {translateUi(storageError && <p role="alert" className="storage-warning">{translateUi("자동 저장을 사용할 수 없습니다. 새로고침하면 대전이 사라질 수 있습니다.")}</p>)}
         </aside>
       </div>
       </>)}
-      <footer><span>{translateUi("문명체스")}</span><span>{translateUi("같은 체스판, 서로 다른 문명의 시작.")}</span><span>{translateUi((settings.mode === 'online' ? 'ONLINE PVP' : settings.mode === 'ai' ? 'VS AI' : 'LOCAL PLAY') + (game instanceof AbilityGame && game.state.clocks ? ' · TIMED' : ' · NO TIMER'))}</span></footer>
+      <footer><span>{translateUi("문명체스")}</span><span>{translateUi("같은 체스판, 서로 다른 문명의 시작.")}</span><span>{translateUi((watching ? 'AI VS AI' : settings.mode === 'online' ? 'ONLINE PVP' : settings.mode === 'ai' ? 'VS AI' : 'LOCAL PLAY') + (game instanceof AbilityGame && game.state.clocks ? ' · TIMED' : ' · NO TIMER'))}</span></footer>
     </main>
-    {translateUi(!practice && started && status.over && <VictoryScene winner={status.kind === 'draw' ? null : resigned ? opposite(resigned) : game instanceof AbilityGame && game.winner() || opposite(game.turn())} players={players} detail={status.detail} onNew={() => setConfirm('new')} />)}
+    {analyzing && analyze && <GameAnalysis game={game} players={players} flipped={flipped} onClose={()=>setAnalyzing(false)}/>}
+    {translateUi(!practice && started && status.over && <VictoryScene onAnalyze={analyze} winner={status.kind === 'draw' ? null : resigned ? opposite(resigned) : game instanceof AbilityGame && game.winner() || opposite(game.turn())} players={players} detail={status.detail} onNew={() => setConfirm('new')} />)}
     {translateUi(dragVisual && <div className="drag-layer" aria-hidden="true"><div className="drag-piece" style={{ left: dragVisual.x, top: dragVisual.y, width: dragVisual.size, height: dragVisual.size }}><Piece type={dragVisual.type} color={dragVisual.color} civilization={players[dragVisual.color]} revived={game instanceof AbilityGame ? game.unit(dragVisual.from)?.revived : undefined} lives={game instanceof AbilityGame ? game.unit(dragVisual.from)?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[dragVisual.color].piece : undefined} /></div></div>)}
     {translateUi(settings.mode === 'online' && <OnlineQuiz online={online}/>)}
     {translateUi(quiz && <SphinxChallenge onResolve={correct => performAbility({ ...quiz, quiz: correct })} />)}{translateUi(promotion && !quiz && <Modal title={translateUi("폰을 승격하세요")} onClose={() => setPromotion(null)}><p className="muted">{translateUi("마지막 줄에 도착했습니다. 새로운 기물을 선택하세요.")}</p><div className="promotion-options">{translateUi((['q', 'r', 'b', 'n'] as Promotion[]).filter(type => !(game instanceof AbilityGame) || game.actions().some(a => a.kind === 'move' && a.from === promotion.from && a.to === promotion.to && a.promotion === type)).map(type => <button key={type} onClick={() => commit(promotion.from, promotion.to, type)}><Piece type={type} color={game.turn()} civilization={players[game.turn()]} skill={game instanceof AbilityGame ? game.loadouts[game.turn()].piece : undefined} /><span>{translateUi(pieceNames[type])}</span></button>))}</div></Modal>)}

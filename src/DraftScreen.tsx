@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
 import Piece from './Piece';
 import { specialPieceTypes } from './specialPieces';
-import { difficultyNames, difficultyEnglish, type MatchSettings } from './matchSettings';
+import { aiDifficulty, isAiSide, difficultyNames, difficultyEnglish, type MatchSettings } from './matchSettings';
 import { civilizationAppearance } from './civilizations';
 import CivilizationPicker, { DraftCivilizationCard } from './CivilizationPicker';
 import { ArrowLeft, Check, ChevronRight, Sparkles, Swords } from 'lucide-react';
@@ -63,9 +63,11 @@ export default function Draft({ onStart, settings, onSettings, network, initialP
   const theaterRef = useRef<HTMLDivElement>(null);
   const step = draftSteps[picks.length];
   const complete = completeDraft(picks);
-  const aiTurn = settings.mode === 'ai' && !!step && step.color !== settings.humanColor;
+  const aiTurn = !!step && isAiSide(settings, step.color);
+  const watching = settings.mode === 'spectate';
+  const difficulty = aiDifficulty(settings,step?.color ?? 'w');
   const onlineWaiting = !!network && (!network.connected || network.busy || step?.color !== network.color);
-  const previous = network ? null : settings.mode === 'ai' ? previousHumanPick(picks, settings.humanColor) : picks.length ? previousPick(picks) : null;
+  const previous = network || watching ? null : settings.mode === 'ai' ? previousHumanPick(picks, settings.humanColor) : picks.length ? previousPick(picks) : null;
   const category = categories.find(c => c.id === step?.category);
   const civilization = step && step.category !== 'civilization' ? picks[step.color === 'w' ? 0 : 1] as Civilization : null;
   const currentCards = civilization && category ? skills[civilization][category.id] : null;
@@ -103,11 +105,22 @@ export default function Draft({ onStart, settings, onSettings, network, initialP
     const timer = window.setTimeout(() => {
       const options = optionsAt(picks);
       if (!options.length) return;
-      setChoice(chooseAiDraftPick(picks) ?? null);
+      setChoice(chooseAiDraftPick(picks, Math.random, difficulty) ?? null);
       setLocking(true);
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [aiTurn, picks, locking, transitioning]);
+  }, [aiTurn, picks, locking, transitioning, difficulty]);
+
+  function startMatch() {
+    if (!complete) return;
+    try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    onStart(complete.players, complete.loadouts);
+  }
+  useEffect(() => {
+    if (!watching || transitioning || !complete) return;
+    const timer = window.setTimeout(startMatch, 1800);
+    return () => window.clearTimeout(timer);
+  }, [watching, transitioning, picks]);
 
   function back() {
     if (!previous || locking || transitioning || aiTurn || onlineWaiting) return;
@@ -120,13 +133,13 @@ export default function Draft({ onStart, settings, onSettings, network, initialP
 
   if (complete) return <VersusScene players={complete.players} loadouts={complete.loadouts}>
       <button className="draft-back" onClick={navigateBack} disabled={backDisabled}><ArrowLeft size={16}/>{translateUi(backLabel)}</button>
-      <button className="primary-button" disabled={transitioning} onClick={()=>{try{localStorage.removeItem(DRAFT_KEY);}catch{}onStart(complete.players,complete.loadouts);}}>{translateUi('체스 대전 시작')}<Swords size={18}/></button>
+      <button className="primary-button" disabled={transitioning} onClick={startMatch}>{translateUi('체스 대전 시작')}<Swords size={18}/></button>
     </VersusScene>;
 
   return <section className={`draft-screen draft-selection-room draft-transition-${transition} ${step?.category==='civilization'?'is-civilization-picking':category?'is-passive-picking':''} ${civilization ? `theme-${civilizationAppearance[civilization]}` : 'theme-neutral'}`} aria-label={translateUi("대전 준비")}>
     <header className="draft-pick-header">
       <button className="draft-navigation-back" onClick={navigateBack} disabled={backDisabled} aria-label={translateUi(backLabel)}><ArrowLeft size={18}/><span>{translateUi('뒤로가기')}</span></button>
-      <span className="draft-pick-mode" title={translateUi(network ? `온라인 PvP · 나 ${colorNames[network.color]}` : settings.mode === 'ai' ? `AI 대전 · ${(ko ? difficultyNames : difficultyEnglish)[settings.difficulty]} · 나 ${colorNames[settings.humanColor]}` : '로컬 2인 대전')}>{translateUi(network?'온라인 PvP':settings.mode==='ai'?'AI 대전':'로컬 2인 대전')}</span>
+      <span className="draft-pick-mode" title={translateUi(watching ? 'AI vs AI' : network ? `온라인 PvP · 나 ${colorNames[network.color]}` : settings.mode === 'ai' ? `AI 대전 · ${(ko ? difficultyNames : difficultyEnglish)[settings.difficulty]} · 나 ${colorNames[settings.humanColor]}` : '로컬 2인 대전')}>{translateUi(watching?'AI vs AI':network?'온라인 PvP':settings.mode==='ai'?'AI 대전':'로컬 2인 대전')}</span>
       <nav className="draft-pick-steps" aria-label={translateUi('선택 진행 상황')}>{['문명','패시브','액티브','기물 스킬'].map((name,index)=><span key={name} aria-current={stageIndex===index?'step':undefined} className={stageIndex===index?'current':''}>{translateUi(name)}{index<3&&<ChevronRight size={12}/>}</span>)}</nav>
       <h1 className="draft-pick-status" key={`title-${picks.length}`} ref={titleRef} tabIndex={-1} aria-live="polite"><small className="draft-pick-mobile-step">{stageIndex+1}/4 · </small>{translateUi(colorNames[step.color])} · {translateUi(category?.name??'문명')} <span>{translateUi(onlineWaiting?'상대 선택 대기':aiTurn?'AI 선택 중':'선택')}</span></h1>
       {previous&&<button className="draft-pick-menu" onClick={onSettings} aria-label={translateUi('플레이 메뉴로')}>{translateUi('플레이 메뉴로')}</button>}

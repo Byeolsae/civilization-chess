@@ -25,7 +25,7 @@ export default function MatchTools({ mode, abilities, practice }: Props) {
       <p>{translateUi("캐슬링, 앙파상, 폰 승격을 지원합니다. 체크 상태에서는 킹을 보호해야 하며 체크메이트로 승패가 결정됩니다.")}</p>
       <p>{translateUi(abilities ? '능력 대전은 특수 행동까지 포함해 합법적 행동이 없을 때 스테일메이트를 판정합니다. 반복·50수·기물 부족 자동 무승부는 사용하지 않습니다.' : '스테일메이트, 기물 부족, 3회 동형 반복, 50수 규칙은 자동 무승부입니다.')}</p>
       {practice ? <p>{ko ? '양쪽 진영을 직접 조작합니다. 초기화하면 연습 시작 위치로 돌아갑니다. 연습은 저장되지 않습니다.' : 'Control both sides. Reset restores the starting position. Practice is not saved.'}</p> :
-        <p>{translateUi(mode === 'online' ? '온라인 방은 서버에 저장되며 같은 탭에서 새로고침하면 복원됩니다. 온라인 대전에서는 무르기를 지원하지 않습니다.' : '대전은 이 브라우저에 자동 저장됩니다.')} {translateUi(mode === 'online' ? '' : mode === 'ai' ? '무르기를 누르면 AI의 응수와 내 수를 되돌려 내 이전 차례로 돌아갑니다.' : '한 수 무르기는 두 플레이어가 합의하고 사용하세요.')}</p>}
+        <p>{translateUi(mode === 'online' ? '온라인 방은 서버에 저장되며 같은 탭에서 새로고침하면 복원됩니다. 온라인 대전에서는 무르기를 지원하지 않습니다.' : '대전은 이 브라우저에 자동 저장됩니다.')} {translateUi(mode === 'spectate' ? (ko?'복기 중에는 두 AI와 대국 시계가 멈춥니다. 현재 대전으로 돌아가면 이전 상태로 복귀합니다.':'Review pauses both AIs and the clock. Return to the live game to restore the previous state.') : mode === 'online' ? '' : mode === 'ai' ? '무르기를 누르면 AI의 응수와 내 수를 되돌려 내 이전 차례로 돌아갑니다.' : '한 수 무르기는 두 플레이어가 합의하고 사용하세요.')}</p>}
       {abilities && <>
         <h3>{translateUi('능력 규칙')}</h3>
         <p>{translateUi("능력도 한 행동을 사용합니다. 지속시간·재장전은 각 플레이어의 턴 기준입니다. 올림픽 추가 행동은 턴 수를 늘리지 않습니다.")}</p>

@@ -204,12 +204,13 @@ export class AbilityGame extends Chess {
     return this.state?.turn ?? super.turn();
   }
   private sync() {
+    const occupied = new Map(this.units().map(piece => [piece.square, piece]));
     const ranks: string[] = [];
     for (let y = 7; y >= 0; y--) {
       let row = "",
         empty = 0;
       for (let x = 0; x < 8; x++) {
-        const p = this.unit(at(x, y)!);
+        const p = occupied.get(at(x, y)!);
         if (!p) empty++;
         else {
           if (empty) row += empty;
@@ -812,9 +813,20 @@ export class AbilityGame extends Chess {
     if (!result.length) result.push({ kind: "pass", from, to: from });
     return result;
   }
-  actions(): AbilityAction[] {
+  // Retain the parent's validated actions while exploring a hypothetical reply.
+  explore<T>(action: AbilityAction, inspect: (move: Move) => T, exchangesOnly = false): T {
+    const cache = this.actionCache;
+    const move = this.perform(action, exchangesOnly);
+    try { return inspect(move); }
+    finally {
+      this.undo();
+      this.actionCache = cache;
+    }
+  }
+
+  actions(exchangesOnly = false): AbilityAction[] {
     if (this.placementOwner()) return [];
-    const cacheKey = JSON.stringify({ ...this.state, clocks: null });
+    const cacheKey = (exchangesOnly ? "exchange:" : "") + JSON.stringify({ ...this.state, clocks: null });
     if (this.actionCache?.key === cacheKey)
       return this.actionCache.actions.slice();
     if (this.winner()) return [];
@@ -827,9 +839,13 @@ export class AbilityGame extends Chess {
           (!this.state.extraAction || p.id === this.state.extraAction),
       )
       .flatMap((p) => this.geometries(p));
-    candidates.push(...this.skillCandidates());
+    if (!exchangesOnly || this.has(c, "ballista")) candidates.push(...this.skillCandidates());
     const valid: AbilityAction[] = [];
     for (const action of candidates) {
+      // Exchange extensions still validate king safety and terrain, but skip quiet actions.
+      if (exchangesOnly && action.skill !== "ballista" &&
+          (action.kind !== "move" || !(action.promotion || this.unit(action.to) ||
+            (action.to === this.state.ep && this.unit(action.from)?.type === "p")))) continue;
       const before = this.snapshot();
       try {
         this.execute(action);
@@ -841,7 +857,7 @@ export class AbilityGame extends Chess {
       }
     }
     if (
-      !valid.length &&
+      !exchangesOnly && !valid.length &&
       !this.checked(c) &&
       (this.state.extraAction ||
         this.units().some((p) => p.owner === c && p.square && this.disabled(p)))
@@ -917,9 +933,9 @@ export class AbilityGame extends Chess {
       ...(input.promotion ? { promotion: input.promotion } : {}),
     });
   }
-  perform(action: AbilityAction): Move {
+  perform(action: AbilityAction, exchangesOnly = false): Move {
     const key = (a: AbilityAction) => JSON.stringify({ ...a, quiz: undefined });
-    const found = this.actions().find((a) => key(a) === key(action));
+    const found = this.actions(exchangesOnly).find((a) => key(a) === key(action));
     if (!found) throw Error("Illegal ability action");
     const before = this.snapshot(),
       move = this.describe(action),

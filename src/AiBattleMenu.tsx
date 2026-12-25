@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Sprout, Tent, Swords, Shield, Crown, Castle, Flame, Sun } from 'lucide-react';
 import { useLocale } from './i18n';
 import type { Difficulty, MatchSettings } from './matchSettings';
-import { difficulties, difficultyNames, difficultyEnglish } from './matchSettings';
+import { aiDifficulty, difficulties, difficultyNames, difficultyEnglish } from './matchSettings';
 import { civilizationMedia } from './civilizationMedia';
 import './aiBattleMenu.css';
 
@@ -38,17 +39,24 @@ type Props = {
 
 export default function AiBattleMenu({settings,onChange,onBack,onPlay}: Props) {
   const ko = useLocale() === 'ko';
+  const watching = settings.mode === 'spectate';
+  const [editing, setEditing] = useState<'w'|'b'>('w');
+  const names = ko ? difficultyNames : difficultyEnglish;
   return <section className="ai-arena" aria-labelledby="ai-title">
     <div className="ai-heading">
       <button onClick={onBack}><ArrowLeft/>{ko?'대전 모드로':'Game modes'}</button>
-      <h1 id="ai-title">{ko?'AI 대전':'Versus AI'}</h1>
+      <button className="ai-watch" aria-pressed={watching} onClick={()=>{
+        setEditing('w');
+        onChange({...settings, mode: watching ? 'ai' : 'spectate', blackDifficulty: settings.blackDifficulty ?? 'hard'});
+      }}>{watching ? (ko?'직접 대전':'Play against AI') : (ko?'AI vs AI 관전':'Watch AI vs AI')}</button>
+      <h1 id="ai-title">{watching ? 'AI vs AI' : ko?'AI 대전':'Versus AI'}</h1>
     </div>
     <div className="ai-ranks" role="group" aria-label={ko?'난이도':'Difficulty'}>
       {difficulties.map((id,index) => {
         const {scene} = ranks[id];
-        const selected = settings.difficulty === id;
+        const selected = aiDifficulty(settings,editing) === id;
         return <button key={id} className={`ai-rank ai-${id}`} aria-pressed={selected}
-          onClick={()=>onChange({...settings,difficulty:id})}>
+          onClick={()=>onChange({...settings,[watching && editing==='b'?'blackDifficulty':'difficulty']:id})}>
           <img className="ai-landscape" src={civilizationMedia[scene]?.background ?? undefined} alt=""/>
           <span className="ai-flag" aria-hidden="true"/>
           <span className="ai-level">0{index+1}</span>
@@ -60,15 +68,15 @@ export default function AiBattleMenu({settings,onChange,onBack,onPlay}: Props) {
       })}
     </div>
     <div className="ai-actions">
-      <div className="ai-sides" role="group" aria-label={ko?'내 진영':'Your side'}>
-        <strong>{ko?'내 진영':'Your side'}</strong>
-        {(['w','b'] as const).map(color=><button key={color} aria-pressed={settings.humanColor===color}
-          onClick={()=>onChange({...settings,humanColor:color})}>
+      <div className="ai-sides" role="group" aria-label={watching ? (ko?'난이도 설정':'Set difficulty') : ko?'내 진영':'Your side'}>
+        <strong>{watching ? (ko?'난이도 설정':'Set difficulty') : ko?'내 진영':'Your side'}</strong>
+        {(['w','b'] as const).map(color=><button key={color} aria-pressed={(watching?editing:settings.humanColor)===color}
+          onClick={()=>watching ? setEditing(color) : onChange({...settings,humanColor:color})}>
           <img src={`/pieces/classic/${color}K.svg`} alt=""/>
-          {color==='w'?(ko?'백 · 먼저 두기':'White · First'):(ko?'흑 · 나중에 두기':'Black · Second')}
+          {watching ? <>{color==='w'?(ko?'백':'White'):(ko?'흑':'Black')} · {names[aiDifficulty(settings,color)]}</> : color==='w'?(ko?'백 · 먼저 두기':'White · First'):(ko?'흑 · 나중에 두기':'Black · Second')}
         </button>)}
       </div>
-      <button className="ai-next" onClick={onPlay}>{ko?'문명 선택으로':'Choose civilizations'}<ArrowRight/></button>
+      <button className="ai-next" onClick={onPlay}>{watching ? (ko?'관전 시작':'Start watching') : ko?'문명 선택으로':'Choose civilizations'}<ArrowRight/></button>
     </div>
   </section>;
 }

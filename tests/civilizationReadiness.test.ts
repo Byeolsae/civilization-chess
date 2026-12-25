@@ -17,3 +17,13 @@ test('AI avoids pending skills and can complete a full valid draft',()=>{
  assert.equal(chooseAiDraftPick(['rome','rome'],()=>.9999),'twelve-tables');
  let picks:string[]=[];while(!completeDraft(picks)){const pick=chooseAiDraftPick(picks,()=>.2);assert.ok(pick);picks=confirmPick(picks,pick);}assert.ok(completeDraft(picks));assert.equal(chooseAiDraftPick(picks),undefined);
 });
+
+test('deity drafts a working skill in every slot even at the edge of the random range', () => {
+  let picks: string[] = [];
+  while (!completeDraft(picks)) {
+    const pick = chooseAiDraftPick(picks, () => .99999, 'deity');
+    assert.ok(pick);
+    assert.notEqual(pick, 'pending');
+    picks = confirmPick(picks, pick);
+  }
+});

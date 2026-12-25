@@ -81,3 +81,14 @@
 @media (prefers-reduced-motion: reduce) {
   .ai-rank:hover { transform: none; }
 }
+
+.ai-heading .ai-watch {
+  left: auto;
+  right: 0;
+  padding: 1.15vh 1.35vw;
+  border: 1px solid #f3d09199;
+  background: #111d29bd;
+  color: var(--gold);
+  font-weight: 700;
+}
+.ai-heading .ai-watch:hover { background: #38342e; color: white; }

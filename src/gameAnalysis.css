@@ -1,0 +1,56 @@
+dialog.game-analysis {
+  margin: auto; padding: 0 3vw 3vh; width: 96vw; max-width: none; height: 96vh; max-height: none;
+  background: #101923; color: #eff3f5; border: 1px solid #536173; border-radius: 1vh;
+  font-size: 1.65vh; text-align: left; overflow: hidden;
+}
+.game-analysis::backdrop { background: #070e17df; }
+.game-analysis button { background: transparent; color: inherit; border: none; font: inherit; padding: 0; cursor: pointer; }
+.game-analysis button:enabled:hover { background: #344356; }
+.game-analysis button:disabled { opacity: .53; cursor: default; }
+.game-analysis button:focus-visible { outline: 3px solid #f7d190; outline-offset: -3px; }
+.game-analysis h2,.game-analysis h3,.game-analysis p { margin: 0; }
+.game-analysis h3 { font-size: 2vh; }
+.analysis-top,.analysis-top button,.analysis-center nav,.analysis-center nav button { display:flex; align-items:center; gap:1vh; }
+.analysis-top { height: 9vh; gap: 2vh; }
+.analysis-top h2 { font-size: 2.8vh; }
+.analysis-top span { color: #f7d190; }
+.analysis-top button { margin-left:auto; padding:1vh; }
+.analysis-grid { display:grid; height:83vh; grid-template-columns: 1fr 69vh 1.12fr; gap: 2.3vh; }
+.analysis-grid>section { min-width:0; min-height:0; }
+.analysis-detail,.analysis-summary { background:#1b2735; border:1px solid #354354; border-radius:1vh; padding:2vh; }
+.analysis-summary { display:flex; flex-direction:column; }
+.analysis-chart { position:relative; height:17vh; background:#0f1926; margin:1.6vh 0 2vh; cursor:pointer; }
+.analysis-chart svg { width:100%;height:100%; }
+.analysis-chart small { position:absolute; left:1vh; top:.6vh; color:#b4c6cb; font-size:1.4vh; }
+.analysis-chart small:last-child { top:auto;bottom:.6vh; }
+.analysis-counts { width:100%;display:grid;grid-template-columns:1fr 4vh 4vh;align-items:center;height:5.2vh; }
+.analysis-counts b { text-align:center; }
+.analysis-counts>b:first-child { text-align:left; }
+.analysis-counts span { display:flex; gap:1vh; align-items:center; }
+.analysis-counts i,.analysis-badge { border-radius:50%; display:grid;place-items:center; background:#eee; color:#101923; font-weight:900; font-style:normal; width:3.3vh; height:3.3vh; }
+.game-analysis p { line-height:1.55; color:#c1ceda; font-size:1.58vh; }
+.analysis-summary p { margin-top:auto; }
+.analysis-summary p:last-child { margin-top:1.5vh; padding-top:1.5vh; border-top:1px solid #ffffff24; }
+.analysis-center { display:flex;flex-direction:column;justify-content:space-between; }
+.game-analysis .analysis-center .inline-match-review { padding:0; }
+.game-analysis .analysis-center .review-player { min-height:4vh; height:4vh; padding:0; }
+.game-analysis .analysis-center .review-player strong { font-size:1.8vh; }
+.game-analysis .analysis-center .review-player small { font-size:1.45vh; }
+.game-analysis .analysis-center .review-frame { width:100%; }
+.analysis-center nav { justify-content:center; gap:1.4vh; }
+.analysis-center nav button { justify-content:center; width:5vh; height:5vh; background:#223145; border-radius:.6vh; }
+.analysis-center nav strong { min-width:10vh; text-align:center; }
+.analysis-center nav svg { height:2.6vh; width:2.6vh; }
+.analysis-badge { position:absolute; right:1px; top:1px; z-index:12; border:2px solid #141d29; }
+.analysis-detail { display:flex;flex-direction:column;gap:1.5vh; }
+.analysis-focus { background:#111c29; border-radius:.65vh; padding:1.8vh; display:grid;gap:1vh; }
+.analysis-focus strong { font-size:1.9vh; }
+.analysis-focus h3 { font-size:2.6vh; }
+.analysis-focus button { background:#344354; color:#ffda90; font-weight:700; padding:1vh; border-radius:.45vh; }
+.analysis-focus button[aria-pressed=true] { color:#b4f0a2; }
+.analysis-list { overflow:auto; flex:1; scrollbar-width:thin; }
+.analysis-list button { width:100%; display:grid;grid-template-columns:3.5vh auto 1fr auto; gap:.8vh; align-items:center; min-height:5vh; text-align:left; padding:0 .7vh; border-bottom:1px solid #ffffff14; }
+.analysis-list small { color:#b4c1cc; }
+.analysis-list strong { font-size:1.48vh; }
+.analysis-list button[aria-current] { background:#344356; box-shadow:inset 4px 0 #f7d190; }
+.analysis-list span { overflow-wrap:anywhere; }

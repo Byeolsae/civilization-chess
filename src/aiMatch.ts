@@ -2,6 +2,7 @@ import type { Chess } from 'chess.js';
 import type { MatchSettings } from './matchSettings';
 
 export function canUndoTurn(game: Chess, settings: MatchSettings) {
+  if (settings.mode === 'spectate') return false;
   return settings.mode === 'local' ? game.history().length > 0
     : game.history({ verbose: true }).some(move => move.color === settings.humanColor);
 }
