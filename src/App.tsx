@@ -2,7 +2,7 @@ import { finishedMatch, saveRecord } from './matchArchive';
 import { LiveAnalysis } from './liveAnalysis';
 import { PracticeContext, practiceMatch, openings, type Practice } from './SkillPractice';
 import MatchTools from './MatchTools';
-import PlayerSkills from './PlayerSkills';
+import PlayerSkills, { SpectatorSkills } from './PlayerSkills';
 import FullscreenButton from './FullscreenButton';
 import VersusScene, { MATCH_ENTRY_MS } from './VersusScene';
 import { romanLaws } from './romanLaws';
@@ -142,7 +142,8 @@ function GameSession({online,practice,onReset,onExit}: {
   const [placementAxis, setPlacementAxis] = useState<'row' | 'column'>('row');
   const watching = settings.mode === 'spectate';
   const [paused, setPaused] = useState(false);
-  const suspended = watching && (paused || reviewPly !== null || !!confirm);
+  const [inspecting, setInspecting] = useState(false);
+  const suspended = watching && (inspecting || paused || reviewPly !== null || !!confirm);
   const difficulty = aiDifficulty(settings, game.turn());
   const rankName = (color: Color) => (ko ? difficultyNames : difficultyEnglish)[aiDifficulty(settings,color)];
   const placementHuman = !watching && reviewPly === null && !entering && !!placementOwner && (settings.mode === 'local' || placementOwner === settings.humanColor) && (settings.mode !== 'online' || (online.connected && !online.busy));
@@ -192,7 +193,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const resigningColor = settings.mode !== 'local' ? settings.humanColor : game.turn();
   const ai = useAiTurn(game, revision, aiTurn && !suspended && !confirm && !home && !entering, difficulty, setRevision);
   const modeLabel = watching ? 'AI vs AI' : practice ? (ko ? '연습 · 양쪽 직접 조작' : 'Practice · Both sides') : settings.mode === 'online' ? '온라인 PvP' : settings.mode === 'ai' ? `AI 대전 · ${(ko ? difficultyNames : difficultyEnglish)[settings.difficulty]}` : '로컬 2인 대전';
-  const activeOwner = settings.mode !== 'local' ? settings.humanColor : game.turn();
+  const activeOwner = watching ? placementOwner ?? game.turn() : settings.mode === 'local' ? game.turn() : settings.humanColor;
   const activeTarget = useActiveTargeting(game, humanTurn && !confirm && !promotion && !(game instanceof AbilityGame && game.state.duel), revision, flipped, activeOwner, performAbility);
   const pieceInfo = game instanceof AbilityGame && selected ? pieceSkillInfo(game, selected) : null;
   const pieceActions = humanTurn && !confirm && !promotion && !activeTarget.armed ? pieceInfo?.actions ?? [] : [];
@@ -379,7 +380,7 @@ function GameSession({online,practice,onReset,onExit}: {
   }
 
   function reset() {
-    setPaused(false);
+    setPaused(false); setInspecting(false);
     if (online.session) online.leave(); onlineApplied.current='';
     ai.cancel(); setSetupReady(false); setFlipped(false); dragRef.current = null; setDragVisual(null);
     setGame(new Chess()); setStarted(false); setResigned(null); setSelected(null);
@@ -474,7 +475,7 @@ function GameSession({online,practice,onReset,onExit}: {
           {translateUi(playerBar(topColor))}
           <div className={`board-with-evaluation ${game instanceof AbilityGame ? 'board-with-active' : ''}`}>
           {translateUi(game instanceof AbilityGame && <aside className="skill-rail" data-civilization={players[activeOwner]} aria-label={translateUi("문명과 기물 능력")}>
-            {!placementOwner && <PlayerSkills passiveOnly game={game} color={activeOwner} civilization={players[activeOwner]} name={getCivilization(players[activeOwner]).name}/>}
+            {!placementOwner && <PlayerSkills rail="passive" onInspect={watching ? setInspecting : undefined} game={game} color={activeOwner} civilization={players[activeOwner]} name={getCivilization(players[activeOwner]).name}/>}
             {choosingLaw && <button className="active-skill-button passive-placement-button armed" disabled={!placementHuman} onClick={()=>document.getElementById('law-selection')?.scrollIntoView({behavior:'smooth',block:'center'})}><ScrollText size={24}/><span>{translateUi('12표법')}</span><small>{translateUi('법 선택')}</small></button>}
             {translateUi(placementOwner && !choosingLaw && <>
               <span className="skill-rail-label">{translateUi("시작 배치")}</span>
@@ -483,9 +484,12 @@ function GameSession({online,practice,onReset,onExit}: {
                 <span>{translateUi(game.loadouts[placementOwner].passive === 'pyramid' ? '피라미드' : '로마길')}</span><small>{translateUi(!placementHuman ? '상대 배치 중' : placementArmed ? '배치 중 · 취소' : '눌러서 배치')}</small>
               </button>
             </>)}
+            {watching ? !placementOwner && <SpectatorSkills game={game} color={activeOwner} civilization={players[activeOwner]}
+              name={getCivilization(players[activeOwner]).name} over={status.over} onInspect={setInspecting}/> : <>
             <span className="skill-rail-label">{translateUi("액티브")}</span>
             <ActiveButton civilization={players[activeOwner]} game={game} target={activeTarget} owner={activeOwner} onToggle={() => { setSelected(null); activeTarget.toggle(); }} />
             <PieceSkillButtons civilization={players[activeOwner]} owner={activeOwner} game={game} square={selected} mode={pieceMode} enabled={humanTurn && !confirm && !promotion && !game.state.duel && !activeTarget.armed} onMode={mode => { setPieceMode(mode); setPieceCargo(mode === 'deploy' ? pieceInfo?.cargo[0] ?? '' : ''); }} />
+            </>}
           </aside>)}
           <EvaluationBar analysis={analysis} ply={practice ? 0 : history.length} players={players} game={game} revision={revision} resigned={resigned} flipped={flipped} viewer={settings.mode === 'local' ? game.turn() : settings.humanColor} />
           <div data-board-theme={opponentCivilization(players, settings, game.turn())} className={`board-frame ${!started ? 'awaiting-start' : ''}`}>

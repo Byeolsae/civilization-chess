@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AbilityGame } from '../src/AbilityGame';
-import { pieceSkillInfo } from '../src/pieceSkills';
+import { pieceSkillInfo, spectatorSkills } from '../src/pieceSkills';
 const none = { passive: 'pending', active: 'pending', piece: 'pending' };
 const game = (piece: string, fen?: string) => new AbilityGame({ w: { ...none, piece }, b: none }, fen);
 test('piece skill targets belong only to the selected piece and exclude actives', () => {
@@ -65,4 +65,34 @@ test('Trojan horse still enforces capacity, vacant destinations and incapacitati
  assert.equal(g.actions().some(a=>a.skill==='trojan'),false);
  assert.equal(g.actions().some(a=>a.skill==='deploy'&&['c3','d3'].includes(a.to)),false);
  g.unit('d4')!.effects.stun=2;assert.equal(g.actions().some(a=>a.from==='d4'),false);
+});
+
+test('spectator follows the active side without selecting or performing a skill',()=>{
+  const g=new AbilityGame({w:{...none,active:'zeus',piece:'trojan'},b:{...none,active:'set',piece:'cleopatra'}});
+  const before=g.snapshot();
+  assert.ok(spectatorSkills(g).activeReady);
+  assert.ok(spectatorSkills(g).pieceReady);
+  assert.deepEqual(g.snapshot(),before);
+  g.perform(g.actions().find(a=>a.skill==='zeus' && a.to==='a7')!);
+  assert.ok(spectatorSkills(g).activeReady);
+  assert.equal(spectatorSkills(g).pieceReady,false);
+  g.perform(g.actions().find(a=>a.kind==='move')!);
+  assert.ok(spectatorSkills(g).used);
+  assert.equal(spectatorSkills(g).activeReady,false);
+});
+
+test('spectator shows a ready caster or the earliest recharge across matching pieces',()=>{
+  const g=game('minotaur');
+  g.unit('b1')!.cooldownUntil=g.state.turns.w+4;
+  assert.ok(spectatorSkills(g).pieceReady);
+  assert.equal(spectatorSkills(g).cooldown,0);
+  g.unit('g1')!.cooldownUntil=g.state.turns.w+2;
+  assert.equal(spectatorSkills(g).pieceReady,false);
+  assert.equal(spectatorSkills(g).cooldown,2);
+  assert.ok(spectatorSkills(game('sparta')).automatic);
+  const bishops=game('gladiator');
+  bishops.unit('c1')!.duelUses=2;
+  assert.equal(spectatorSkills(bishops).spent,false);
+  bishops.unit('f1')!.duelUses=2;
+  assert.ok(spectatorSkills(bishops).spent);
 });

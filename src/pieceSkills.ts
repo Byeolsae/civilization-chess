@@ -4,6 +4,7 @@ import { adjacentSquares, effectActive } from './abilityState';
 import { specialPieceTypes } from './specialPieces';
 
 const types = specialPieceTypes;
+const automaticSkills = ['sparta', 'mummy', 'sphinx', 'praetorian'];
 const timing: Record<string, string> = {
   trojan: '탑승·하차마다 한 행동 · 주변 8칸 · 최대 폰 4개',
   minotaur: '주변 8칸 피아 모두 각자 3턴 기절 · 사용 후 내 5번째 턴에 재사용',
@@ -20,7 +21,7 @@ export function pieceSkillInfo(game: AbilityGame, square: Square) {
   if (!p) return null;
   const skill = game.loadouts[p.owner].piece;
   if (types[skill] !== p.type) return null;
-  const automatic = ['sparta', 'mummy', 'sphinx', 'praetorian'].includes(skill);
+  const automatic = automaticSkills.includes(skill);
   const actions = game.actions().filter(a => a.kind === 'skill' && a.from === square && (a.skill === skill || (skill === 'trojan' && a.skill === 'deploy')));
   const cooldown = Math.max(0, p.cooldownUntil - game.state.turns[p.owner]);
   const blocked = ['stun', 'shock'].some(kind => effectActive(game.state, p, kind as 'stun' | 'shock'));
@@ -28,4 +29,26 @@ export function pieceSkillInfo(game: AbilityGame, square: Square) {
   const penalized = game.lawApplies(p.owner, 'military-code');
   const timingText = penalized && skill === 'minotaur' ? '주변 8칸 피아 모두 각자 3턴 기절 · 군율법으로 내 6번째 턴에 재사용' : penalized && skill === 'ballista' ? '8방향 최대 5칸 · 아군 관통, 첫 적에서 정지 · 군율법으로 내 4개 턴 동안 재장전' : timing[skill];
   return { skill, automatic, actions, cooldown, status, timing: timingText + (skill === 'gladiator' ? ` · 남은 ${2 - (p.duelUses ?? 0)}회` : ''), cargo: p.cargo, area: skill === 'minotaur' ? adjacentSquares(square) : actions.map(a => a.to) };
+}
+
+// Spectators never select a piece. Summarize the whole side, preferring a
+// legal caster over another piece still recharging or out of charges.
+export function spectatorSkills(game: AbilityGame) {
+  const side = game.turn();
+  const {active,piece} = game.loadouts[side];
+  const actions = game.actions();
+  const used = game.state.activeUsed[side];
+  const activeReady = !used && actions.some(a=>a.skill===active);
+  const units = game.units().filter(p=>p.owner===side && p.type===types[piece] && p.square);
+  const ready = actions.filter(a=>a.skill===piece || (piece==='trojan' && a.skill==='deploy'));
+  const available = units.filter(p=>ready.some(a=>a.from===p.square));
+  const candidates = available.length ? available : units;
+  const turns = game.skillCooldown(side,piece);
+  const cooldown = turns && candidates.length
+    ? Math.max(0,Math.min(...candidates.map(p=>p.cooldownUntil))-game.state.turns[side]) : 0;
+  const uses = piece==='gladiator' && candidates.length ? Math.min(...candidates.map(p=>p.duelUses??0)) : 0;
+  const reviving = piece==='mummy' && game.units().some(p=>p.owner===side && p.mummyAt && !p.sealed);
+  const spent = uses===2 || (piece==='mummy' && !reviving && units.length>0 && units.every(p=>p.revived));
+  return {used,activeReady,turns,cooldown,uses,spent,reviving,hasPiece:units.length>0,
+    automatic:automaticSkills.includes(piece),pieceReady:available.length>0};
 }

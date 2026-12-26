@@ -1,38 +1,41 @@
+import { spectatorSkills } from './pieceSkills';
 import SkillDial from './SkillDial';
 import { useRef } from 'react';
 import { BookOpen, X } from 'lucide-react';
 import type { Color } from 'chess.js';
 import type { AbilityGame } from './AbilityGame';
-import { categories, skills } from './draft';
+import { categories, skills, type Category } from './draft';
 import { colorNames, type Civilization } from './game';
 import { romanLaws } from './romanLaws';
 import { translateUi as t, useLocale } from './i18n';
 import SkillSymbol from './SkillSymbol';
 
-type Props = { passiveOnly?: boolean; game: AbilityGame; color: Color; civilization: Civilization; name: string };
+type Props = { rail?: Category; onInspect?: (open:boolean)=>void;
+  dial?: Pick<Parameters<typeof SkillDial>[0], 'status'|'orbit'|'spent'|'capacity'|'cooldown'|'uses'>; game: AbilityGame; color: Color; civilization: Civilization; name: string };
 
-export default function PlayerSkills({ passiveOnly, game, color, civilization, name }: Props) {
+export default function PlayerSkills({ rail, dial, onInspect, game, color, civilization, name }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const ko = useLocale() === 'ko';
-  const label = passiveOnly ? (ko?'패시브':'Passive') : ko ? '스킬 설명' : 'Skills';
+  const category = categories.find(c=>c.id===rail);
+  const label = category ? (ko ? category.name : category.english) : ko ? '스킬 설명' : 'Skills';
   const law = romanLaws.find(l => l.id === game.state.laws?.[color]);
   const cards = categories.flatMap(category => {
-    if (passiveOnly && category.id !== 'passive') return [];
+    if (rail && category.id !== rail) return [];
     const card = skills[civilization][category.id].find(s => !s.pending && s.id === game.loadouts[color][category.id]);
     return card ? [{ category, card }] : [];
   });
   if (!cards.length) return null;
   const title = [t(colorNames[color]), t(name), label].join(' · ');
   return <>
-    {passiveOnly ? <>
+    {rail ? <>
       <span className="skill-rail-label">{label}</span>
-      <SkillDial passive orbit card={cards[0].card} name={cards[0].card.name} label={title}
-        status={law ? law.name : ko?'자동 적용':'Automatic'} hint={label}
-        disabled={false} onClick={()=>dialog.current?.showModal()}/>
+      <SkillDial reference passive={rail==='passive'} piece={rail==='piece'} orbit={rail==='passive'} card={cards[0].card} name={cards[0].card.name} label={title}
+        status={law ? law.name : ko?'자동 적용':'Automatic'} {...dial} hint={ko?'스킬 설명':'Skills'}
+        disabled={false} onClick={()=>{dialog.current?.showModal();onInspect?.(true);}}/>
     </> : <button className="player-skills" aria-haspopup="dialog" aria-label={title} onClick={() => dialog.current?.showModal()}>
       <BookOpen size={20} />{label}
     </button>}
-    <dialog className="skill-reference" ref={dialog} aria-label={title}
+    <dialog className="skill-reference" ref={dialog} aria-label={title} onClose={()=>onInspect?.(false)}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <div>
         <header><h2>{title}</h2><button aria-label={t('닫기')} onClick={() => dialog.current?.close()}><X /></button></header>
@@ -50,5 +53,27 @@ export default function PlayerSkills({ passiveOnly, game, color, civilization, n
         </section>)}
       </div>
     </dialog>
+  </>;
+}
+
+export function SpectatorSkills({over,...props}: Props & {over:boolean}) {
+  const {game,color}=props;
+  const ko=useLocale()==='ko';
+  const text=(kr:string,en:string)=>ko?kr:en;
+  const info=spectatorSkills(game);
+  const inactive = over ? text('대전 종료','Game over') : game.state.duel ? text('결투 중','Duel')
+    : game.state.extraAction ? text('추가 이동 중','Extra move') : null;
+  const ready=text('사용 가능','Ready'), used=text('사용 완료','Used'), waiting=text('조건 미충족','Not ready');
+  const activeStatus=info.used ? used : inactive ?? (info.activeReady ? ready : waiting);
+  const pieceStatus=inactive ?? (info.spent ? used : info.reviving && !info.hasPiece ? text('부활 대기','Reviving')
+    : !info.hasPiece ? text('기물 없음','No pieces') : info.automatic ? text('자동 적용','Automatic')
+    : info.cooldown ? text('대기 중','Cooldown') : info.pieceReady ? ready : waiting);
+  return <>
+    <PlayerSkills {...props} rail="active" dial={{status:activeStatus,spent:info.used}}/>
+    <div className="piece-skill-rail">
+      <PlayerSkills {...props} rail="piece" dial={{status:pieceStatus,spent:info.spent || !info.hasPiece,
+        orbit:!over && !info.turns,capacity:game.loadouts[color].piece==='gladiator'?2:info.turns,
+        uses:info.uses,cooldown:info.cooldown}}/>
+    </div>
   </>;
 }
