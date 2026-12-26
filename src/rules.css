@@ -17,21 +17,22 @@
 .history-match-actions:has(.draw-button) button{padding-inline:4px;white-space:nowrap}
 
 .rules-arena .rule-options {
-  display:grid; grid-template-rows: 20vh 1fr; gap:3vh; min-height:0;
+  display:grid; grid-template-rows: auto minmax(0,1fr); gap:1.65vh; min-height:0;
 }
 .rules-arena .rule-time {
-  display:grid; gap:1.2vh; padding:2vh 1.5vw;
+  display:grid;grid-template-columns: 46fr 54fr;gap:3vw;padding:var(--setup-padding);
   background:#101923ed; border:1px solid #fff4;
 }
-.rules-arena fieldset {margin:0; gap:.75vw; min-width:0; min-height:0}
+.rules-arena fieldset {margin:0; gap:.4vw; min-width:0; min-height:0}
+.rules-arena .rule-time fieldset {gap:.8vw}
 .rules-arena .rule-time legend {
-  float:left; display:flex; align-items:center; width:15vw; font-weight:700;
-  font-size:2.2vh; color:#fff7e2; padding:0; margin:0;
+  float:left; display:flex; align-items:center; white-space:nowrap; margin-right:.25vw; font-weight:700;
+  font-size:var(--setup-text); color:#fff7e2; padding:0; margin-block:0;
 }
-.rules-arena .rule-time legend svg {color:var(--gold);width:2.8vh;height:2.8vh;margin-right:.8vw}
+.rules-arena .rule-time legend svg {color:var(--gold);width:2.3vh;height:2.3vh;margin-right:.55vw}
 .rules-arena .rule-time fieldset button:not(.ai-rank) {
-  font-size:2.35vh; font-weight:700; padding:0; border-radius:0;
-  background:#24303b; border:2px solid #fff2; color:#fff7e2;
+  height:var(--setup-control-height);font-size:var(--setup-text); font-weight:500; line-height:1.15; font-variant-numeric:tabular-nums; padding:0 .2vw;white-space:nowrap; min-width:max-content; border-radius:0;
+  background:#24303b; border:1px solid #fff2; color:#fff7e2;
 }
 .rules-arena .rule-time fieldset button:not(.ai-rank)[aria-pressed=true] {
   border-color:var(--gold); color:var(--gold); background:#38342e;
@@ -41,11 +42,11 @@
 .rules-arena .rule-drafts {gap:1.1vw}
 .rules-arena .rule-drafts legend {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .rules-arena .rule-drafts .ai-rank {flex:1; padding:0 1vw; min-width:0; border-radius:0}
-.rules-arena .ai-landscape {opacity:.78}
-.rules-arena .ai-flag {inset:0 33% 44%}
-.rules-arena .rule-crest {width:8vh;height:8vh;color:var(--metal);margin-bottom:5vh}
+.rules-arena .ai-landscape {opacity:.86;height:68%;mask-image:linear-gradient(black 74%,transparent)}
+.rules-arena .ai-flag {inset:0 33% 49%}
+.rules-arena .rule-crest {width:9vh;height:9vh;color:var(--metal);margin-bottom:12vh}
 .rules-arena .ai-rank small {margin-top:1.4vh;font-size:1.8vh;color:#f5ebda;line-height:1.4;text-wrap:balance;min-height:2.8em}
-.rules-arena .rule-summary {display:flex;align-items:center;font-size:2.2vh}
+.rules-arena .rule-summary {display:flex;align-items:center;font-size:var(--setup-text)}
 .rules-arena .rule-summary strong {color:var(--gold)}
 .rules-arena .rule-summary>* {padding:0 1.7vw}
 .rules-arena .rule-summary span {border-left:1px solid #fff4}
@@ -197,10 +198,10 @@
 .ban-history>span:has(img)::after {content:"";position:absolute;width:100%;height:.3vh;background:#ff4949;transform:rotate(-45deg)}
 .ban-history .ban-sr {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 
-.rules-arena .rule-summary:has(.ban-scope) {font-size:1.9vh;white-space:nowrap}
+.rules-arena .rule-summary:has(.ban-scope) {white-space:nowrap}
 .rules-arena .rule-summary:has(.ban-scope)>* {padding-inline:1vw}
 .rules-arena .ban-scope {display:flex;align-items:center;border:0;border-left:1px solid #fff4;gap:.35vw}
-.rules-arena .ban-scope button {height:5.1vh;padding:0 .9vw;background:#24303b;color:#fff4d8;border:2px solid #ffffff36;font-size:1.9vh}
+.rules-arena .ban-scope button {height:var(--setup-control-height);padding:0 .6vw;background:#24303b;color:#fff4d8;border:1px solid #ffffff36}
 .rules-arena .ban-scope button[aria-pressed=true] {border-color:#f3d091;background:#38342e;color:#f3d091}
 .rules-arena .ban-scope button:hover {border-color:#fff}
-.rules-arena .ban-count button {width:4.6vh}
+.rules-arena .ban-count button {width:3.75vh;height:var(--setup-control-height);border-width:1px;font-size:var(--setup-text)}
