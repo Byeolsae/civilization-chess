@@ -474,6 +474,7 @@ function GameSession({online,practice,onReset,onExit}: {
           {translateUi(playerBar(topColor))}
           <div className={`board-with-evaluation ${game instanceof AbilityGame ? 'board-with-active' : ''}`}>
           {translateUi(game instanceof AbilityGame && <aside className="skill-rail" data-civilization={players[activeOwner]} aria-label={translateUi("문명과 기물 능력")}>
+            {!placementOwner && <PlayerSkills passiveOnly game={game} color={activeOwner} civilization={players[activeOwner]} name={getCivilization(players[activeOwner]).name}/>}
             {choosingLaw && <button className="active-skill-button passive-placement-button armed" disabled={!placementHuman} onClick={()=>document.getElementById('law-selection')?.scrollIntoView({behavior:'smooth',block:'center'})}><ScrollText size={24}/><span>{translateUi('12표법')}</span><small>{translateUi('법 선택')}</small></button>}
             {translateUi(placementOwner && !choosingLaw && <>
               <span className="skill-rail-label">{translateUi("시작 배치")}</span>

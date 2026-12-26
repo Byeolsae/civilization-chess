@@ -1,3 +1,4 @@
+import SkillDial from './SkillDial';
 import { useRef } from 'react';
 import { BookOpen, X } from 'lucide-react';
 import type { Color } from 'chess.js';
@@ -8,23 +9,29 @@ import { romanLaws } from './romanLaws';
 import { translateUi as t, useLocale } from './i18n';
 import SkillSymbol from './SkillSymbol';
 
-type Props = { game: AbilityGame; color: Color; civilization: Civilization; name: string };
+type Props = { passiveOnly?: boolean; game: AbilityGame; color: Color; civilization: Civilization; name: string };
 
-export default function PlayerSkills({ game, color, civilization, name }: Props) {
+export default function PlayerSkills({ passiveOnly, game, color, civilization, name }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const ko = useLocale() === 'ko';
-  const label = ko ? '스킬 설명' : 'Skills';
+  const label = passiveOnly ? (ko?'패시브':'Passive') : ko ? '스킬 설명' : 'Skills';
   const law = romanLaws.find(l => l.id === game.state.laws?.[color]);
   const cards = categories.flatMap(category => {
+    if (passiveOnly && category.id !== 'passive') return [];
     const card = skills[civilization][category.id].find(s => !s.pending && s.id === game.loadouts[color][category.id]);
     return card ? [{ category, card }] : [];
   });
   if (!cards.length) return null;
   const title = [t(colorNames[color]), t(name), label].join(' · ');
   return <>
-    <button className="player-skills" aria-haspopup="dialog" aria-label={title} onClick={() => dialog.current?.showModal()}>
+    {passiveOnly ? <>
+      <span className="skill-rail-label">{label}</span>
+      <SkillDial passive orbit card={cards[0].card} name={cards[0].card.name} label={title}
+        status={law ? law.name : ko?'자동 적용':'Automatic'} hint={label}
+        disabled={false} onClick={()=>dialog.current?.showModal()}/>
+    </> : <button className="player-skills" aria-haspopup="dialog" aria-label={title} onClick={() => dialog.current?.showModal()}>
       <BookOpen size={20} />{label}
-    </button>
+    </button>}
     <dialog className="skill-reference" ref={dialog} aria-label={title}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <div>

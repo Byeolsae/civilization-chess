@@ -93,3 +93,40 @@
   .skill-dial small {font-size:14px}
   .skill-rail .dial-face {width: min(16cqh,112px)}
 }
+
+.skill-rail .passive-dial { margin-bottom: 22px; }
+/* Keep the mask fixed on the painted ring so its edges never wobble as the light moves. */
+.dial-track {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  mask-image:radial-gradient(closest-side, transparent 80%, #000 83% 90%, transparent 93%);
+}
+.dial-track[data-charges=true] {
+  mask-image:radial-gradient(closest-side, transparent 92%, #000 94% 96%, transparent 98%);
+}
+.dial-orbit {
+  position:absolute;
+  inset:0;
+  background:conic-gradient(
+    transparent 0deg 190deg,
+    color-mix(in srgb, var(--dial) 12%, transparent) 224deg,
+    color-mix(in srgb, var(--dial) 64%, transparent) 277deg,
+    color-mix(in srgb, var(--dial) 42%, white) 313deg,
+    #fffef4 332deg,
+    color-mix(in srgb, var(--dial) 55%, transparent) 350deg,
+    transparent 360deg
+  );
+  animation:dial-circuit 4s linear infinite;
+}
+.piece-rail-button .dial-orbit { animation-delay:-1.35s; }
+.deploy-dial .dial-orbit { animation-delay:-2.7s; }
+@keyframes dial-circuit { to { transform:rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  .dial-orbit { animation:none; display:none; }
+}
+/* Trojan boarding and deployment share the same vertical space. */
+.skill-rail[data-civilization]:has(.deploy-dial) .dial-face { width: min(13cqh, 140px); }
+.skill-rail[data-civilization]:has(.deploy-dial) .skill-dial { gap: 3px; font-size: 19px; }
+.skill-rail[data-civilization]:has(.deploy-dial) .piece-skill-rail { margin-top: 6px; gap: 5px; }
+.skill-rail[data-civilization]:has(.deploy-dial) .passive-dial { margin-bottom: 6px; }

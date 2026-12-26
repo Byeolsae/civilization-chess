@@ -31,7 +31,8 @@ export function PieceSkillButtons({ owner, civilization, game, square, mode, ena
   const info = square ? pieceSkillInfo(game, square) : null;
   const skill = info?.skill ?? game.loadouts[owner].piece;
   const card = skills[civilization].piece.find(s => s.id === skill);
-  const capacity = skill === 'gladiator' ? 2 : game.skillCooldown(owner, skill);
+  const turns = game.skillCooldown(owner, skill);
+  const capacity = skill === 'gladiator' ? 2 : turns;
   const uses = skill === 'gladiator' && info && square ? game.unit(square)?.duelUses ?? 0 : 0;
   const spent = capacity > 0 && uses >= capacity;
   const modes = info && skill === 'trojan' ? ['trojan', 'deploy'] : [skill];
@@ -40,7 +41,7 @@ export function PieceSkillButtons({ owner, civilization, game, square, mode, ena
     {modes.map(id => {
       const armed = mode === id;
       const available = info?.actions.some(a => a.skill === id);
-      return <SkillDial key={id} piece deploy={id==='deploy'} card={card}
+      return <SkillDial key={id} piece orbit={turns===0} deploy={id==='deploy'} card={card}
         name={abilityNames[id] ?? card?.name ?? '기물 선택'} armed={armed} spent={spent}
         disabled={!enabled || !info || info.automatic || (!available && !armed)}
         cooldown={info?.cooldown} capacity={capacity} uses={uses}
