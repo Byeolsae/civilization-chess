@@ -39,6 +39,11 @@
 .ai-arena .ai-hard { --ink: #50222a; --metal: #ffb79b; }
 .ai-landscape,.ai-rank::before,.ai-rank::after { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .ai-landscape { width: 100%; height: 100%; object-fit: cover; opacity: .46; }
+.ai-ranks .ai-landscape { opacity: .9; }
+.ai-ranks .ai-rank::after { background: linear-gradient(transparent 38%, var(--ink) 76%, #09111bea); }
+.ai-ranks .ai-flag { inset-inline: 27%; }
+.ai-ranks .ai-level { text-shadow: 0 1px 4px #000, 0 0 8px #000; }
+.ai-ranks .ai-mark { background: #10192388; }
 .ai-rank::before { content: ""; z-index: 0; inset: .7vh; border: 1px solid #fff4d939; }
 .ai-rank::after { content: ""; background: linear-gradient(transparent 25%,var(--ink) 70%,#09111bea); }
 .ai-flag {

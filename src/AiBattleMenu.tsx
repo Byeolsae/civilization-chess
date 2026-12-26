@@ -3,22 +3,15 @@ import { ArrowLeft, ArrowRight, Check, Sprout, Tent, Swords, Shield, Crown, Cast
 import { useLocale } from './i18n';
 import type { Difficulty, MatchSettings } from './matchSettings';
 import { isManualSpectatorDraft, aiDifficulty, difficulties, difficultyNames, difficultyEnglish } from './matchSettings';
-import { civilizationMedia } from './civilizationMedia';
 import './aiBattleMenu.css';
 
-const ranks = {
-  settler:  { icon: Sprout, scene: 'greece' },
-  easy:     { icon: Tent, scene: 'goryeo' },
-  warlord:  { icon: Swords, scene: 'sengoku' },
-  normal:   { icon: Shield, scene: 'egypt' },
-  king:     { icon: Crown, scene: 'korea' },
-  hard:     { icon: Castle, scene: 'rome' },
-  immortal: { icon: Flame, scene: 'aztec' },
-  deity:    { icon: Sun, scene: 'ming' },
+const rankIcons = {
+  settler: Sprout, easy: Tent, warlord: Swords, normal: Shield,
+  king: Crown, hard: Castle, immortal: Flame, deity: Sun,
 } as const;
 
 function Crest({ rank }: { rank: Difficulty }) {
-  const Icon = ranks[rank].icon;
+  const Icon = rankIcons[rank];
   return <svg className="ai-crest" viewBox="0 0 220 200" fill="currentColor" aria-hidden="true">
     {[-1,1].map(side => <g key={side} transform={`translate(110 0) scale(${side} 1)`}>
       <path d="M-7 178Q106 149 76 48" stroke="currentColor" strokeWidth="2.5" fill="none"/>
@@ -54,11 +47,10 @@ export default function AiBattleMenu({settings,onChange,onBack,onPlay}: Props) {
     </div>
     <div className="ai-ranks" role="group" aria-label={ko?'난이도':'Difficulty'}>
       {difficulties.map((id,index) => {
-        const {scene} = ranks[id];
         const selected = aiDifficulty(settings,editing) === id;
         return <button key={id} className={`ai-rank ai-${id}`} aria-pressed={selected}
           onClick={()=>onChange({...settings,[watching && editing==='b'?'blackDifficulty':'difficulty']:id})}>
-          <img className="ai-landscape" src={civilizationMedia[scene]?.background ?? undefined} alt=""/>
+          <img className="ai-landscape" src={`/media/ai-ranks/${id}.webp`} alt=""/>
           <span className="ai-flag" aria-hidden="true"/>
           <span className="ai-level">0{index+1}</span>
           <Crest rank={id}/>
