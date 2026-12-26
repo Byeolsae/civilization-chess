@@ -1,3 +1,5 @@
+import { bannedForPick, playable, randomDraft, type Rules } from './matchRules';
+import {draftCivilizations,isDraftCivilization} from './draftRoster';
 import VersusScene from './VersusScene';
 import SkillSymbol from './SkillSymbol';
 import { translateUi, useLocale } from './i18n';
@@ -25,8 +27,46 @@ export function LoadoutList({ players, loadouts }: { players: Players; loadouts:
   </section>))}</div>;
 }
 
-export default function Draft({ onStart, settings, onSettings, network, initialPicks, onBackgroundChange }: { onBackgroundChange?:(civilization:Civilization|null)=>void; initialPicks?:string[]; network?: {picks:string[];color:Color;busy:boolean;connected:boolean;onPick:(choice:string)=>Promise<boolean>}; settings: MatchSettings; onSettings: () => void; onStart: (players: Players, loadouts: Loadouts) => void }) {
-  const [localPicks, setPicks] = useState<string[]>(() => { if(initialPicks)return [...initialPicks]; try { return restoreDraft(localStorage.getItem(DRAFT_KEY)); } catch { return []; } });
+type DraftProps = { onBackgroundChange?:(civilization:Civilization|null)=>void; initialPicks?:string[]; network?: {rules?:Rules;bans?:string[];onBan:(id:string)=>Promise<boolean>;picks:string[];color:Color;busy:boolean;connected:boolean;onPick:(choice:string)=>Promise<boolean>}; settings: MatchSettings; onSettings: () => void; onStart: (players: Players, loadouts: Loadouts) => void };
+export default function Draft(props:DraftProps){
+  const {network,settings,initialPicks}=props;
+  const mode=(network?.rules??settings.rules)?.draft;
+  const ko=useLocale()==='ko';
+  const [local,setLocal]=useState<string[]>(()=>{
+    try{
+      const data=JSON.parse(localStorage.getItem(DRAFT_KEY+'.bans')??'[]');
+      if(Array.isArray(data)&&data.length<=2&&data.every(isDraftCivilization))return data;
+    }catch{}
+    return [];
+  });
+  const bans=network?.bans??local;
+  const color=bans.length?'b':'w';
+  const banning=mode==='ban'&&!initialPicks&&bans.length<2;
+  const ai=!isManualSpectatorDraft(settings)&&isAiSide(settings,color);
+  function ban(id:string){
+    if(network){void network.onBan(id);return;}
+    const next=[...bans,id];
+    setLocal(next);
+    try{localStorage.setItem(DRAFT_KEY+'.bans',JSON.stringify(next));}catch{}
+  }
+  useEffect(()=>{
+    if(!banning||!ai)return;
+    const timer=setTimeout(()=>ban(playable[Math.floor(Math.random()*playable.length)]),650);
+    return ()=>clearTimeout(timer);
+  },[banning,ai,color]);
+  if(!banning)return <PickStage {...props} bans={mode==='ban'?bans:[]} random={mode==='random'&&!initialPicks}/>;
+  const waiting=ai||!!network&&(network.busy||!network.connected||network.color!==color);
+  return <section className="rule-stage ban-stage">
+    <span className="home-eyebrow">BAN · 0{bans.length+1} / 02</span>
+    <h1>{translateUi(colorNames[color])} · {ko?'상대 문명 금지':'Ban a civilization'}</h1>
+    <p>{waiting?(ko?'상대가 선택 중입니다.':'Waiting for opponent…'):(ko?'선택한 문명은 상대만 사용할 수 없습니다.':'Only the opponent loses access to your choice.')}</p>
+    <div>{draftCivilizations.map(c=><button key={c.id} disabled={waiting} onClick={()=>ban(c.id)}>{translateUi(c.name)}{bans[0]===c.id?' ×':''}</button>)}</div>
+    <button className="secondary-button" onClick={props.onSettings}>{ko?'돌아가기':'Back'}</button>
+  </section>;
+}
+
+function PickStage({bans,random,onStart,settings,onSettings,network,initialPicks,onBackgroundChange}:DraftProps & {bans:string[];random:boolean}) {
+  const [localPicks, setPicks] = useState<string[]>(() => { if(initialPicks)return [...initialPicks]; try { const saved=restoreDraft(localStorage.getItem(DRAFT_KEY)); if(saved.length)return saved; } catch {} return random&&!network?randomDraft():[]; });
   const sourcePicks = network?.picks ?? localPicks;
   const sourceKey = JSON.stringify(sourcePicks);
   const [picks, setDisplayedPicks] = useState(sourcePicks);
@@ -62,13 +102,14 @@ export default function Draft({ onStart, settings, onSettings, network, initialP
   const titleRef = useRef<HTMLHeadingElement>(null);
   const theaterRef = useRef<HTMLDivElement>(null);
   const step = draftSteps[picks.length];
+  const banned=bannedForPick(bans,picks.length);
   const complete = completeDraft(picks);
   const manual = isManualSpectatorDraft(settings);
   const aiTurn = !manual && !!step && isAiSide(settings, step.color);
   const watching = settings.mode === 'spectate';
   const difficulty = aiDifficulty(settings,step?.color ?? 'w');
   const onlineWaiting = !!network && (!network.connected || network.busy || step?.color !== network.color);
-  const previous = network || (watching && !manual) ? null : settings.mode === 'ai' ? previousHumanPick(picks, settings.humanColor) : picks.length ? previousPick(picks) : null;
+  const previous = random || network || (watching && !manual) ? null : settings.mode === 'ai' ? previousHumanPick(picks, settings.humanColor) : picks.length ? previousPick(picks) : null;
   const category = categories.find(c => c.id === step?.category);
   const civilization = step && step.category !== 'civilization' ? picks[step.color === 'w' ? 0 : 1] as Civilization : null;
   const currentCards = civilization && category ? skills[civilization][category.id] : null;
@@ -90,7 +131,7 @@ export default function Draft({ onStart, settings, onSettings, network, initialP
   useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, [picks]);
 
   useEffect(() => {
-    if (!locking || !choice) return;
+    if (!locking || !choice || choice===banned) return;
     const timer = window.setTimeout(async () => {
       if (network) {
         try {
@@ -106,7 +147,7 @@ export default function Draft({ onStart, settings, onSettings, network, initialP
     const timer = window.setTimeout(() => {
       const options = optionsAt(picks);
       if (!options.length) return;
-      setChoice(chooseAiDraftPick(picks, Math.random, difficulty) ?? null);
+      setChoice(chooseAiDraftPick(picks, Math.random, difficulty,banned) ?? null);
       setLocking(true);
     }, 650);
     return () => window.clearTimeout(timer);
@@ -169,7 +210,7 @@ export default function Draft({ onStart, settings, onSettings, network, initialP
             {selectedSkill && <button type="button" disabled={blocked} onClick={() => setPreview(selectedSkill)}>{translateUi('시연 보기')}</button>}
             <small>{ko ? '카드에 마우스를 잠시 올려두면 시연이 시작됩니다.' : 'Hover over a card to preview the skill.'}</small>
           </div>}</div>
-        </div>:<CivilizationPicker rosterOnly key={`civilizations-${picks.length}`} picks={picks} settings={settings} choice={choice} color={step.color} disabled={locking||transitioning||aiTurn||onlineWaiting} onChoose={setChoice}/>}
+        </div>:<CivilizationPicker banned={banned} rosterOnly key={`civilizations-${picks.length}`} picks={picks} settings={settings} choice={choice} color={step.color} disabled={locking||transitioning||aiTurn||onlineWaiting} onChoose={setChoice}/>}
       </div>
       <div className="theater-card theater-black"><DraftCivilizationCard side="b" color={step?.color??'b'} choice={category?null:choice} picks={picks} settings={settings} skillStage={category?.id??false}/></div>
     </div>

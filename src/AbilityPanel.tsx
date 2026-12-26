@@ -57,7 +57,7 @@ export function AbilityPanel({
       {!compact&&<h3>
         {translateUi(duel ? "콜로세움 결투" : "문명 능력")} <small>{translateUi("실험 규칙 v1")}</small>
       </h3>}
-      {translateUi(game.state.clocks && (
+      {translateUi(!compact && game.state.clocks && (
         <div className="ability-clocks">{translateUi("백")}{translateUi(clock(game.state.clocks.w))}{translateUi(" · 흑 ")}{translateUi(clock(game.state.clocks.b))}
         </div>
       ))}

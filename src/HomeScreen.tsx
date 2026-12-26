@@ -1,3 +1,5 @@
+import RuleOptions from './RuleOptions';
+import {standard} from './matchRules';
 import { PracticeContext } from './SkillPractice';
 import FullscreenButton from './FullscreenButton';
 import { ProfilePage, SocialPage } from './CommunityPages';
@@ -104,13 +106,29 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
   const menus:[Page,string,string][]=[['play','플레이하기','PLAY'],['civilizations','문명','CIVILIZATIONS'],['social','소셜','SOCIAL'],['profile','프로필','PROFILE'],['settings','설정','SETTINGS']];
   function choose(id:Civilization){setSelected(id);setTab('history');setPage('civilization-detail');window.scrollTo(0,0);const index=scenes.findIndex(c=>c.id===id);if(index>=0)setScene(index);}
   function save(next:typeof preferences){setPreferences(next);try{localStorage.setItem(MEDIA_SETTINGS_KEY,JSON.stringify(next));setSaveError(false);}catch{setSaveError(true);}}
-  function start(mode:MatchSettings['mode']){setAiOptions(mode==='ai');window.scrollTo(0,0);if(mode!=='ai')onPlay({...defaultSettings,mode});}
+  const [pendingMatch,setPendingMatch]=useState<MatchSettings|null>(null);
+  const [rules,setRules]=useState(standard);
+  function start(mode:MatchSettings['mode']){setAiOptions(mode==='ai');window.scrollTo(0,0);if(mode==='local')setPendingMatch({...defaultSettings,mode});else if(mode!=='ai')onPlay({...defaultSettings,mode});}
   return <main className={`home-screen ${!draft && page==='main'?'is-main-menu':''} ${draft?'is-drafting':''} ${page==='settings'?'is-settings-page':''} ${page==='profile'||page==='social'?'is-community-page':''} ${detailTransition?'is-detail-leaving':''} ${page==='civilization-detail'?'is-reading-civilization':''}`}>
     <div className="home-scenery" aria-hidden="true">{scenes.map((c,index)=><div key={c.id} className={`home-scene ${index===displayScene?'visible':''}`}><SceneImage className="home-scene-art" src={civilizationMedia[c.id]!.background!} visible={index===displayScene}/></div>)}</div>
     <div className="home-shade"/>
     <header className="home-header"><a className="home-brand" href="/" aria-label={t('문명체스 홈')}><Crown/><span>{t('문명체스')}<small>CIVILIZATION CHESS</small></span></a><div className="home-display-tools"><LanguageSwitch/><FullscreenButton/></div></header>
-    {draft ? <div className="home-content home-content-play home-draft-stage">{draft}</div> : aiOptions ? (
-      <AiBattleMenu settings={aiSettings} onChange={setAiSettings} onBack={()=>setAiOptions(false)} onPlay={()=>onPlay(aiSettings)}/>
+    {draft ? <div className="home-content home-content-play home-draft-stage">{draft}</div> : pendingMatch ? <section className="ai-arena rules-arena" aria-labelledby="rules-title">
+      <div className="ai-heading">
+        <button onClick={()=>setPendingMatch(null)}><ArrowLeft/>{text('이전','Back')}</button>
+        <h1 id="rules-title">{text('대전 규칙','Match rules')}</h1>
+      </div>
+      <RuleOptions arena value={rules} onChange={setRules}/>
+      <div className="ai-actions">
+        <div className="rule-summary" aria-live="polite">
+          <strong>{pendingMatch.mode==='spectate'?'AI vs AI':pendingMatch.mode==='ai'?text('AI 대전','Versus AI'):text('로컬 대전','Local match')}</strong>
+          <span>{rules.minutes?rules.minutes+text('분',' min')+' + '+rules.increment+text('초','s'):text('무제한','Unlimited')}</span>
+          <span>{rules.draft==='random'?text('전체 랜덤','Random'):rules.draft==='ban'?text('문명 밴','Ban'):text('자유 선택','Standard')}</span>
+        </div>
+        <button className="ai-next" onClick={()=>onPlay({...pendingMatch,rules})}>{text('대전 준비','Continue')}<ArrowRight/></button>
+      </div>
+    </section> : aiOptions ? (
+      <AiBattleMenu settings={aiSettings} onChange={setAiSettings} onBack={()=>setAiOptions(false)} onPlay={()=>setPendingMatch(aiSettings)}/>
     ) : <div className={`home-content ${page==='main'?'home-content-main':page==='play'?'home-content-play':page==='civilizations'||page==='civilization-detail'?'home-content-archive':''}`}>
       <nav hidden={page==='play'||page==='civilizations'||page==='civilization-detail'} className="home-nav" aria-label={text('메인 메뉴','Main menu')}><span className="home-eyebrow">WRITE YOUR HISTORY</span>
         {menus.map(([id,ko,en],index)=><button key={id} className={`${page===id?'active':''} ${index===0?'home-play':''}`} onClick={()=>setPage(id)} aria-current={page===id?'page':undefined}><span>{text(ko,en)}</span><ArrowRight/></button>)}

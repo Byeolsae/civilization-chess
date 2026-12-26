@@ -158,3 +158,51 @@ test('rematch starts terrain placement again and accepting duplicate requests is
  assert.equal(retry.round,1);assert.equal(retry.revision,room.revision);
  const game=AbilityGame.restoreSave(room.variant!);assert.equal(game.placementOwner(),'w');assert.equal(game.state.zones.length,0);
 });
+
+test('host rules enforce opponent-only bans and Fischer time on the server',async()=>{
+ const store=new MemoryRoomStore();
+ let room=await createRoom(store,w,now);
+ room=await joinRoom(store,room.id,b,now);
+ const rules={draft:'ban',minutes:1,increment:2} as const;
+ await assert.rejects(act(store,room,{kind:'color',color:'w',rules:{...rules,minutes:12}}));
+ room=await act(store,room,{kind:'color',color:'w',rules});
+ await assert.rejects(act(store,room,{kind:'pick',choice:'greece'}));
+ await assert.rejects(act(store,room,{kind:'ban',choice:'greece'},b));
+ room=await act(store,room,{kind:'ban',choice:'greece'});
+ room=await act(store,room,{kind:'ban',choice:'egypt'},b);
+ await assert.rejects(act(store,room,{kind:'pick',choice:'egypt'}));
+ for(const choice of ordinary){
+   if(room.picks.length===1)await assert.rejects(act(store,room,{kind:'pick',choice:'greece'},b));
+   room=await act(store,room,{kind:'pick',choice},room.picks.length%2?b:w);
+ }
+ room=await act(store,room,move(room,'e2','e4'),w,now+1200);
+ assert.deepEqual(room.variant?.clocks,{w:60800,b:60000});
+ assert.deepEqual(publicRoom(room,now+4200).variant?.clocks,{w:60800,b:57000});
+ assert.equal(AbilityGame.restoreSave(publicRoom(room,now+61200).variant!).winner(),'w');
+ await assert.rejects(act(store,room,move(room,'e7','e5'),b,now+61200));
+});
+test('draw consent, rejection and rematch are authoritative',async()=>{
+ const setupGame=await setup();
+ const store=setupGame.store;
+ let room=await act(store,setupGame.room,{kind:'draw'});
+ await assert.rejects(act(store,room,{kind:'draw-answer',accept:true}));
+ room=await act(store,room,{kind:'draw-answer',accept:false},b);
+ assert.equal(room.drawOffer,null);
+ room=await act(store,room,{kind:'draw'},b);
+ room=await act(store,room,{kind:'draw-answer',accept:true});
+ assert.ok(AbilityGame.restoreSave(room.variant!).isGameOver());
+ await assert.rejects(act(store,room,{kind:'resign'}));
+ room=await act(store,room,{kind:'rematch',mode:'loadouts'});
+ room=await act(store,room,{kind:'rematch-answer',accept:true},b);
+ assert.equal(AbilityGame.restoreSave(room.variant!).isGameOver(),false);
+});
+test('random draft fills all skills and does not start clock before join',async()=>{
+ const store=new MemoryRoomStore();
+ let room=await createRoom(store,w,now);
+ room=await act(store,room,{kind:'color',color:'b',rules:{draft:'random',minutes:3,increment:0}});
+ assert.equal(room.picks.length,8);
+ assert.ok(!room.picks.includes('pending'));
+ assert.deepEqual(publicRoom(room,now+240000).variant?.clocks,{w:180000,b:180000});
+ room=await joinRoom(store,room.id,b,now+240000);
+ assert.deepEqual(publicRoom(room,now+240000).variant?.clocks,{w:180000,b:180000});
+});

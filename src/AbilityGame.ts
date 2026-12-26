@@ -1,3 +1,4 @@
+import { validRules, type Rules } from './matchRules.js';
 import { romanLaws, type RomanLaw } from './romanLaws';
 import {
   Chess,
@@ -64,6 +65,8 @@ export type AbilitySave = {
   loadouts: Loadouts;
   actions: AbilityAction[];
   clocks: Record<Color, number> | null;
+  rules?: Rules;
+  agreedDraw?: boolean;
   clocksBefore: (Record<Color, number> | null)[];
 };
 const other = (c: Color): Color => (c === "w" ? "b" : "w");
@@ -122,7 +125,10 @@ export class AbilityGame extends Chess {
   private placements?: Partial<Record<Color, PassivePlacement>>;
   private journal: { before: State; action: AbilityAction; move: Move }[] = [];
   private actionCache: { key: string; actions: AbilityAction[] } | null = null;
-  constructor(loadouts: Loadouts, initialFen?: string) {
+  agreedDraw = false;
+  syncClock?: () => boolean;
+  readonly rules?: Rules;
+  constructor(loadouts: Loadouts, initialFen?: string, rules?: Rules) {
     super(initialFen);
     this.loadouts = structuredClone(loadouts);
     this.state = {
@@ -134,9 +140,10 @@ export class AbilityGame extends Chess {
       stormUsed: { w: false, b: false },
       stormUntil: { w: 0, b: 0 },
       duel: null,
-      clocks: null,
+      clocks: rules?.minutes ? { w: rules.minutes*60000, b: rules.minutes*60000 } : null,
       timedOut: null,
     };
+    this.rules = rules;
     this.state.turns =
       this.state.turn === "w" ? { w: 1, b: 0 } : { w: 0, b: 1 };
     for (const p of Object.values(this.state.pieces))
@@ -258,6 +265,8 @@ export class AbilityGame extends Chess {
       ...(this.placements ? { placements: structuredClone(this.placements) } : {}),
       loadouts: this.loadouts,
       actions: this.journal.map((j) => j.action),
+      ...(this.rules && { rules:this.rules }),
+      ...(this.agreedDraw && { agreedDraw:true }),
       clocks: this.state.clocks,
       clocksBefore: this.journal.map((j) => j.before.clocks),
     };
@@ -269,7 +278,8 @@ export class AbilityGame extends Chess {
       data.actions.length > 2000
     )
       throw Error("Invalid ability save");
-    const game = new AbilityGame(data.loadouts);
+    if(data.rules!==undefined && !validRules(data.rules)) throw Error("Invalid rules");
+    const game = new AbilityGame(data.loadouts, undefined, data.rules);
     if (data.placements !== undefined) {
       game.beginPlacement();
       for (const c of ["w", "b"] as Color[]) if (data.placements[c]) game.placePassive(c, data.placements[c]!);
@@ -304,16 +314,17 @@ export class AbilityGame extends Chess {
         game.state.clocks[c] = data.clocks[c];
         if (data.clocks[c] === 0) game.state.timedOut = c;
       }
+    game.agreedDraw = data.agreedDraw === true;
     return game;
   }
   acceptOnlineSave(data: AbilitySave) {
     if (JSON.stringify(data.loadouts) !== JSON.stringify(this.loadouts)) throw Error('Loadout mismatch');
     const restored = AbilityGame.restoreSave(data);
-    this.state = restored.state; this.journal = restored.journal; this.placements = restored.placements;
+    this.agreedDraw = restored.agreedDraw; this.state = restored.state; this.journal = restored.journal; this.placements = restored.placements;
     this.actionCache = null; this.sync();
   }
   tick(ms: number) {
-    if (this.placementOwner() || this.state.duel || !this.state.clocks || this.state.timedOut) return false;
+    if (this.agreedDraw || this.placementOwner() || this.state.duel || !this.state.clocks || this.state.timedOut) return false;
     const c = this.turn();
     this.state.clocks[c] = Math.max(0, this.state.clocks[c] - ms);
     if (this.state.clocks[c] === 0) {
@@ -535,7 +546,7 @@ export class AbilityGame extends Chess {
     return this.isStalemate();
   }
   override isGameOver() {
-    return !!this.winner() || this.isCheckmate() || this.isStalemate();
+    return this.agreedDraw || !!this.winner() || this.isCheckmate() || this.isStalemate();
   }
   winner(): Color | null {
     if (this.state.timedOut) return other(this.state.timedOut);
@@ -955,6 +966,7 @@ export class AbilityGame extends Chess {
     });
   }
   perform(action: AbilityAction, exchangesOnly = false): Move {
+    if(this.agreedDraw || this.syncClock?.()) throw Error("Match ended");
     const key = (a: AbilityAction) => JSON.stringify({ ...a, quiz: undefined });
     const found = this.actions(exchangesOnly).find((a) => key(a) === key(action));
     if (!found) throw Error("Illegal ability action");
@@ -1004,6 +1016,7 @@ export class AbilityGame extends Chess {
           for (const p of Object.values(this.state.pieces))
             if (p.question && (!p.square || (p.question.owner === ended && p.question.until <= this.state.turns[ended])))
               delete p.question;
+          if (this.state.clocks && this.rules) this.state.clocks[ended] += this.rules.increment * 1000;
           this.state.turn = other(ended);
           this.beginTurn(this.state.turn);
         }

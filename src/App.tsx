@@ -1,3 +1,5 @@
+import {useBoardMarks,MatchClock} from './BoardTools';
+import {positionScore} from './positionScore';
 import { finishedMatch, saveRecord } from './matchArchive';
 import { LiveAnalysis } from './liveAnalysis';
 import { PracticeContext, practiceMatch, openings, type Practice } from './SkillPractice';
@@ -20,10 +22,10 @@ import EvaluationBar from './EvaluationBar';
 import { useOnlineRoom } from './useOnlineRoom';
 import { OnlineLobby, OnlineBanner, OnlineQuiz, OnlineWaitingRoom } from './OnlineLobby';
 import { completeDraft } from './draft';
-import { useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { ScrollText, Pyramid, Route, ArrowRight, ArrowLeftRight, Crown, RotateCcw, Swords, X } from 'lucide-react';
-import { civilizations, colorNames, decodeMatch, encodeMatch, gameStatus, legalMoves, opposite, pieceNames, playMove, STORAGE_KEY, type Civilization, type Players, type Promotion } from './game';
+import { civilizations, colorNames, decodeMatch, encodeMatch, agreedDraw, gameStatus, legalMoves, opposite, pieceNames, playMove, STORAGE_KEY, type Civilization, type Players, type Promotion } from './game';
 
 import Draft from './DraftScreen';
 import { DRAFT_KEY, restoreDraft, type Loadouts } from './draft';
@@ -168,6 +170,7 @@ function GameSession({online,practice,onReset,onExit}: {
     const roundKey=room.id+':'+(room.round??0);
     const newRound=onlineRound.current!==roundKey;
     if(newRound){
+      setQueued(null);setDraw(null);
       onlineRound.current=roundKey;
       setConfirm(null);setResigned(null);setReviewPly(null);setSelected(null);setPromotion(null);setQuiz(null);
       setPieceMode('');setPieceCargo('');setPlacementArmed(false);setPlacementSquare(null);
@@ -176,17 +179,36 @@ function GameSession({online,practice,onReset,onExit}: {
       if(!room.variant){setStarted(false);setLoadouts(null);setGame(new Chess());}
     }
 
-    if (room.variant && onlineApplied.current !== key) {
+    if(room.variant?.clocks && (room.variant.clocks.w===0 || room.variant.clocks.b===0)){setPromotion(null);setConfirm(null);}
+    if (room.joined && room.variant && onlineApplied.current !== key) {
       const complete=completeDraft(room.picks);if(!complete)return;
       if(!newRound && game instanceof AbilityGame && started && JSON.stringify(game.loadouts)===JSON.stringify(room.variant.loadouts)) game.acceptOnlineSave(room.variant);
       else setGame(AbilityGame.restoreSave(room.variant));
+      setSettings({...defaultSettings,mode:"online",humanColor:online.session.color,rules:room.rules});
       setPlayers(complete.players);setLoadouts(complete.loadouts);setStarted(true);setResigned(room.resigned);
       setSelected(null);setPromotion(null);setRevision(value=>value+1);onlineApplied.current=key;
     } else if (room.variant?.clocks && game instanceof AbilityGame) {
       game.state.clocks={...room.variant.clocks};
+      refreshClock(value=>value+1);
       game.state.timedOut=room.variant.clocks.w===0?'w':room.variant.clocks.b===0?'b':null;
     }
   }, [online.room,online.session]);
+  const [draw,setDraw]=useState<'offer'|'rejected'|null>(null);
+  const onlineOffer=settings.mode==='online'?online.room?.drawOffer:null;
+  const incoming=onlineOffer && onlineOffer!==settings.humanColor;
+  function answerDraw(accept:boolean){
+    setDraw(null);
+    if(settings.mode==='online'){
+      void online.send(onlineOffer?{kind:'draw-answer',accept}:{kind:'draw'});
+    }else if(accept){
+      if(settings.mode==='ai' && (game.history().length<12 || positionScore(game,settings.humanColor)<-30)){
+        setDraw('rejected');return;
+      }
+      if(game instanceof AbilityGame && game.syncClock?.())return;
+      ai.cancel(); Object.assign(game,{agreedDraw:true});
+      setRevision(n=>n+1);
+    }
+  }
   const status = gameStatus(game, resigned);
   const aiTurn = !placementOwner && started && isAiSide(settings,game.turn()) && !status.over;
   const humanTurn = reviewPly === null && !entering && !placementOwner && started && !status.over && !aiTurn && !quiz && (settings.mode !== 'online' || (!!online.room && online.connected && !online.busy && game.turn() === settings.humanColor && !online.room.quiz));
@@ -207,6 +229,20 @@ function GameSession({online,practice,onReset,onExit}: {
     return () => window.removeEventListener('keydown', cancel);
   }, []);
   const history = game.history({ verbose: true });
+  const [queued,setQueued]=useState<{from:Square;to?:Square;id?:string}|null>(null);
+  const cancelQueue=useCallback(()=>setQueued(null),[]);
+  const marks=useBoardMarks(game,history.length,flipped,cancelQueue);
+  const queueing=(settings.mode==='ai'||(settings.mode==='online'&&online.connected&&!online.busy))
+    && !status.over && !entering && !placementOwner && !confirm && !home && reviewPly===null && started
+    && game.turn()!==settings.humanColor && !(game instanceof AbilityGame && game.state.duel);
+  const pieceId=(from:Square)=>game instanceof AbilityGame?game.unit(from)?.id:game.get(from)?.type;
+  useEffect(()=>{cancelQueue();setDraw(null);},[game,status.over,reviewPly,home,confirm]);
+  useEffect(()=>{
+    if(!queued || !humanTurn || confirm || home || promotion || incoming)return;
+    cancelQueue();
+    if(queued.to && pieceId(queued.from)===queued.id && game.get(queued.from)?.color===settings.humanColor
+      && legalMoves(game,queued.from).some(m=>m.to===queued.to))requestMove(queued.from,queued.to);
+  },[queued,humanTurn,confirm,home,promotion,incoming,revision,online.room?.rematch]);
   const lastMove = history.at(-1);
   const analysis = useMemo(() => new LiveAnalysis(game), [game]);
   useEffect(() => () => analysis.stop(), [analysis]);
@@ -252,14 +288,19 @@ function GameSession({online,practice,onReset,onExit}: {
 
   useEffect(() => {
     if (home || entering || suspended || placementOwner || !started || status.over || !(game instanceof AbilityGame) || !game.state.clocks) return;
+    if(settings.mode==="online")return; // Only server snapshots can flag an online player.
     let last = performance.now();
-    const timer = setInterval(() => {
+    game.syncClock = () => {
       const now = performance.now(); const ended = game.tick(now - last); last = now;
-      refreshClock(value => value + 1);
-      if (ended) { ai.cancel(); setQuiz(null); setRevision(value => value + 1); }
-      try { if (!practice && settings.mode !== 'online') localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings, archiveId)); } catch { /* Main save reports errors. */ }
+      if (ended) { ai.cancel(); setQuiz(null); setConfirm(null); setPromotion(null); setRevision(value => value + 1); }
+      return ended;
+    };
+    const timer = setInterval(() => {
+      game.syncClock?.();
+      refreshClock(value=>value+1);
+      try { if (!practice) localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings, archiveId)); } catch { /* Main save reports errors. */ }
     }, 250);
-    return () => clearInterval(timer);
+    return () => {clearInterval(timer);game.syncClock=undefined;};
   }, [home, entering, game, started, status.over, players, resigned, loadouts, settings, placementOwner, suspended]);
 
   function performAbility(action: AbilityAction) {
@@ -322,6 +363,12 @@ function GameSession({online,practice,onReset,onExit}: {
   }
 
   function selectSquare(square: Square) {
+    if(queueing){
+      if(game.get(square)?.color===settings.humanColor){
+        setQueued(queued?.from===square?null:{from:square,id:pieceId(square)});
+      }else if(queued)setQueued({...queued,to:square});
+      return;
+    }
     if (placementOwner) { if (!choosingLaw && placementHuman && placementArmed && !confirm) setPlacementSquare(square); return; }
     if (!humanTurn || promotion || confirm) return;
     if (activeTarget.armed) { activeTarget.select(square); return; }
@@ -341,10 +388,10 @@ function GameSession({online,practice,onReset,onExit}: {
     if (pieceMode) { suppressClick.current = false; return; }
     if (!event.isPrimary || dragRef.current) return;
     suppressClick.current = false;
-    if (event.button !== 0 || !humanTurn || promotion || confirm) return;
+    if (event.button !== 0 || (!humanTurn&&!queueing) || promotion || confirm) return;
     const piece = game.get(from);
-    if (!piece || piece.color !== game.turn()) return;
-    dragRef.current = { pointerId: event.pointerId, from, type: piece.type, color: piece.color, startX: event.clientX, startY: event.clientY, size: event.currentTarget.getBoundingClientRect().width, active: false, targets: legalMoves(game, from).map(move => move.to) };
+    if (!piece || piece.color !== (queueing?settings.humanColor:game.turn())) return;
+    dragRef.current = { pointerId: event.pointerId, from, type: piece.type, color: piece.color, startX: event.clientX, startY: event.clientY, size: event.currentTarget.getBoundingClientRect().width, active: false, targets: queueing?[]:legalMoves(game, from).map(move => move.to) };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
@@ -354,7 +401,7 @@ function GameSession({online,practice,onReset,onExit}: {
     if (!drag || drag.pointerId !== event.pointerId) return;
     if (!drag.active && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
     event.preventDefault();
-    if (!drag.active) { drag.active = true; setSelected(drag.from); }
+    if (!drag.active) { drag.active = true; if(!queueing)setSelected(drag.from); }
     const bounds = boardRef.current?.getBoundingClientRect();
     const target = bounds ? squareAtPoint(event.clientX, event.clientY, bounds, flipped) : null;
     setDragVisual({ from: drag.from, type: drag.type, color: drag.color, size: drag.size, x: event.clientX, y: event.clientY, over: target && drag.targets.includes(target) ? target : null });
@@ -372,6 +419,7 @@ function GameSession({online,practice,onReset,onExit}: {
     const bounds = boardRef.current?.getBoundingClientRect();
     const target = !cancelled && bounds ? squareAtPoint(event.clientX, event.clientY, bounds, flipped) : null;
     if (target && target !== drag.from) {
+      if(queueing){setQueued({from:drag.from,to:target,id:pieceId(drag.from)});return;}
       const before = game.fen();
       requestMove(drag.from, target);
       // A dragged piece is already at its destination; don't replay its travel.
@@ -387,7 +435,7 @@ function GameSession({online,practice,onReset,onExit}: {
     setRematchPicks(undefined); setReviewPly(null); setPieceMode(''); setPieceCargo(''); activeTarget.cancel();
     setPlacementArmed(false); setPlacementSquare(null);
     setPromotion(null); setQuiz(null); setConfirm(null); setRevision(0); setLoadouts(null);
-    try { localStorage.removeItem(DRAFT_KEY); localStorage.removeItem(SETUP_KEY); } catch { /* Draft handles save failures. */ }
+    try { localStorage.removeItem(DRAFT_KEY); localStorage.removeItem(DRAFT_KEY+".bans"); localStorage.removeItem(SETUP_KEY); } catch { /* Draft handles save failures. */ }
   }
 
   function rematch(keepSkills: boolean) {
@@ -398,7 +446,7 @@ function GameSession({online,practice,onReset,onExit}: {
     try { localStorage.setItem(SETUP_KEY,JSON.stringify(settings)); } catch { setStorageError(true); }
     if (keepSkills && previousLoadouts) {
       setLoadouts(previousLoadouts);
-      setGame(Object.values(previousLoadouts).some(l=>Object.values(l).some(id=>id!=='pending')) ? new AbilityGame(previousLoadouts).beginPlacement() : new Chess());
+      setGame(settings.rules?.minutes || Object.values(previousLoadouts).some(l=>Object.values(l).some(id=>id!=='pending')) ? new AbilityGame(previousLoadouts,undefined,settings.rules).beginPlacement() : new Chess());
       setFlipped(settings.mode==='ai' && settings.humanColor==='b');
       setStarted(true);
     } else {
@@ -409,7 +457,9 @@ function GameSession({online,practice,onReset,onExit}: {
   function undo() {
     if (settings.mode === 'online') return;
     ai.cancel(); dragRef.current = null; setDragVisual(null);
-    if (resigned) setResigned(null);
+    cancelQueue();
+    if (agreedDraw(game)) Object.assign(game,{agreedDraw:false});
+    else if (resigned) setResigned(null);
     else undoTurn(game, settings);
     setSelected(null); setPromotion(null); setQuiz(null); setRevision(value => value + 1);
   }
@@ -421,7 +471,7 @@ function GameSession({online,practice,onReset,onExit}: {
     else {game.placePassive(placementOwner,placement);setRevision(value=>value+1);}
   }
   async function leaveOnline() {
-    if (online.connected && online.room?.variant && !online.room.resigned && !status.over) {if(!await online.send({kind:'resign'}))return;}
+    if (online.connected && online.room?.joined && online.room.variant && !online.room.resigned && !status.over) {if(!await online.send({kind:'resign'}))return;}
     reset();
   }
   function playerBar(color: Color) {
@@ -433,6 +483,7 @@ function GameSession({online,practice,onReset,onExit}: {
       {translateUi(hasCivilizationIcon(players[color]) && <div className={`player-avatar ${color}`}><CivilizationIcon civilization={players[color]} color={color} size={36} /></div>)}
       <div className="player-identity"><strong>{translateUi(civ.name)}{translateUi(settings.mode !== 'local' && <small className="opponent-label">{translateUi(watching ? 'AI · '+rankName(color) : color === settings.humanColor ? '나' : settings.mode === 'online' ? '상대' : 'AI')}</small>)}<span className={`color-chip ${color}`}>{translateUi(colorNames[color])}</span></strong><span>{translateUi(placementOwner ? placementOwner === color ? '시작 준비 중' : '상대 준비를 기다리는 중' : started ? (game.turn() === color && !status.over ? (settings.mode === 'online' && color !== settings.humanColor ? '상대의 차례' : suspended ? (ko?'관전 일시정지':'Paused') : isAiSide(settings,color) ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : '당신의 차례') : status.over ? '대전 종료' : '상대의 수를 기다리는 중') : '문명 선택 중')}</span></div>
       {game instanceof AbilityGame && <PlayerSkills game={game} color={color} civilization={players[color]} name={civ.name} />}
+      {game instanceof AbilityGame && game.state.clocks && <MatchClock ms={game.state.clocks[color]}/>}
       <div className="captured" aria-label={translateUi(`${colorNames[color]}이 잡은 기물: ${captured.map(p => pieceNames[p]).join(', ') || '없음'}`)}>
         {translateUi(captured.map((type, index) => <Piece key={index} type={type} color={opposite(color)} civilization={players[opposite(color)]} revived={game instanceof AbilityGame ? ordinaryGraves[index]?.revived : undefined} lives={game instanceof AbilityGame ? ordinaryGraves[index]?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[opposite(color)].piece : undefined} small />))}
       </div>
@@ -441,7 +492,7 @@ function GameSession({online,practice,onReset,onExit}: {
     </div>;
   }
 
-  const localDraft = <Draft onBackgroundChange={setDraftCivilization} initialPicks={rematchPicks} settings={settings} onSettings={() => {setRematchPicks(undefined);setSetupReady(false);}} onStart={(nextPlayers, nextLoadouts) => { window.scrollTo(0,0); setEntering(!matchMedia('(prefers-reduced-motion: reduce)').matches); setPlayers(nextPlayers); setLoadouts(nextLoadouts); setGame(Object.values(nextLoadouts).some(l => Object.values(l).some(id => id !== 'pending')) ? new AbilityGame(nextLoadouts).beginPlacement() : new Chess()); setFlipped(settings.mode === 'ai' && settings.humanColor === 'b'); setStarted(true); }} />;
+  const localDraft = <Draft onBackgroundChange={setDraftCivilization} initialPicks={rematchPicks} settings={settings} onSettings={() => {setRematchPicks(undefined);setSetupReady(false);}} onStart={(nextPlayers, nextLoadouts) => { window.scrollTo(0,0); setEntering(!matchMedia('(prefers-reduced-motion: reduce)').matches); setPlayers(nextPlayers); setLoadouts(nextLoadouts); setGame(settings.rules?.minutes || Object.values(nextLoadouts).some(l => Object.values(l).some(id => id !== 'pending')) ? new AbilityGame(nextLoadouts,undefined,settings.rules).beginPlacement() : new Chess()); setFlipped(settings.mode === 'ai' && settings.humanColor === 'b'); setStarted(true); }} />;
 
   if (home || (!started && (!setupReady || settings.mode !== 'online'))) return <HomeScreen initialPage={home?'main':'play'} draftCivilization={draftCivilization} draft={!home && setupReady && !started ? localDraft : undefined} canResume={started || setupReady} onResume={() => setHome(false)} onPlay={next => {
     reset(); setSettings(next); setSetupReady(true); setHome(false);
@@ -465,8 +516,8 @@ function GameSession({online,practice,onReset,onExit}: {
     </header>
 
     <main>
-      {translateUi(settings.mode === 'online' && online.session && <OnlineBanner online={online} onLeave={()=>void leaveOnline()}/>)}
-      {translateUi(!started ? settings.mode === 'online' ? !online.session ? <OnlineLobby online={online} onBack={()=>setSetupReady(false)}/> : !online.room?.joined || !online.room.colorsChosen ? <OnlineWaitingRoom online={online}/> : <Draft settings={settings} network={{picks:online.room.picks,color:online.session.color,busy:online.busy,connected:online.connected,onPick:choice=>online.send({kind:'pick',choice})}} onSettings={()=>void leaveOnline()} onStart={()=>{}}/> : localDraft : <>
+      {translateUi(settings.mode === 'online' && online.session && <OnlineBanner ended={status.over} online={online} onLeave={()=>void leaveOnline()}/>)}
+      {translateUi(!started ? settings.mode === 'online' ? !online.session ? <OnlineLobby online={online} onBack={()=>setSetupReady(false)}/> : !online.room?.joined || !online.room.colorsChosen ? <OnlineWaitingRoom online={online}/> : <Draft settings={settings} network={{rules:online.room.rules,bans:online.room.bans,onBan:choice=>online.send({kind:"ban",choice}),picks:online.room.picks,color:online.session.color,busy:online.busy,connected:online.connected,onPick:choice=>online.send({kind:'pick',choice})}} onSettings={()=>void leaveOnline()} onStart={()=>{}}/> : localDraft : <>
 
 
       <div className="game-layout">
@@ -493,7 +544,7 @@ function GameSession({online,practice,onReset,onExit}: {
           </aside>)}
           <EvaluationBar analysis={analysis} ply={practice ? 0 : history.length} players={players} game={game} revision={revision} resigned={resigned} flipped={flipped} viewer={settings.mode === 'local' ? game.turn() : settings.humanColor} />
           <div data-board-theme={opponentCivilization(players, settings, game.turn())} className={`board-frame ${!started ? 'awaiting-start' : ''}`}>
-            <div className={`board ${dragVisual ? 'is-dragging' : ''} ${activeTarget.armed || pieceMode ? 'is-targeting' : ''}`} ref={boardRef} role="group" aria-label={translateUi("체스판. 클릭 또는 드래그로 이동. 방향키로 칸 이동, Enter로 선택")}>
+            <div className={`board ${dragVisual ? 'is-dragging' : ''} ${activeTarget.armed || pieceMode ? 'is-targeting' : ''}`} ref={boardRef} {...marks.events} role="group" aria-label={translateUi("체스판. 클릭 또는 드래그로 이동. 방향키로 칸 이동, Enter로 선택")}>
               {translateUi(ranks.flatMap((rank, row) => files.map((file, column) => {
                 const square = `${file}${rank}` as Square;
                 const piece = game.get(square);
@@ -502,10 +553,10 @@ function GameSession({online,practice,onReset,onExit}: {
                 const cooldownUnit = game instanceof AbilityGame ? game.unit(square) : undefined;
                 const cooldownTurns = game instanceof AbilityGame && cooldownUnit ? Math.max(0, cooldownUnit.cooldownUntil - game.state.turns[cooldownUnit.owner]) : 0;
                 const checked = piece?.type === 'k' && piece.color === game.turn() && game.isCheck();
-                return <button key={square} type="button" data-square={square}
+                return <button key={square} type="button" data-square={square} data-queued={queued?.from===square||queued?.to===square}
                   className={`square ${placementArea.includes(square) ? 'placement-preview' : ''} ${activeTarget.valid.has(square) ? 'active-target' : ''} ${activeTarget.chosen.has(square) ? 'judgment-chosen' : ''} ${activeTarget.area.includes(square) ? 'active-area' : ''} ${(file.charCodeAt(0) - 97 + rank) % 2 === 1 ? 'dark' : 'light'} ${selected === square ? 'selected' : ''} ${highlightsSquare(lastMove, square) ? 'last-move' : ''} ${checked ? 'in-check' : ''} ${piece?.color === game.turn() && humanTurn ? 'can-drag' : ''} ${dragVisual?.from === square ? 'drag-origin' : ''} ${dragVisual?.over === square ? 'drop-target' : ''}`}
                   title={translateUi(abilityNote || undefined)} aria-label={translateUi(`${square}${fogged ? ' 시야 제한' : piece ? ` ${colorNames[piece.color]} ${pieceNames[piece.type]}` : ' 빈 칸'}${possible ? ' 이동 가능' : ''}${checked ? ' 체크' : ''}`)}
-                  aria-pressed={selected === square} disabled={placementOwner ? !placementHuman || !placementArmed : !humanTurn || (game instanceof AbilityGame && !!game.state.duel)}
+                  aria-pressed={selected === square} disabled={placementOwner ? !placementHuman || !placementArmed : (!humanTurn&&!queueing) || (game instanceof AbilityGame && !!game.state.duel)}
                   onPointerDown={event => beginDrag(event, square)}
                   onPointerEnter={() => activeTarget.hover(square)}
                   onPointerLeave={() => activeTarget.hover(null)}
@@ -535,6 +586,7 @@ function GameSession({online,practice,onReset,onExit}: {
                 </button>;
               })))}
               {translateUi(game instanceof AbilityGame && <Sandstorm game={game} viewer={settings.mode !== 'local' ? settings.humanColor : game.turn()} flipped={flipped} />)}
+              {marks.overlay}
               <SkillEffects game={game} flipped={flipped} players={players} />
             </div>
             {!watching && placementOwner && choosingLaw && game instanceof AbilityGame && <div className="board-law-overlay"><LawSelection key={placementOwner} enabled={placementHuman && !confirm} onSelect={law => {
@@ -569,7 +621,9 @@ function GameSession({online,practice,onReset,onExit}: {
               <p>{translateUi(practice.skill.description)}</p>
               {!history.length && openings[practice.skill.id] && <small>{ko?'추천':'Try'} · {openings[practice.skill.id]}</small>}
             </section>}
-            <MatchHistory onAnalyze={analyze} spectator={watching ? {paused:suspended, toggle:()=>{setReviewPly(null);setPaused(!suspended);}} : undefined} practiceControls={practice ? <>
+            <MatchHistory drawControl={!watching&&!practice&&!status.over&&!placementOwner&&!(game instanceof AbilityGame&&game.state.duel)&&
+              <button className="draw-button" disabled={!!quiz||!!online.room?.quiz||online.busy||reviewPly!==null||(settings.mode==='ai'&&!humanTurn)}
+                onClick={()=>onlineOffer?answerDraw(false):setDraw('offer')}>{onlineOffer?(ko?'제안 취소':'Cancel'):(ko?'무승부 제안':'Draw')}</button>} onAnalyze={analyze} spectator={watching ? {paused:suspended, toggle:()=>{setReviewPly(null);setPaused(!suspended);}} : undefined} practiceControls={practice ? <>
               <button onClick={onReset}><RotateCcw size={20}/>{ko?'초기화':'Reset'}</button>
               <button onClick={onExit}>{ko?'시연으로':'Back to demo'}</button>
             </> : undefined} onAction={setConfirm} moves={history} players={players} listRef={historyRef} onReview={ply=>{setSelected(null);setPieceMode('');activeTarget.cancel();setReviewPly(ply);}} reviewPly={reviewPly} onLive={()=>setReviewPly(null)} onFlip={()=>setFlipped(value=>!value)} live={!status.over} waiting={watching && paused ? (ko?'관전 일시정지':'Paused') : watching && placementOwner ? (ko?'AI 배치 중':'AI placing pieces') : placementOwner ? '먼저 시작 준비를 완료하세요.' : aiTurn ? 'AI가 첫 수를 고르고 있어요.' : '체스판에서 기물을 움직여 보세요.'}/>
@@ -594,6 +648,11 @@ function GameSession({online,practice,onReset,onExit}: {
       <p className="muted">{translateUi('두 참가자가 동의하면 현재 대전을 초기화합니다. 흑백과 방은 유지됩니다.')}</p>
       <div className="modal-actions"><button className="secondary-button" disabled={online.busy||!online.connected} onClick={()=>void online.send({kind:'rematch-answer',accept:false})}>{translateUi(online.room.rematch.color===online.session?.color?'요청 취소':'거절')}</button>{online.room.rematch.color!==online.session?.color&&<button className="primary-button" disabled={online.busy||!online.connected} onClick={()=>void online.send({kind:'rematch-answer',accept:true})}>{translateUi('수락하고 재대전')}</button>}</div>
       {online.error&&<p role="alert">{translateUi(online.error)}</p>}
+    </Modal>}
+    {!status.over && (draw||incoming) && <Modal title={draw==='rejected'?(ko?'AI가 거절했습니다':'AI declined'):incoming||settings.mode==='local'?(ko?'무승부를 수락할까요?':'Accept a draw?'):(ko?'무승부를 제안할까요?':'Offer a draw?')} onClose={()=>incoming?answerDraw(false):setDraw(null)}>
+      {settings.mode==='local'&&<p>{translateUi(colorNames[opposite(game.turn())])}{ko?' 플레이어가 결정해 주세요.':' to decide.'}</p>}
+      <div className="modal-actions"><button className="secondary-button" onClick={()=>incoming?answerDraw(false):setDraw(null)}>{incoming||settings.mode==='local'?(ko?'거절':'Decline'):(ko?'돌아가기':'Back')}</button>
+      {draw!=='rejected'&&<button className="primary-button" disabled={online.busy} onClick={()=>answerDraw(true)}>{incoming||settings.mode==='local'?(ko?'수락':'Accept'):(ko?'제안':'Offer')}</button>}</div>
     </Modal>}
     {translateUi(confirm && <Modal title={translateUi(confirm === 'new' ? '새로운 대전을 시작할까요?' : `${colorNames[resigningColor]}이 기권할까요?`)} onClose={() => setConfirm(null)}><p className="muted">{translateUi(confirm === 'new' ? '다시 대전할 방식을 선택하세요. 현재 진행 상황은 초기화됩니다.' : `${colorNames[opposite(resigningColor)]}의 승리로 대전이 종료됩니다.`)}</p>{confirm==='new' && settings.mode==='online' && <><p className="muted">{translateUi('두 참가자가 동의하면 현재 대전을 초기화합니다. 흑백과 방은 유지됩니다.')}</p>{online.error&&<p role="alert">{translateUi(online.error)}</p>}</>}{confirm==='new' && <div className="rematch-options"><button className="secondary-button" disabled={settings.mode==='online'&&(online.busy||!online.connected||!!online.room?.rematch)} onClick={()=>rematch(false)}><strong>{translateUi('같은 문명 · 스킬 다시 선택')}</strong><small>{translateUi('양쪽 문명과 흑백을 유지하고 스킬을 다시 고릅니다.')}</small></button><button className="secondary-button" disabled={!loadouts||(settings.mode==='online'&&(online.busy||!online.connected||!!online.room?.rematch))} onClick={()=>rematch(true)}><strong>{translateUi('같은 문명 · 같은 스킬')}</strong><small>{translateUi('현재 조합으로 새 대전을 시작합니다. 시작 배치는 다시 선택합니다.')}</small></button></div>}<div className="modal-actions"><button className="secondary-button" onClick={() => setConfirm(null)}>{translateUi("계속 두기")}</button><button className="primary-button" onClick={() => { if (confirm === 'new') { if(settings.mode==='online')void leaveOnline();else reset(); } else if(settings.mode==='online'){void online.send({kind:'resign'});setConfirm(null);} else { ai.cancel(); setResigned(resigningColor); setSelected(null); setConfirm(null); } }}>{translateUi(confirm === 'new' ? '대전 다시 설정' : '기권하기')}</button></div></Modal>)}
   </div>;

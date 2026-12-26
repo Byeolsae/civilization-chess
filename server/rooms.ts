@@ -1,10 +1,12 @@
+import {validRules, randomDraft, bannedForPick, type Rules} from '../src/matchRules.js';
+import {isDraftCivilization} from '../src/draftRoster.js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { Color } from 'chess.js';
 import { AbilityGame, type AbilityAction, type AbilitySave } from '../src/AbilityGame.js';
 import { confirmPick, completeDraft, draftSteps } from '../src/draft.js';
 import type { RoomCommand, RoomView, RematchRequest } from '../src/onlineProtocol.js';
 export class RoomError extends Error { constructor(public status:number,message:string){super(message);} }
-export type Room = { id:string; revision:number; round?:number; rematch?:RematchRequest|null; host?:string; colorsChosen?:boolean; seats:Record<Color,string|null>; picks:string[]; variant:AbilitySave|null; resigned:Color|null; clockAt:number; expiresAt:number; requests:Partial<Record<Color,string>>; quiz:null|{color:Color;action:AbilityAction;question:string;answer:number;expiresAt:number} };
+export type Room = { rules?:Rules; bans?:string[]; drawOffer?:Color|null; id:string; revision:number; round?:number; rematch?:RematchRequest|null; host?:string; colorsChosen?:boolean; seats:Record<Color,string|null>; picks:string[]; variant:AbilitySave|null; resigned:Color|null; clockAt:number; expiresAt:number; requests:Partial<Record<Color,string>>; quiz:null|{color:Color;action:AbilityAction;question:string;answer:number;expiresAt:number} };
 export interface RoomStore { get(id:string):Promise<Room|null>; create(room:Room):Promise<boolean>; swap(room:Room,expected:number):Promise<boolean>; }
 export const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex');
 export function seat(room:Room,token:string):Color { const hash=tokenHash(token);if(room.seats.w===hash)return 'w';if(room.seats.b===hash)return 'b';throw new RoomError(403,'이 방의 참가자 인증이 필요합니다.'); }
@@ -19,13 +21,13 @@ export async function joinRoom(store:RoomStore,id:string,token:string,now=Date.n
  checkedToken(token);const room=await getRoom(store,id,now);const hash=tokenHash(token);
  if(Object.values(room.seats).includes(hash))return room;
  if(room.seats.w&&room.seats.b)throw new RoomError(409,'이미 두 명이 참가한 방입니다.');
- const expected=room.revision;room.seats[room.seats.w?'b':'w']=hash;room.revision++;
+ const expected=room.revision;room.seats[room.seats.w?'b':'w']=hash;room.clockAt=now;room.revision++;
  if(!await store.swap(room,expected))throw new RoomError(409,'참가 상태가 바뀌었습니다. 다시 시도하세요.');return room;
 }
-function gameAt(room:Room,now:number){if(!room.variant)throw new RoomError(409,'문명과 스킬 선택을 먼저 마쳐주세요.');const game=AbilityGame.restoreSave(room.variant);if(!room.resigned&&!game.isGameOver())game.tick(Math.max(0,now-room.clockAt));return game;}
+function gameAt(room:Room,now:number){if(!room.variant)throw new RoomError(409,'문명과 스킬 선택을 먼저 마쳐주세요.');const game=AbilityGame.restoreSave(room.variant);if(room.seats.w&&room.seats.b&&!room.resigned&&!game.isGameOver())game.tick(Math.max(0,now-room.clockAt));return game;}
 export function publicRoom(room:Room,now=Date.now()):RoomView {
  const variant=room.variant?.clocks&&!room.resigned ? gameAt(room,now).save() : room.variant;
- return {id:room.id,revision:room.revision,round:room.round??0,rematch:room.rematch??null,joined:!!room.seats.w&&!!room.seats.b,colorsChosen:room.colorsChosen!==false,hostColor:room.host===room.seats.b?'b':'w',picks:room.picks,variant,resigned:room.resigned,expiresAt:room.expiresAt,serverTime:now,quiz:room.quiz?{color:room.quiz.color,question:room.quiz.question,expiresAt:room.quiz.expiresAt}:null};
+ return {rules:room.rules,bans:room.bans,drawOffer:room.drawOffer,id:room.id,revision:room.revision,round:room.round??0,rematch:room.rematch??null,joined:!!room.seats.w&&!!room.seats.b,colorsChosen:room.colorsChosen!==false,hostColor:room.host===room.seats.b?'b':'w',picks:room.picks,variant,resigned:room.resigned,expiresAt:room.expiresAt,serverTime:now,quiz:room.quiz?{color:room.quiz.color,question:room.quiz.question,expiresAt:room.quiz.expiresAt}:null};
 }
 export async function commandRoom(store:RoomStore,id:string,token:string,expected:number,requestId:string,command:RoomCommand,now=Date.now()){
  checkedToken(token);const room=await getRoom(store,id,now);const color=seat(room,token);
@@ -36,6 +38,13 @@ export async function commandRoom(store:RoomStore,id:string,token:string,expecte
    if(room.host!==tokenHash(token))throw new RoomError(403,'방장만 색을 선택할 수 있습니다.');
    if(room.colorsChosen!==false||room.picks.length||!['w','b'].includes(command.color))throw new RoomError(409,'이미 색이 확정되었거나 잘못된 선택입니다.');
    if(command.color!==color){const previous=room.seats.w;room.seats.w=room.seats.b;room.seats.b=previous;room.requests={};}
+   if(command.rules!==undefined&&!validRules(command.rules))throw new RoomError(400,'잘못된 대전 규칙입니다.');
+   room.rules=command.rules;
+   if(room.rules?.draft==='random'){
+     room.picks=randomDraft();
+     room.variant=new AbilityGame(completeDraft(room.picks)!.loadouts,undefined,room.rules).beginPlacement().save();
+     room.clockAt=now;
+   }
    room.colorsChosen=true;room.revision++;room.requests[command.color]=requestId;
    if(!await store.swap(room,expected))throw new RoomError(409,'참가 상태가 바뀌었습니다. 다시 선택하세요.');return room;
  }
@@ -51,9 +60,9 @@ export async function commandRoom(store:RoomStore,id:string,token:string,expecte
      if(!request||typeof command.accept!=='boolean'||(command.accept&&request.color===color))throw new RoomError(403,'상대만 재대전을 수락할 수 있습니다.');
      if(command.accept){
        const complete=completeDraft(room.picks);if(!complete)throw new RoomError(409,'문명과 스킬 선택을 먼저 마쳐주세요.');
-       room.variant=request.mode==='loadouts'?new AbilityGame(complete.loadouts).beginPlacement().save():null;
+       room.variant=request.mode==='loadouts'?new AbilityGame(complete.loadouts,undefined,room.rules).beginPlacement().save():null;
        if(request.mode==='civilizations')room.picks=room.picks.slice(0,2);
-       room.resigned=null;room.quiz=null;room.clockAt=now;room.round=(room.round??0)+1;
+       room.resigned=null;room.quiz=null;room.drawOffer=null;room.clockAt=now;room.round=(room.round??0)+1;
      }
      room.rematch=null;
    }
@@ -61,14 +70,26 @@ export async function commandRoom(store:RoomStore,id:string,token:string,expecte
    if(!await store.swap(room,expected))throw new RoomError(409,'동시에 다른 행동이 반영되었습니다. 최신 상태를 확인하세요.');return room;
  }
  if(room.resigned)throw new RoomError(409,'이미 종료된 대전입니다.');
- if(command.kind==='pick'){
+ const bans=room.bans??[];
+ if(room.rules?.draft==='ban' && bans.length<2){
+   if(command.kind!=='ban'||color!==(bans.length?'b':'w')||!isDraftCivilization(command.choice))throw new RoomError(403,'문명 금지 차례를 확인하세요.');
+   room.bans=[...bans,command.choice];
+ }else if(command.kind==='pick'){
+   if(bannedForPick(bans,room.picks.length)===command.choice)throw new RoomError(400,'금지된 문명입니다.');
    if(room.variant||draftSteps[room.picks.length]?.color!==color)throw new RoomError(403,'내 선택 차례가 아닙니다.');
    const next=confirmPick(room.picks,command.choice);if(next===room.picks)throw new RoomError(400,'선택할 수 없는 카드입니다.');room.picks=next;
-   const complete=completeDraft(next);if(complete){room.variant=new AbilityGame(complete.loadouts).beginPlacement().save();room.clockAt=now;}
+   const complete=completeDraft(next);if(complete){room.variant=new AbilityGame(complete.loadouts,undefined,room.rules).beginPlacement().save();room.clockAt=now;}
  }else{
    const game=gameAt(room,now);
    if(game.isGameOver())throw new RoomError(409,'이미 종료된 대전입니다.');
-   if(command.kind==='resign'){room.resigned=color;room.quiz=null;}
+   if(command.kind==='draw'){
+     if(room.drawOffer||game.placementOwner()||room.quiz||game.state.duel)throw new RoomError(409,'지금은 무승부를 제안할 수 없습니다.');
+     room.drawOffer=color;
+   }else if(command.kind==='draw-answer'){
+     if(!room.drawOffer||typeof command.accept!=='boolean'||(command.accept&&room.drawOffer===color))throw new RoomError(403,'상대만 무승부를 수락할 수 있습니다.');
+     game.agreedDraw=command.accept;
+     room.drawOffer=null;
+   }else if(command.kind==='resign'){room.resigned=color;room.quiz=null;}
    else if(command.kind==='place')game.placePassive(color,command.placement);
    else {
      if(game.placementOwner()||game.turn()!==color)throw new RoomError(403,'내 행동 차례가 아닙니다.');
@@ -86,6 +107,7 @@ export async function commandRoom(store:RoomStore,id:string,token:string,expecte
        }else game.perform(action);
      }else throw new RoomError(400,'알 수 없는 요청입니다.');
    }
+   if(command.kind==='resign'||(command.kind==='action'&&room.drawOffer!==color)||game.isGameOver())room.drawOffer=null;
    room.variant=game.save();room.clockAt=now;
  }
  room.revision++;room.requests[color]=requestId;

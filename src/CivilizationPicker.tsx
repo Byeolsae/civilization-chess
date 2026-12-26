@@ -20,7 +20,7 @@ import { specialPieceTypes } from './specialPieces';
 import { filterCivilizations, type RegionFilter } from './civilizationFilters';
 import type { MatchSettings } from './matchSettings';
 
-export default function CivilizationPicker({choice,color,disabled,onChoose,picks,settings,rosterOnly=false}:{rosterOnly?:boolean;picks:string[];settings:MatchSettings;choice:string|null;color:Color;disabled:boolean;onChoose:(id:string)=>void}) {
+export default function CivilizationPicker({banned,choice,color,disabled,onChoose,picks,settings,rosterOnly=false}:{banned?:string;rosterOnly?:boolean;picks:string[];settings:MatchSettings;choice:string|null;color:Color;disabled:boolean;onChoose:(id:string)=>void}) {
   const locale=useLocale();
   const developerMode=useDeveloperMode();
   const text=(ko:string,en:string)=>locale==='ko'?ko:en;
@@ -55,9 +55,9 @@ export default function CivilizationPicker({choice,color,disabled,onChoose,picks
       <div className="civ-pick-search"><Search size={18} aria-hidden="true"/><input aria-label={text('문명 이름 검색','Search civilizations')} placeholder={text('문명 이름 검색','Search civilizations')} value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button onClick={()=>setQuery('')} aria-label={text('검색 지우기','Clear search')}>×</button>}<span aria-live="polite">{visible.length} / {draftCivilizationIds.length}</span></div>
       {developerMode&&<ProgressFilters compact value={progressFilter} onChange={setProgressFilter} ids={candidates.map(c=>c.id)}/>}
       <div ref={gridRef} style={rosterOnly?{gridTemplateColumns:`repeat(${capacity.columns},minmax(0,1fr))`,gridTemplateRows:`repeat(${capacity.rows},minmax(0,1fr))`}:undefined} className="civ-pick-grid" role="group" aria-label={text('문명 목록','Civilizations')}>
-        {pageItems.map(c=><button key={c.id} className={`civ-pick-tile theme-${civilizationAppearance[c.id]}`} aria-label={`${t(c.name)} ${text('선택','select')}`} aria-pressed={choice===c.id} disabled={disabled} onClick={()=>onChoose(c.id)}>
+        {pageItems.map(c=><button key={c.id} className={`civ-pick-tile theme-${civilizationAppearance[c.id]}`} aria-label={`${t(c.name)} ${text('선택','select')}`} aria-pressed={choice===c.id} disabled={disabled||banned===c.id} data-banned={banned===c.id} onClick={()=>onChoose(c.id)}>
           <span className="civ-pick-emblem">{hasCivilizationIcon(c.id)?<CivilizationIcon civilization={c.id} color={color} size={58}/>:<span className="civ-pick-initial">{t(c.name).slice(0,1)}</span>}</span>
-          <strong>{t(c.name)}</strong>{developerMode&&<small className={`civ-pick-status ${civilizationReadiness(c.id)}`}>{t(readinessLabels[civilizationReadiness(c.id)])}</small>}{choice===c.id&&<Check className="civ-pick-check" size={15}/>}
+          <strong>{banned===c.id?text('금지 · ','Ban · '):''}{t(c.name)}</strong>{developerMode&&<small className={`civ-pick-status ${civilizationReadiness(c.id)}`}>{t(readinessLabels[civilizationReadiness(c.id)])}</small>}{choice===c.id&&<Check className="civ-pick-check" size={15}/>}
         </button>)}
         {!visible.length&&<p className="civ-pick-empty">{text('조건에 맞는 문명이 없어요. 검색어나 필터를 바꿔보세요.','No civilizations found. Change your search or filters.')}</p>}
       </div>

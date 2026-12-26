@@ -12,12 +12,15 @@ export const pieceNames: Record<PieceSymbol, string> = { p: '폰', n: '나이트
 export const colorNames: Record<Color, string> = { w: '백', b: '흑' };
 export const opposite = (color: Color): Color => color === 'w' ? 'b' : 'w';
 
+export function agreedDraw(game:Chess){return (game as Chess & {agreedDraw?:boolean}).agreedDraw===true;}
+
 export function gameStatus(game: Chess, resigned: Color | null = null) {
+  if (agreedDraw(game)) return {over:true,title:'무승부',detail:'양측이 무승부에 합의했습니다.',kind:'draw'};
   if (resigned) return { over: true, title: `${colorNames[opposite(resigned)]} 승리`, detail: `${colorNames[resigned]}이 기권했습니다.`, kind: 'win' };
   if (game instanceof AbilityGame) {
     const winner = game.winner();
     if (winner) return { over: true, title: `${colorNames[winner]} 승리`, detail: game.state.timedOut ? '시간 초과' : '민주주의 · 상대의 폰이 모두 사라졌습니다.', kind: 'win' };
-    if (game.state.duel) return { over: false, title: `${colorNames[game.turn()]}의 결투`, detail: '콜로세움에서 행동을 선택하세요. 본 보드의 시간은 결투 동안에도 흐릅니다.', kind: 'playing' };
+    if (game.state.duel) return { over: false, title: `${colorNames[game.turn()]}의 결투`, detail: '콜로세움에서 행동을 선택하세요. 결투 중에는 대전 시계가 멈춥니다.', kind: 'playing' };
   }
   if (game.isCheckmate()) return { over: true, title: `${colorNames[opposite(game.turn())]} 승리`, detail: '체크메이트 · 킹을 지킬 수 있는 수가 없습니다.', kind: 'win' };
   if (game.isStalemate()) return { over: true, title: '무승부', detail: '스테일메이트 · 체크는 아니지만 가능한 수가 없습니다.', kind: 'draw' };
@@ -43,7 +46,7 @@ export function playMove(game: Chess, from: Square, to: Square, promotion?: Prom
 export const STORAGE_KEY = 'civilization-chess.match.v1';
 export function encodeMatch(game: Chess, players: Players, resigned: Color | null, loadouts: Loadouts | null = null, settings: MatchSettings = localSettings, archiveId?: string) {
   if (game instanceof AbilityGame) return JSON.stringify({ archiveId, version: 4, variant: game.save(), players, resigned, loadouts, settings });
-  return JSON.stringify({ archiveId, version: 3, moves: game.history(), players, resigned, loadouts, settings });
+  return JSON.stringify({ archiveId, version: 3, agreedDraw:agreedDraw(game)||undefined, moves: game.history(), players, resigned, loadouts, settings });
 }
 
 export function decodeMatch(raw: string | null): { game: Chess; players: Players; resigned: Color | null; loadouts: Loadouts | null; settings: MatchSettings; archiveId?: string } | null {
@@ -66,6 +69,7 @@ export function decodeMatch(raw: string | null): { game: Chess; players: Players
       if (typeof move !== 'string' || gameStatus(game).over) return null;
       game.move(move);
     }
+    if(data.agreedDraw===true) Object.assign(game,{agreedDraw:true});
     return { ...archive, game, players: data.players, resigned: data.resigned, loadouts, settings };
   } catch { return null; }
 }

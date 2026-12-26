@@ -6,9 +6,9 @@ import Piece from './Piece';
 import type { Players } from './game';
 import './matchHistory.css';
 
-export default function MatchHistory({ moves, players, listRef, onReview, waiting, reviewPly, onLive, onFlip, live, onAction, onAnalyze, spectator, practiceControls }: {
+export default function MatchHistory({ moves, players, listRef, onReview, waiting, reviewPly, onLive, onFlip, live, drawControl, onAction, onAnalyze, spectator, practiceControls }: {
   moves: Move[]; players: Players; listRef: RefObject<HTMLDivElement | null>;
-  onReview: (ply: number) => void; waiting: string; reviewPly:number|null; onLive:()=>void; onFlip:()=>void; live:boolean; onAnalyze?: () => void; spectator?: {paused:boolean;toggle:()=>void}; practiceControls?: ReactNode; onAction: (action: 'new' | 'resign') => void;
+  onReview: (ply: number) => void; waiting: string; reviewPly:number|null; onLive:()=>void; onFlip:()=>void; live:boolean; onAnalyze?: () => void; spectator?: {paused:boolean;toggle:()=>void}; drawControl?: ReactNode; practiceControls?: ReactNode; onAction: (action: 'new' | 'resign') => void;
 }) {
   const ko = useLocale() === 'ko';
   const current=reviewPly===null?moves.length:Math.min(reviewPly,moves.length);
@@ -47,6 +47,7 @@ export default function MatchHistory({ moves, players, listRef, onReview, waitin
     <div className="history-match-actions">
       {practiceControls ?? <>
       <button aria-haspopup="dialog" onClick={() => onAction('new')}><RotateCcw size={20}/>{translateUi('새 대전')}</button>
+      {drawControl}
       {onAnalyze ? <button aria-haspopup="dialog" onClick={onAnalyze}><ChartNoAxesCombined size={20}/>{ko?'분석하기':'Analyze game'}</button> : spectator ?
         <button disabled={!live} onClick={spectator.toggle}>
           {spectator.paused ? <Play size={20}/> : <Pause size={20}/>}

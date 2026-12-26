@@ -24,6 +24,8 @@ export default function MatchTools({ mode, abilities, practice }: Props) {
       <p>{translateUi("기물을 클릭한 뒤 목적지를 누르거나, 마우스·터치로 기물을 끌어서 놓으세요. 둘 수 없는 칸이나 보드 밖에 놓으면 원래 자리로 돌아옵니다. Esc로 드래그를 취소할 수 있습니다.")}</p>
       <p>{translateUi("캐슬링, 앙파상, 폰 승격을 지원합니다. 체크 상태에서는 킹을 보호해야 하며 체크메이트로 승패가 결정됩니다.")}</p>
       <p>{translateUi(abilities ? '능력 대전은 특수 행동까지 포함해 합법적 행동이 없을 때 스테일메이트를 판정합니다. 반복·50수·기물 부족 자동 무승부는 사용하지 않습니다.' : '스테일메이트, 기물 부족, 3회 동형 반복, 50수 규칙은 자동 무승부입니다.')}</p>
+      <p>{ko?'우클릭으로 칸을 강조하고 오른쪽 버튼을 누른 채 끌어 화살표를 그립니다. 같은 표시를 반복하면 지워지고 좌클릭이나 Esc로 모두 지웁니다.':'Right-click to mark a square or right-drag to draw an arrow. Repeat to toggle. Left-click or Esc clears marks.'}</p>
+      {(mode==='ai'||mode==='online')&&<p>{ko?'상대 턴에 내 기물과 목적지를 선택하면 다음 이동을 예약합니다. 우클릭이나 Esc로 취소할 수 있고, 불가능해진 수는 자동 취소됩니다.':'Select a move on the opponent’s turn to queue it. Right-click or press Esc to cancel. Illegal moves are discarded.'}</p>}
       {practice ? <p>{ko ? '양쪽 진영을 직접 조작합니다. 초기화하면 연습 시작 위치로 돌아갑니다. 연습은 저장되지 않습니다.' : 'Control both sides. Reset restores the starting position. Practice is not saved.'}</p> :
         <p>{translateUi(mode === 'online' ? '온라인 방은 서버에 저장되며 같은 탭에서 새로고침하면 복원됩니다. 온라인 대전에서는 무르기를 지원하지 않습니다.' : '대전은 이 브라우저에 자동 저장됩니다.')} {translateUi(mode === 'spectate' ? (ko?'복기 중에는 두 AI와 대국 시계가 멈춥니다. 현재 대전으로 돌아가면 이전 상태로 복귀합니다.':'Review pauses both AIs and the clock. Return to the live game to restore the previous state.') : mode === 'online' ? '' : mode === 'ai' ? '무르기를 누르면 AI의 응수와 내 수를 되돌려 내 이전 차례로 돌아갑니다.' : '한 수 무르기는 두 플레이어가 합의하고 사용하세요.')}</p>}
       {abilities && <>

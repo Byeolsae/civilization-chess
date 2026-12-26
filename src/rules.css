@@ -1,0 +1,59 @@
+.home-screen .rule-stage, .app-shell .ban-stage {
+  position: absolute; z-index: 5; top: 52%; left: 50%; transform: translate(-50%,-50%);
+  width: min(94%, 850px); color: #fff6df; background: #101923f5;
+  border: 1px solid #eac68566; padding: 44px 56px; box-shadow: 0 30px 90px #0006;
+}
+.rule-stage h1 { font-size: 46px; margin: 10px 0 28px }
+.ban-stage>button {font-size:23px; padding:16px 36px}
+.rule-options fieldset,.ban-stage>div { display:flex; gap:10px; padding:0; border:none; margin:18px 0 }
+.rule-options fieldset:disabled {opacity:.42}
+.rule-options legend svg {width:1em;height:1em;vertical-align:-.15em;margin-right:.45em}
+.rule-options legend {font-size:22px; color:#ecd3a5; margin-bottom:12px}
+.rule-options fieldset button:not(.ai-rank),.ban-stage>div button {flex:1; border:1px solid #ffffff30; background:#ffffff0a; color:white; padding:16px 6px; font-size:23px; border-radius:5px}
+.rule-options fieldset button:not(.ai-rank)[aria-pressed=true],.rule-options fieldset button:not(.ai-rank):enabled:hover,.ban-stage>div button:enabled:hover {color:#121e2c; background:#eac48b}
+.rule-stage p,.rule-options p {color:#bcc8d8; font-size:20px; margin:24px 0}
+.app-shell .ban-stage,.home-screen .ban-stage {width:min(94%,1100px)}
+.ban-stage>div {display:grid;grid-template-columns:repeat(5,1fr)}
+.online-lobby:has(.rule-options){width:min(96%,850px);padding:24px 42px}
+.online-lobby .rule-options fieldset button {font-size:19px;padding:10px 2px}
+.civ-pick-tile[data-banned=true]{opacity:.5;filter:grayscale(1)}
+.board .board-marks{position:absolute;inset:0;width:100%;height:100%;z-index:35;pointer-events:none}
+.board .square[data-queued=true]{box-shadow:inset 0 0 0 7px #eb774a!important}
+.match-clock {font:bold 30px/1.1 monospace;padding:7px 12px;color:#cfdae8;background:#080e18;border-radius:6px;white-space:nowrap}
+.current-player .match-clock {color:#ffe0a6}
+.player-bar .match-clock[data-low=true]{color:#ff8876}
+.history-match-actions:has(.draw-button){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.history-match-actions:has(.draw-button) button{padding-inline:4px;white-space:nowrap}
+
+.rules-arena .rule-options {
+  display:grid; grid-template-rows: 20vh 1fr; gap:3vh; min-height:0;
+}
+.rules-arena .rule-time {
+  display:grid; gap:1.2vh; padding:2vh 1.5vw;
+  background:#101923ed; border:1px solid #fff4;
+}
+.rules-arena fieldset {margin:0; gap:.75vw; min-width:0; min-height:0}
+.rules-arena .rule-time legend {
+  float:left; display:flex; align-items:center; width:15vw; font-weight:700;
+  font-size:2.2vh; color:#fff7e2; padding:0; margin:0;
+}
+.rules-arena .rule-time legend svg {color:var(--gold);width:2.8vh;height:2.8vh;margin-right:.8vw}
+.rules-arena .rule-time fieldset button:not(.ai-rank) {
+  font-size:2.35vh; font-weight:700; padding:0; border-radius:0;
+  background:#24303b; border:2px solid #fff2; color:#fff7e2;
+}
+.rules-arena .rule-time fieldset button:not(.ai-rank)[aria-pressed=true] {
+  border-color:var(--gold); color:var(--gold); background:#38342e;
+}
+.rules-arena .rule-time fieldset button:not(.ai-rank):enabled:hover {border-color:#fff; background:#34404a}
+.rules-arena .rule-time fieldset:disabled {opacity:.55}
+.rules-arena .rule-drafts {gap:1.1vw}
+.rules-arena .rule-drafts legend {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.rules-arena .rule-drafts .ai-rank {flex:1; padding:0 1vw; min-width:0; border-radius:0}
+.rules-arena .ai-flag {inset:0 33% 44%}
+.rules-arena .rule-crest {width:8vh;height:8vh;color:var(--metal);margin-bottom:5vh}
+.rules-arena .ai-rank small {margin-top:1.4vh;font-size:1.8vh;color:#f5ebda;line-height:1.4;text-wrap:balance;min-height:2.8em}
+.rules-arena .rule-summary {display:flex;align-items:center;font-size:2.2vh}
+.rules-arena .rule-summary strong {color:var(--gold)}
+.rules-arena .rule-summary>* {padding:0 1.7vw}
+.rules-arena .rule-summary span {border-left:1px solid #fff4}

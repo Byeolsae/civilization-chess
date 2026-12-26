@@ -11,8 +11,8 @@ export function civilizationReadiness(id:Civilization):CivilizationReadiness {
 }
 export const readinessLabels = {ready:'스킬 구현',progress:'스킬 구현 중',pending:'스킬 준비 중'} as const;
 // Reserve 90% of civilization picks for factions with playable skills.
-export function chooseAiDraftPick(picks:string[],random= Math.random, difficulty: Difficulty = 'normal'):string|undefined {
-  const options=optionsAt(picks),step=draftSteps[picks.length];if(!options.length||!step)return undefined;
+export function chooseAiDraftPick(picks:string[],random= Math.random, difficulty: Difficulty = 'normal', banned?:string):string|undefined {
+  const options=optionsAt(picks).filter(id=>id!==banned),step=draftSteps[picks.length];if(!options.length||!step)return undefined;
   let r=Math.max(0,Math.min(.999999999,random()));let pool=options;
   if(step.category==='civilization'){
     if(expertLevel(difficulty)){
