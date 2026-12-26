@@ -41,6 +41,7 @@
 .rules-arena .rule-drafts {gap:1.1vw}
 .rules-arena .rule-drafts legend {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .rules-arena .rule-drafts .ai-rank {flex:1; padding:0 1vw; min-width:0; border-radius:0}
+.rules-arena .ai-landscape {opacity:.78}
 .rules-arena .ai-flag {inset:0 33% 44%}
 .rules-arena .rule-crest {width:8vh;height:8vh;color:var(--metal);margin-bottom:5vh}
 .rules-arena .ai-rank small {margin-top:1.4vh;font-size:1.8vh;color:#f5ebda;line-height:1.4;text-wrap:balance;min-height:2.8em}
