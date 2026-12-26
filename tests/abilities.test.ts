@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AbilityGame, type AbilityAction } from "../src/AbilityGame";
+import { AbilityGame, highlightsSquare, type AbilityAction } from "../src/AbilityGame";
 import type { Loadouts } from "../src/draft";
 import { chooseAbilityAction } from "../src/abilityAi";
 const blank = { passive: "pending", active: "pending", piece: "pending" };
@@ -80,6 +80,7 @@ test("Pilum prevents captures but permits quiet moves through the next affected 
 test("Zeus is once per game and pyramid blocks shock propagation", () => {
   const g = create({ active: "zeus" }, { passive: "pyramid" });
   skill(g, "zeus", undefined, "d7");
+  assert.equal(g.history({verbose:true})[0].san, "제우스 d7 (차단)");
   assert.equal(g.unit("d7")?.effects.shock, undefined);
   assert.equal(g.state.activeUsed.w, true);
   g.undo();
@@ -423,4 +424,27 @@ test('spent guard cannot protect the king a second time',()=>{
  assert.equal(g.isCheck(),false);
  g.unit('d2')!.lives=1;
  assert.equal(g.isCheck(),true);
+});
+
+test("Zeus records each shock in order and restores matching highlights", () => {
+  const g = create({active:"zeus"});
+  skill(g,"zeus",undefined,"a7");
+  for (const board of [g,AbilityGame.restoreSave(g.save())]) {
+    const move = board.history({verbose:true})[0];
+    assert.equal(move.san,"제우스 Pa7 → Ra8 → Pb7 → Nb8");
+    for (const s of ["a7","a8","b7","b8"] as const) {
+      assert.ok(highlightsSquare(move,s));
+      assert.ok(board.unit(s)?.effects.shock);
+    }
+    assert.ok(!highlightsSquare(move,"e1"));
+  }
+});
+
+test("Zeus includes friendly jumps but stops before a protected target", () => {
+  const g = create({active:"zeus"}, {}, "7k/8/8/8/3pPp2/8/8/K7 w - - 0 1");
+  g.state.zones.push({id:"shield",kind:"pyramid",owner:"b",center:"f4",squares:["f4"],expiresAfter:null,protectedPieces:[]});
+  skill(g,"zeus",undefined,"d4");
+  const move = g.history({verbose:true})[0];
+  assert.equal(move.san,"제우스 Pd4 → Pe4");
+  assert.ok(!highlightsSquare(move,"f4"));
 });

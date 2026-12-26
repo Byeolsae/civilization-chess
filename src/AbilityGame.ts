@@ -962,7 +962,7 @@ export class AbilityGame extends Chess {
       move = this.describe(action),
       actor = this.turn();
     try {
-      this.execute(action);
+      this.execute(action, move);
       // Displacement, death and transport must never restore castling rights.
       for (const old of Object.values(before.pieces))
         if (old.square !== this.state.pieces[old.id].square) {
@@ -1055,7 +1055,7 @@ export class AbilityGame extends Chess {
       }
     this.updateLegion();
   }
-  private execute(a: AbilityAction) {
+  private execute(a: AbilityAction, record?: RecordedMove) {
     const c = this.turn();
     this.state.extraAction = null;
     if (this.state.duel) {
@@ -1064,7 +1064,7 @@ export class AbilityGame extends Chess {
     }
     if (a.kind === "pass") return;
     if (a.kind === "skill") {
-      this.executeSkill(a);
+      this.executeSkill(a, record);
       this.state.ep = null;
       return;
     }
@@ -1135,7 +1135,7 @@ export class AbilityGame extends Chess {
         !(z.kind === "flame" && z.owner !== p.owner && z.center === p.square),
     );
   }
-  private executeSkill(a: AbilityAction) {
+  private executeSkill(a: AbilityAction, record?: RecordedMove) {
     const c = this.turn(),
       skill = a.skill!,
       p = this.unit(a.from),
@@ -1145,24 +1145,27 @@ export class AbilityGame extends Chess {
       applyEffect(this.state, q.id, "disarm", this.state.turns[q.owner] + 1);
     if (skill === "zeus" && q) {
       const visited = new Set<string>();
+      // Record the actual traversal: checking immunity twice can consume a shield.
+      const hits: Square[] = [];
       let next: ExtraPiece | undefined = q;
       for (let i = 0; i < 4 && next; i++) {
         visited.add(next.id);
         const s: Square = next.square!;
         const blocked = this.immune(next);
         if (blocked) break;
-        applyEffect(
-          this.state,
-          next.id,
-          "shock",
-          this.state.turns[next.owner] + 1,
-        );
+        if (applyEffect(this.state, next.id, "shock", this.state.turns[next.owner] + 1))
+          hits.push(s);
         next = this.units()
           .filter(
             (t) =>
               t.square && !visited.has(t.id) && distance(s, t.square) === 1,
           )
           .sort((a, b) => a.square!.localeCompare(b.square!))[0];
+      }
+      if (record) {
+        record.targetSquares = hits;
+        const chain = hits.map(s => this.unit(s)!.type.toUpperCase() + s).join(" → ");
+        record.san = abilityNames.zeus + " " + (chain || a.to + " (차단)");
       }
     }
     if (skill === "poseidon") {
