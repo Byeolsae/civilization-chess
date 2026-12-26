@@ -103,15 +103,9 @@ export default function Draft(props:DraftProps){
         <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true">
           <circle cx="100" cy="100" r="95" opacity=".45"/>
           <circle cx="100" cy="100" r="88" strokeDasharray="1 5.283" strokeWidth="4"/>
-          <circle cx="100" cy="100" r="80" strokeWidth="1.5"/>
+          <circle cx="100" cy="100" className="ban-outline" r="80" pathLength="1" transform="rotate(-90 100 100)" strokeWidth="2"/>
           {[0,90,180,270].map(angle=><path key={angle} transform={'rotate('+angle+' 100 100)'} fill="#091624" d="M100 0 107 10 100 20 93 10Z"/>)}
         </svg>
-        {striking&&index===shown&&<svg className="ban-impact" viewBox="-100 -100 200 200" aria-hidden="true">
-          <circle r="78" fill="none" stroke="currentColor" strokeWidth="2"/>
-          {Array.from({length:18},(_,i)=><g key={i} transform={'rotate('+(20*i+7)+')'}>
-            <path d="M-1 -76 L0 -100 L2 -76Z" fill={i%3?'#ff604c':'#ffe6ad'} style={{animationDelay:(210+i%4*32)+'ms'}}/>
-          </g>)}
-        </svg>}
         {emblem?<CivilizationIcon civilization={emblem} size={220}/>:<img className="ban-king" src={`/pieces/classic/${seat}K.svg`} alt=""/>}
       </div>
       <strong>{emblem?translateUi(civilizations.find(c=>c.id===emblem)?.name):seat===color?(ko?'선택 중':'Choosing'):(ko?'대기 중':'Waiting')}</strong>
@@ -140,6 +134,7 @@ export default function Draft(props:DraftProps){
             <CivilizationIcon civilization={c.id} size={180}/>
             <strong>{translateUi(c.name)}</strong>
             {marked&&<svg key={strike===c.id?shown:'done'} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <rect className="ban-outline" x="1" y="1" width="98" height="98" fill="none" stroke="#ff4545" strokeWidth="2" pathLength="1"/>
               <path d="M5 95L95 5" pathLength="1"/>
             </svg>}
           </button>;

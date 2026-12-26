@@ -88,7 +88,7 @@
 .ban-grid button[data-marked=true] strong {background:#681b24}
 .ban-grid button[data-marked=true]:enabled:hover {outline:.3vh solid var(--gold);outline-offset:.15vh}
 .ban-grid svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.ban-grid path {stroke:#ff3939;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 1px 1px #510909)}
+.ban-grid path {stroke:#ff3939;stroke-width:5;stroke-linecap:round}
 .home-screen:has(.ban-stage) .home-shade {
   background:linear-gradient(90deg,#030d1aac,#061422f5 33%,#061422f5 67%,#030d1aac),linear-gradient(#041123ac,transparent 55%,#040c16e6);
 }
@@ -134,7 +134,6 @@
 .ban-scroll::before,.ban-scroll::after {content:"";height:1px;width:6vw;background:#cda96488}
 .ban-scroll:hover {color:white}
 .ban-grid button[data-marked=true] .civilization-icon {filter:grayscale(.85) brightness(.78)}
-.ban-medal .ban-impact {overflow:visible;pointer-events:none;z-index:2;display:none}
 .ban-veil {
   position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;gap:2vw;
   color:#efd293;background:radial-gradient(ellipse,#142e41,#040e1a 72%);
@@ -147,26 +146,18 @@
 @keyframes ban-close {from{opacity:0;scale:1.12}to{opacity:1;scale:1}}
 @keyframes ban-open {from{opacity:1}to{opacity:0;scale:1.09}}
 @media (prefers-reduced-motion:no-preference) {
-  .ban-grid button[data-strike=true] {animation:ban-hit .65s ease-out}
-  .ban-grid button[data-strike=true] path {stroke-dasharray:1;animation:ban-slash .32s ease-out both}
-  .ban-seat[data-impact=true] .ban-medal {animation:ban-lock .74s both}
-  .ban-seat[data-impact=true] .ban-medal::after {animation:ban-cut .33s .09s both}
-  .ban-seat[data-impact=true] .ban-medal>svg:first-child {animation:ban-ring .65s ease-out both}
-  .ban-medal .ban-impact {display:block}
-  .ban-impact circle {animation:ban-wave .56s .21s ease-out both;transform-origin:center}
-  .ban-impact path {animation:ban-spark .46s ease-out both}
-  .ban-seat[data-impact=true] strong {animation:ban-name .4s .16s ease-out both}
+  .ban-grid button[data-strike=true] {animation:ban-border .48s step-end}
+  .ban-grid button[data-strike=true] .ban-outline,
+  .ban-seat[data-impact=true] .ban-outline {
+    stroke-dasharray:1;animation:ban-draw .48s ease-in-out both;
+  }
+  .ban-grid button[data-strike=true] path {stroke-dasharray:1;animation:ban-draw .28s .12s ease-out both}
+  .ban-seat[data-impact=true] .ban-medal::after {animation:ban-cut .28s .12s ease-out both}
+  .ban-seat[data-impact=true] strong {animation:ban-name .24s .18s ease-out both}
   .draft-screen[data-reveal=true] {animation:pick-reveal .44s ease-out both}
 }
 @keyframes pick-reveal {from{opacity:.3;translate:0 1.6vh}}
-@keyframes ban-name {from{opacity:0;translate:0 1vh;letter-spacing:.18em}}
-@keyframes ban-ring {from{transform:rotate(-40deg) scale(1.3);opacity:0}40%{transform:rotate(3deg) scale(.96);opacity:1}to{transform:none}}
-@keyframes ban-wave {from{transform:scale(.8);opacity:0}16%{opacity:1}to{transform:scale(1.65);opacity:0}}
-@keyframes ban-spark {from{transform:translateY(12px);opacity:0}20%{opacity:1}to{transform:translateY(-46px);opacity:0}}
-@keyframes ban-lock {
-  0%{scale:1.14}30%{scale:.93;box-shadow:0 0 7vh #ff4535aa;filter:brightness(1.8)}
-  51%{scale:1.04}100%{scale:1}
-}
-@keyframes ban-cut {from{transform:rotate(-45deg) scaleX(0)}70%{transform:rotate(-45deg) scaleX(1.16);background:#fff4d6;box-shadow:0 0 1.8vh #ff3838}to{transform:rotate(-45deg) scaleX(1)}}
-@keyframes ban-hit {0%{scale:1.04}32%{scale:.94;filter:brightness(2);border-color:#ffe4c1}60%{scale:1;box-shadow:inset 0 0 3vh #ff302f}}
-@keyframes ban-slash {from{stroke-dashoffset:1}65%{stroke-dashoffset:0;stroke:#fff1cf;stroke-width:8}to{stroke-dashoffset:0}}
+@keyframes ban-name {from{opacity:0}}
+@keyframes ban-border {from{border-color:transparent;box-shadow:none}}
+@keyframes ban-draw {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes ban-cut {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
