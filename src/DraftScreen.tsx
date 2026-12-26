@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { civilizationMedia } from './civilizationMedia';
 import CivilizationIcon from './CivilizationIcon';
 import { bannedForPick, playable, randomDraft, type Rules } from './matchRules';
@@ -14,7 +15,7 @@ import { specialPieceTypes } from './specialPieces';
 import { aiDifficulty, isAiSide, isManualSpectatorDraft, difficultyNames, difficultyEnglish, type MatchSettings } from './matchSettings';
 import { civilizationAppearance } from './civilizations';
 import CivilizationPicker, { DraftCivilizationCard } from './CivilizationPicker';
-import { ArrowLeft, Check, ChevronRight, Sparkles, Swords } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Sparkles, Swords } from 'lucide-react';
 import { civilizations, colorNames, type Civilization, type Players } from './game';
 import { categories, completeDraft, confirmPick, DRAFT_KEY, draftSteps, previousPick, previousHumanPick, optionsAt, restoreDraft, skills, type Loadouts, type Skill } from './draft';
 
@@ -45,6 +46,9 @@ export default function Draft(props:DraftProps){
   // Animate only confirmed bans, including those received from the other seat.
   const [hover,setHover]=useState<Civilization|null>(null);
   const [shown,setShown]=useState(bans.length);
+  const grid=useRef<HTMLDivElement>(null);
+  const [atEnd,setAtEnd]=useState(false);
+  const [handoff,setHandoff]=useState(false);
   const striking=shown<bans.length;
   const color=shown?'b':'w';
   const banning=mode==='ban'&&!initialPicks&&shown<2;
@@ -52,9 +56,24 @@ export default function Draft(props:DraftProps){
     if(!banning||!striking)return;
     setHover(null);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timer=setTimeout(()=>setShown(n=>n+1),reduced?320:850);
-    return ()=>clearTimeout(timer);
+    const list=grid.current;
+    const target=list?.querySelector<HTMLElement>('[data-strike=true]');
+    if(list&&target){
+      // A remote or AI ban may be outside the visible rows.
+      const offset=target.offsetTop-list.scrollTop;
+      if(offset<0 || offset+target.offsetHeight>list.clientHeight)
+        list.scrollTop=target.offsetTop-(list.clientHeight-target.offsetHeight)/2;
+    }
+    const finish=shown===1&&!reduced;
+    const fade=finish?setTimeout(()=>setHandoff(true),900):undefined;
+    const timer=setTimeout(()=>setShown(n=>n+1),reduced?320:finish?1230:950);
+    return ()=>{clearTimeout(timer);clearTimeout(fade);};
   },[banning,striking,shown]);
+  useEffect(()=>{
+    if(!handoff||banning)return;
+    const timer=setTimeout(()=>setHandoff(false),440);
+    return ()=>clearTimeout(timer);
+  },[handoff,banning]);
   const ai=!isManualSpectatorDraft(settings)&&isAiSide(settings,color);
   function ban(id:string){
     if(network){void network.onBan(id);return;}
@@ -67,7 +86,8 @@ export default function Draft(props:DraftProps){
     const timer=setTimeout(()=>ban(playable[Math.floor(Math.random()*playable.length)]),650);
     return ()=>clearTimeout(timer);
   },[banning,ai,color,striking]);
-  if(!banning)return <PickStage {...props} bans={mode==='ban'?bans:[]} random={mode==='random'&&!initialPicks}/>;
+  const veil=handoff&&createPortal(<div aria-hidden="true" className={banning?'ban-veil closing':'ban-veil opening'}><Swords/></div>,document.body);
+  if(!banning)return <>{veil}<PickStage reveal={handoff} {...props} bans={mode==='ban'?bans:[]} random={mode==='random'&&!initialPicks}/></>;
   const waiting=ai||!!network&&(network.busy||!network.connected||network.color!==color);
   const strike=striking?bans[shown]:undefined;
   const side=(seat:Color,index:number)=>{
@@ -75,7 +95,7 @@ export default function Draft(props:DraftProps){
     const preview=seat===color&&!waiting&&!striking?hover:null;
     const emblem=civ?.id??preview;
     const scene=emblem&&civilizationMedia[emblem]?.background;
-    return <aside className="ban-seat" data-current={seat===color} data-locked={!!civ}>
+    return <aside className="ban-seat" data-current={seat===color} data-locked={!!civ} data-impact={striking&&index===shown}>
       {scene&&<img className="ban-scene" key={scene} src={scene} alt=""/>}
       <small>{seat==='w'?'WHITE':'BLACK'} · BAN</small>
       <span>{ko?colorNames[seat]+'의 밴':seat==='w'?'White ban':'Black ban'}</span>
@@ -86,13 +106,19 @@ export default function Draft(props:DraftProps){
           <circle cx="100" cy="100" r="80" strokeWidth="1.5"/>
           {[0,90,180,270].map(angle=><path key={angle} transform={'rotate('+angle+' 100 100)'} fill="#091624" d="M100 0 107 10 100 20 93 10Z"/>)}
         </svg>
+        {striking&&index===shown&&<svg className="ban-impact" viewBox="-100 -100 200 200" aria-hidden="true">
+          <circle r="78" fill="none" stroke="currentColor" strokeWidth="2"/>
+          {Array.from({length:18},(_,i)=><g key={i} transform={'rotate('+(20*i+7)+')'}>
+            <path d="M-1 -76 L0 -100 L2 -76Z" fill={i%3?'#ff604c':'#ffe6ad'} style={{animationDelay:(210+i%4*32)+'ms'}}/>
+          </g>)}
+        </svg>}
         {emblem?<CivilizationIcon civilization={emblem} size={220}/>:<img className="ban-king" src={`/pieces/classic/${seat}K.svg`} alt=""/>}
       </div>
       <strong>{emblem?translateUi(civilizations.find(c=>c.id===emblem)?.name):seat===color?(ko?'선택 중':'Choosing'):(ko?'대기 중':'Waiting')}</strong>
       <i aria-hidden="true"/>
     </aside>;
   };
-  return <section className="ban-stage" aria-labelledby="ban-title">
+  return <>{veil}<section className="ban-stage" aria-labelledby="ban-title">
     <div className="ai-heading">
       <button onClick={props.onSettings}><ArrowLeft/>{ko?'돌아가기':'Back'}</button>
       <h1 id="ban-title">{ko?'문명 밴':'Civilization ban'}</h1>
@@ -100,7 +126,11 @@ export default function Draft(props:DraftProps){
     <p role="status"><b>{translateUi(colorNames[color])}</b> · {striking?(ko?'밴 확정':'Ban confirmed'):waiting?(ko?'상대가 선택 중입니다.':'Waiting for opponent…'):(ko?'상대가 사용할 수 없는 문명을 선택하세요.':'Choose a civilization to ban for your opponent.')}</p>
     <div className="ban-layout">
       {side('w',0)}
-      <div className="ban-grid">
+      <div className="ban-list">
+      <div className="ban-grid" ref={grid} role="group" aria-label={ko?'문명 목록':'Civilizations'} onScroll={e=>{
+        const el=e.currentTarget;
+        setAtEnd(el.scrollTop+el.clientHeight>=el.scrollHeight-2);
+      }}>
         {draftCivilizations.map(c=>{
           const marked=bans.slice(0,shown+1).includes(c.id);
           return <button key={c.id} disabled={waiting||striking} data-marked={marked} data-strike={strike===c.id}
@@ -115,12 +145,17 @@ export default function Draft(props:DraftProps){
           </button>;
         })}
       </div>
+      <button className="ban-scroll" data-end={atEnd} disabled={striking} onClick={()=>{
+        const list=grid.current;
+        if(list)list.scrollTo({top:atEnd?0:list.scrollHeight,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      }}><ChevronDown/>{atEnd?(ko?'맨 위로':'Back to top'):(ko?'더 보기':'Show more')}</button>
+      </div>
       {side('b',1)}
     </div>
-  </section>;
+  </section></>;
 }
 
-function PickStage({bans,random,onStart,settings,onSettings,network,initialPicks,onBackgroundChange}:DraftProps & {bans:string[];random:boolean}) {
+function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initialPicks,onBackgroundChange}:DraftProps & {reveal:boolean;bans:string[];random:boolean}) {
   const [localPicks, setPicks] = useState<string[]>(() => { if(initialPicks)return [...initialPicks]; try { const saved=restoreDraft(localStorage.getItem(DRAFT_KEY)); if(saved.length)return saved; } catch {} return random&&!network?randomDraft():[]; });
   const sourcePicks = network?.picks ?? localPicks;
   const sourceKey = JSON.stringify(sourcePicks);
@@ -233,7 +268,7 @@ function PickStage({bans,random,onStart,settings,onSettings,network,initialPicks
       <button className="primary-button" disabled={transitioning} onClick={startMatch}>{translateUi('체스 대전 시작')}<Swords size={18}/></button>
     </VersusScene>;
 
-  return <section className={`draft-screen draft-selection-room draft-transition-${transition} ${step?.category==='civilization'?'is-civilization-picking':category?'is-passive-picking':''} ${civilization ? `theme-${civilizationAppearance[civilization]}` : 'theme-neutral'}`} aria-label={translateUi("대전 준비")}>
+  return <section data-reveal={reveal} className={`draft-screen draft-selection-room draft-transition-${transition} ${step?.category==='civilization'?'is-civilization-picking':category?'is-passive-picking':''} ${civilization ? `theme-${civilizationAppearance[civilization]}` : 'theme-neutral'}`} aria-label={translateUi("대전 준비")}>
     <header className="draft-pick-header">
       <button className="draft-navigation-back" onClick={navigateBack} disabled={backDisabled} aria-label={translateUi(backLabel)}><ArrowLeft size={18}/><span>{translateUi('뒤로가기')}</span></button>
       <span className="draft-pick-mode" title={translateUi(watching ? 'AI vs AI' : network ? `온라인 PvP · 나 ${colorNames[network.color]}` : settings.mode === 'ai' ? `AI 대전 · ${(ko ? difficultyNames : difficultyEnglish)[settings.difficulty]} · 나 ${colorNames[settings.humanColor]}` : '로컬 2인 대전')}>{translateUi(watching?'AI vs AI':network?'온라인 PvP':settings.mode==='ai'?'AI 대전':'로컬 2인 대전')}</span>
