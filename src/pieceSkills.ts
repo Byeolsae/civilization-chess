@@ -1,4 +1,4 @@
-import type { Square } from 'chess.js';
+import type { Color, Square } from 'chess.js';
 import { AbilityGame } from './AbilityGame';
 import { adjacentSquares, effectActive } from './abilityState';
 import { specialPieceTypes } from './specialPieces';
@@ -29,6 +29,20 @@ export function pieceSkillInfo(game: AbilityGame, square: Square) {
   const penalized = game.lawApplies(p.owner, 'military-code');
   const timingText = penalized && skill === 'minotaur' ? '주변 8칸 피아 모두 각자 3턴 기절 · 군율법으로 내 6번째 턴에 재사용' : penalized && skill === 'ballista' ? '8방향 최대 5칸 · 아군 관통, 첫 적에서 정지 · 군율법으로 내 4개 턴 동안 재장전' : timing[skill];
   return { skill, automatic, actions, cooldown, status, timing: timingText + (skill === 'gladiator' ? ` · 남은 ${2 - (p.duelUses ?? 0)}회` : ''), cargo: p.cargo, area: skill === 'minotaur' ? adjacentSquares(square) : actions.map(a => a.to) };
+}
+
+// Once selection clears, keep the most recently spent dial visible. Use the
+// engine's own turn counter so undo, reload and cooldown reductions stay in sync.
+export function rechargingPiece(game: AbilityGame, side: Color) {
+  const skill = game.loadouts[side].piece;
+  if (!game.skillCooldown(side,skill)) return;
+  let latest: {square: Square; remaining: number} | undefined;
+  for (const p of game.units()) {
+    if (p.owner!==side || p.type!==types[skill] || !p.square) continue;
+    const remaining = p.cooldownUntil - game.state.turns[side];
+    if (remaining > (latest?.remaining ?? 0)) latest = {square:p.square,remaining};
+  }
+  return latest;
 }
 
 // Spectators never select a piece. Summarize the whole side, preferring a

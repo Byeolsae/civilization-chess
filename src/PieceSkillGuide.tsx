@@ -5,7 +5,7 @@ import type { Square } from 'chess.js';
 import { AbilityGame, abilityNames } from './AbilityGame';
 import { pieceNames, type Players } from './game';
 import { skills } from './draft';
-import { pieceSkillInfo } from './pieceSkills';
+import { pieceSkillInfo, rechargingPiece } from './pieceSkills';
 
 export function PieceSkillGuide({ game, square, players, mode, cargo, onCargo }: {
   game: AbilityGame; square: Square; players: Players; mode: string; cargo: string;
@@ -32,6 +32,8 @@ export function PieceSkillButtons({ owner, civilization, game, square, mode, ena
   const skill = info?.skill ?? game.loadouts[owner].piece;
   const card = skills[civilization].piece.find(s => s.id === skill);
   const turns = game.skillCooldown(owner, skill);
+  const charging = !info ? rechargingPiece(game,owner) : undefined;
+  const cooldown = info?.cooldown ?? charging?.remaining ?? 0;
   const capacity = skill === 'gladiator' ? 2 : turns;
   const uses = skill === 'gladiator' && info && square ? game.unit(square)?.duelUses ?? 0 : 0;
   const spent = capacity > 0 && uses >= capacity;
@@ -44,8 +46,8 @@ export function PieceSkillButtons({ owner, civilization, game, square, mode, ena
       return <SkillDial key={id} piece orbit={turns===0} deploy={id==='deploy'} card={card}
         name={abilityNames[id] ?? card?.name ?? '기물 선택'} armed={armed} spent={spent}
         disabled={!enabled || !info || info.automatic || (!available && !armed)}
-        cooldown={info?.cooldown} capacity={capacity} uses={uses}
-        status={!card ? '없음' : !info ? '기물 선택' : spent ? '사용 완료' : info.cooldown ? '대기 중' : info.automatic ? '자동 적용' : armed ? '선택 중 · 취소' : available ? '사용하기' : '사용 불가'}
+        cooldown={cooldown} chargingSquare={charging?.square ?? square ?? undefined} capacity={capacity} uses={uses}
+        status={!card ? '없음' : charging ? '대기 중' : !info ? '기물 선택' : spent ? '사용 완료' : info.cooldown ? '대기 중' : info.automatic ? '자동 적용' : armed ? '선택 중 · 취소' : available ? '사용하기' : '사용 불가'}
         hint={!card ? '없음' : info?.status ?? '보드에서 스킬을 가진 아군 기물을 선택하세요'}
         onClick={() => onMode(armed ? '' : id)}/>;
     })}

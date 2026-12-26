@@ -1,4 +1,4 @@
-import { spectatorSkills } from './pieceSkills';
+import { rechargingPiece, spectatorSkills } from './pieceSkills';
 import SkillDial from './SkillDial';
 import { useRef } from 'react';
 import { BookOpen, X } from 'lucide-react';
@@ -11,7 +11,7 @@ import { translateUi as t, useLocale } from './i18n';
 import SkillSymbol from './SkillSymbol';
 
 type Props = { rail?: Category; onInspect?: (open:boolean)=>void;
-  dial?: Pick<Parameters<typeof SkillDial>[0], 'status'|'orbit'|'spent'|'capacity'|'cooldown'|'uses'>; game: AbilityGame; color: Color; civilization: Civilization; name: string };
+  dial?: Pick<Parameters<typeof SkillDial>[0], 'status'|'chargingSquare'|'orbit'|'spent'|'capacity'|'cooldown'|'uses'>; game: AbilityGame; color: Color; civilization: Civilization; name: string };
 
 export default function PlayerSkills({ rail, dial, onInspect, game, color, civilization, name }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -61,6 +61,7 @@ export function SpectatorSkills({over,...props}: Props & {over:boolean}) {
   const ko=useLocale()==='ko';
   const text=(kr:string,en:string)=>ko?kr:en;
   const info=spectatorSkills(game);
+  const charging=rechargingPiece(game,color);
   const inactive = over ? text('대전 종료','Game over') : game.state.duel ? text('결투 중','Duel')
     : game.state.extraAction ? text('추가 이동 중','Extra move') : null;
   const ready=text('사용 가능','Ready'), used=text('사용 완료','Used'), waiting=text('조건 미충족','Not ready');
@@ -73,7 +74,7 @@ export function SpectatorSkills({over,...props}: Props & {over:boolean}) {
     <div className="piece-skill-rail">
       <PlayerSkills {...props} rail="piece" dial={{status:pieceStatus,spent:info.spent || !info.hasPiece,
         orbit:!over && !info.turns,capacity:game.loadouts[color].piece==='gladiator'?2:info.turns,
-        uses:info.uses,cooldown:info.cooldown}}/>
+        uses:info.uses,chargingSquare:charging?.square,cooldown:charging?.remaining ?? info.cooldown}}/>
     </div>
   </>;
 }

@@ -8,15 +8,16 @@ import './skillDial.css';
 type DialProps = {
   card?: Skill; name: string; status: string; hint: string; label?: string;
   reference?: boolean; passive?: boolean; orbit?: boolean; piece?: boolean; deploy?: boolean; armed?: boolean; disabled: boolean; spent?: boolean;
-  cooldown?: number; capacity?: number; uses?: number; onClick?: () => void;
+  chargingSquare?: string; cooldown?: number; capacity?: number; uses?: number; onClick?: () => void;
 };
 
 export default function SkillDial({card,name,status,hint,label,reference,passive,orbit,piece,deploy,armed,disabled,spent,
-  cooldown=0,capacity=1,uses=0,onClick}: DialProps) {
+  chargingSquare,cooldown=0,capacity=1,uses=0,onClick}: DialProps) {
   const Icon = deploy ? ArrowDownToLine : piece ? Swords : Zap;
   const circulating = orbit && card && !card.pending && !spent && !cooldown;
   const segments = Math.max(1, capacity);
-  const filled = spent || !card ? 0 : segments - cooldown - uses;
+  const filled = spent || !card ? 0 : Math.max(0, segments - cooldown - uses);
+  const progress = cooldown>0 && chargingSquare ? chargingSquare+' · '+filled+'/'+segments : null;
   const gap = segments === 1 ? 0 : 6;
   const ko = useLocale() === 'ko';
   const tipId = useId();
@@ -36,13 +37,13 @@ export default function SkillDial({card,name,status,hint,label,reference,passive
     <button type="button" className={['skill-dial',passive && 'passive-dial',deploy && 'deploy-dial',piece && 'piece-rail-button',armed && 'armed',spent && 'spent'].filter(Boolean).join(' ')}
     aria-label={label} aria-haspopup={passive || reference ? "dialog" : undefined} aria-pressed={armed} disabled={disabled} onClick={()=>{setVisible(false);onClick?.();}} aria-describedby={visible && card ? tipId : undefined}>
     <span className="dial-face">
-      <svg className="dial-ring" viewBox="0 0 120 120" aria-hidden="true">
+      <svg className="dial-ring" data-filled={filled} viewBox="0 0 120 120" aria-hidden="true">
         <circle cx="60" cy="60" r="57" stroke={circulating ? "#657579" : "#bcae8c"} strokeWidth="2" />
         <circle cx="60" cy="60" r="46" stroke="#bcae8c" strokeWidth="1.5" />
         <circle cx="60" cy="60" r="52" stroke="#080f15" strokeWidth="9" />
         {Array.from({length: segments}, (_, i) =>
           <circle key={i} cx="60" cy="60" r="52" pathLength="360" strokeWidth="6"
-            stroke={i < filled ? 'currentColor' : '#697882'}
+            stroke={i < filled ? 'currentColor' : cooldown ? '#37434d' : '#697882'}
             strokeDasharray={segments === 1 ? undefined : `${360 / segments - gap} 360`}
             transform={`rotate(${-90 + i * 360 / segments + gap / 2} 60 60)`}/>
         )}
@@ -54,12 +55,12 @@ export default function SkillDial({card,name,status,hint,label,reference,passive
       {cooldown > 0 && <strong>{cooldown}</strong>}
     </span>
     {card && <b>{translateUi(name)}</b>}
-    <small>{translateUi(status)}</small>
+    <small>{progress ?? translateUi(status)}</small>
     </button>
     {visible && card && <div role="tooltip" id={tipId} className="dial-tooltip">
       <div className="dial-tooltip-header">
         <span>{category}</span>
-        <span>{translateUi(status)}{cooldown>0 && (ko?' · '+cooldown+'턴':' · '+cooldown+' turns')}</span>
+        <span>{translateUi(status)}{cooldown>0 && (ko?' · '+chargingSquare+' '+cooldown+'턴 남음':' · '+chargingSquare+' '+cooldown+' turns left')}</span>
       </div>
       <strong>{translateUi(card.name)}</strong>
       <p>{translateUi(card.description)}</p>
