@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { civilizationMedia } from './civilizationMedia';
 import CivilizationIcon from './CivilizationIcon';
-import { bansBySeat, bannedForPick, playable, randomDraft, type Rules } from './matchRules';
+import { unavailableBans, bansBySeat, bannedForPick, playable, randomDraft, type Rules } from './matchRules';
 import {draftCivilizations,isDraftCivilization} from './draftRoster';
 import VersusScene from './VersusScene';
 import SkillSymbol from './SkillSymbol';
@@ -54,7 +54,8 @@ export default function Draft(props:DraftProps){
   const [handoff,setHandoff]=useState(false);
   const striking=shown<bans.length;
   const color=shown%2?'b':'w';
-  const ownBans=bansBySeat(bans,shown%2);
+  const blockedBans=unavailableBans(bans,rules);
+  const globalBan=rules?.banScope==='global';
   const banning=mode==='ban'&&!initialPicks&&shown<total;
   useEffect(()=>{
     if(!banning||!striking)return;
@@ -80,7 +81,7 @@ export default function Draft(props:DraftProps){
   },[handoff,banning]);
   const ai=!isManualSpectatorDraft(settings)&&isAiSide(settings,color);
   function ban(id:string){
-    if(striking||ownBans.includes(id))return;
+    if(striking||blockedBans.includes(id))return;
     if(network){void network.onBan(id);return;}
     const next=[...bans,id];
     setLocal(next);
@@ -88,8 +89,8 @@ export default function Draft(props:DraftProps){
   }
   useEffect(()=>{
     if(!banning||!ai||striking)return;
-    const ready=playable.filter(id=>!ownBans.includes(id));
-    const pool=ready.length?ready:draftCivilizations.map(c=>c.id).filter(id=>!ownBans.includes(id));
+    const ready=playable.filter(id=>!blockedBans.includes(id));
+    const pool=ready.length?ready:draftCivilizations.map(c=>c.id).filter(id=>!blockedBans.includes(id));
     const timer=setTimeout(()=>ban(pool[Math.floor(Math.random()*pool.length)]),650);
     return ()=>clearTimeout(timer);
   },[banning,ai,color,striking]);
@@ -132,9 +133,9 @@ export default function Draft(props:DraftProps){
   return <>{veil}<section className="ban-stage" aria-labelledby="ban-title">
     <div className="ai-heading">
       <button onClick={props.onSettings}><ArrowLeft/>{ko?'돌아가기':'Back'}</button>
-      <h1 id="ban-title">{ko?'문명 밴':'Civilization ban'}</h1>
+      <h1 id="ban-title">{globalBan?(ko?'글로벌 밴':'Global ban'):(ko?'상대만 밴':'Opponent ban')}</h1>
     </div>
-    <p role="status"><b>{translateUi(colorNames[color])}{count>1&&` · ${Math.floor(shown/2)+1} / ${count}`}</b> · {striking?(ko?'밴 확정':'Ban confirmed'):waiting?(ko?'상대가 선택 중입니다.':'Waiting for opponent…'):(ko?'상대가 사용할 수 없는 문명을 선택하세요.':'Choose a civilization to ban for your opponent.')}</p>
+    <p role="status"><b>{translateUi(colorNames[color])}{count>1&&` · ${Math.floor(shown/2)+1} / ${count}`}</b> · {striking?(ko?'밴 확정':'Ban confirmed'):waiting?(ko?'상대가 선택 중입니다.':'Waiting for opponent…'):globalBan?(ko?'양쪽 모두 사용할 수 없는 문명을 선택하세요.':'Choose a civilization to ban for both sides.'):(ko?'상대가 사용할 수 없는 문명을 선택하세요.':'Choose a civilization to ban for your opponent.')}</p>
     <div className="ban-layout">
       {side('w',0)}
       <div className="ban-list">
@@ -144,7 +145,7 @@ export default function Draft(props:DraftProps){
       }}>
         {draftCivilizations.map(c=>{
           const marked=bans.slice(0,shown+1).includes(c.id);
-          return <button key={c.id} disabled={waiting||striking||ownBans.includes(c.id)} data-marked={marked} data-strike={strike===c.id}
+          return <button key={c.id} disabled={waiting||striking||blockedBans.includes(c.id)} data-marked={marked} data-strike={strike===c.id}
             onMouseEnter={()=>setHover(c.id)} onMouseLeave={()=>setHover(null)}
             onFocus={()=>setHover(c.id)} onBlur={()=>setHover(null)} onClick={()=>ban(c.id)}>
             {civilizationMedia[c.id]?.background&&<img className="ban-land" src={civilizationMedia[c.id]?.background??undefined} alt=""/>}
@@ -201,7 +202,7 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
   const titleRef = useRef<HTMLHeadingElement>(null);
   const theaterRef = useRef<HTMLDivElement>(null);
   const step = draftSteps[picks.length];
-  const banned=bannedForPick(bans,picks.length);
+  const banned=bannedForPick(bans,picks.length,network?.rules??settings.rules);
   const complete = completeDraft(picks);
   const manual = isManualSpectatorDraft(settings);
   const aiTurn = !manual && !!step && isAiSide(settings, step.color);

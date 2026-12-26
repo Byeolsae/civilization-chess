@@ -229,3 +229,26 @@ test('multiple bans alternate, prevent repeats per side and apply every opponent
  room=await act(store,room,{kind:'pick',choice:'egypt'},b);
  assert.deepEqual(room.picks,['rome','egypt']);
 });
+
+test('global bans cannot be repeated or picked by either side',async()=>{
+ const store=new MemoryRoomStore();
+ let room=await createRoom(store,w,now);
+ room=await joinRoom(store,room.id,b,now);
+ const rules={draft:'ban',banScope:'global',minutes:0,increment:0,banCount:2} as const;
+ await assert.rejects(act(store,room,{kind:'color',color:'w',rules:{...rules,banScope:'invalid'}} as unknown as RoomCommand));
+ room=await act(store,room,{kind:'color',color:'w',rules});
+ assert.equal(publicRoom(room,now).rules?.banScope,'global');
+ const bans=['greece','egypt','rome','ming'];
+ for(const [index,choice] of bans.entries()){
+   const token=index%2?b:w;
+   for(const previous of bans.slice(0,index)){
+     await assert.rejects(act(store,room,{kind:'ban',choice:previous},token),/이미 금지/);
+   }
+   room=await act(store,room,{kind:'ban',choice},token);
+ }
+ for(const token of [w,b]){
+   for(const choice of bans)await assert.rejects(act(store,room,{kind:'pick',choice},token),/금지된 문명/);
+   room=await act(store,room,{kind:'pick',choice:token===w?'korea':'qing'},token);
+ }
+ assert.deepEqual(room.picks.slice(0,2),['korea','qing']);
+});

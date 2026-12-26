@@ -195,3 +195,11 @@
 .ban-history img {width:100%;height:100%;filter:grayscale(1)}
 .ban-history>span:has(img)::after {content:"";position:absolute;width:100%;height:.3vh;background:#ff4949;transform:rotate(-45deg)}
 .ban-history .ban-sr {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+
+.rules-arena .rule-summary:has(.ban-scope) {font-size:1.9vh;white-space:nowrap}
+.rules-arena .rule-summary:has(.ban-scope)>* {padding-inline:1vw}
+.rules-arena .ban-scope {display:flex;align-items:center;border:0;border-left:1px solid #fff4;gap:.35vw}
+.rules-arena .ban-scope button {height:5.1vh;padding:0 .9vw;background:#24303b;color:#fff4d8;border:2px solid #ffffff36;font-size:1.9vh}
+.rules-arena .ban-scope button[aria-pressed=true] {border-color:#f3d091;background:#38342e;color:#f3d091}
+.rules-arena .ban-scope button:hover {border-color:#fff}
+.rules-arena .ban-count button {width:4.6vh}
