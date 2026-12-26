@@ -1,4 +1,4 @@
-import {validRules, randomDraft, bannedForPick, type Rules} from '../src/matchRules.js';
+import {validRules, randomDraft, bansBySeat, bannedForPick, type Rules} from '../src/matchRules.js';
 import {isDraftCivilization} from '../src/draftRoster.js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { Color } from 'chess.js';
@@ -71,11 +71,12 @@ export async function commandRoom(store:RoomStore,id:string,token:string,expecte
  }
  if(room.resigned)throw new RoomError(409,'이미 종료된 대전입니다.');
  const bans=room.bans??[];
- if(room.rules?.draft==='ban' && bans.length<2){
-   if(command.kind!=='ban'||color!==(bans.length?'b':'w')||!isDraftCivilization(command.choice))throw new RoomError(403,'문명 금지 차례를 확인하세요.');
+ if(room.rules?.draft==='ban' && bans.length<2*(room.rules.banCount??1)){
+   if(command.kind!=='ban'||color!==(bans.length%2?'b':'w')||!isDraftCivilization(command.choice))throw new RoomError(403,'문명 금지 차례를 확인하세요.');
+   if(bansBySeat(bans,bans.length%2).includes(command.choice))throw new RoomError(400,'이미 금지한 문명입니다.');
    room.bans=[...bans,command.choice];
  }else if(command.kind==='pick'){
-   if(bannedForPick(bans,room.picks.length)===command.choice)throw new RoomError(400,'금지된 문명입니다.');
+   if(bannedForPick(bans,room.picks.length).includes(command.choice))throw new RoomError(400,'금지된 문명입니다.');
    if(room.variant||draftSteps[room.picks.length]?.color!==color)throw new RoomError(403,'내 선택 차례가 아닙니다.');
    const next=confirmPick(room.picks,command.choice);if(next===room.picks)throw new RoomError(400,'선택할 수 없는 카드입니다.');room.picks=next;
    const complete=completeDraft(next);if(complete){room.variant=new AbilityGame(complete.loadouts,undefined,room.rules).beginPlacement().save();room.clockAt=now;}

@@ -1,4 +1,4 @@
-import RuleOptions from './RuleOptions';
+import RuleOptions, {BanCount} from './RuleOptions';
 import {standard} from './matchRules';
 import { PracticeContext } from './SkillPractice';
 import FullscreenButton from './FullscreenButton';
@@ -123,7 +123,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
         <div className="rule-summary" aria-live="polite">
           <strong>{pendingMatch.mode==='spectate'?'AI vs AI':pendingMatch.mode==='ai'?text('AI 대전','Versus AI'):text('로컬 대전','Local match')}</strong>
           <span>{rules.minutes?rules.minutes+text('분',' min')+' + '+rules.increment+text('초','s'):text('무제한','Unlimited')}</span>
-          <span>{rules.draft==='random'?text('전체 랜덤','Random'):rules.draft==='ban'?text('문명 밴','Ban'):text('자유 선택','Standard')}</span>
+          {rules.draft==='ban'?<BanCount value={rules} onChange={setRules}/>:<span>{rules.draft==='random'?text('전체 랜덤','Random'):text('자유 선택','Standard')}</span>}
         </div>
         <button className="ai-next" onClick={()=>onPlay({...pendingMatch,rules})}>{text('대전 준비','Continue')}<ArrowRight/></button>
       </div>

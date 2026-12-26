@@ -27,3 +27,13 @@ test('deity drafts a working skill in every slot even at the edge of the random 
     picks = confirmPick(picks, pick);
   }
 });
+
+test('AI excludes all opponent bans from civilization choices',()=>{
+ const banned=['greece','egypt','rome','ming','qing'];
+ for(const level of ['settler','normal','deity'] as const){
+   for(const roll of [0,.5,.999]){
+     const choice=chooseAiDraftPick([],()=>roll,level,banned);
+     assert.ok(choice&&!banned.includes(choice));
+   }
+ }
+});

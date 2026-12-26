@@ -1,14 +1,23 @@
 import { Check, Clock3, Dices, Hourglass, Landmark, ShieldBan } from 'lucide-react';
 import { civilizationMedia } from './civilizationMedia';
 import { useLocale } from './i18n';
-import { minutes, increments, type Rules } from './matchRules';
+import { banCounts, minutes, increments, type Rules } from './matchRules';
 import './rules.css';
 
 const modes = [
   { id:'standard', icon:Landmark, scene:'greece', theme:'settler', name:['자유 선택','Standard'], detail:['문명과 스킬을 차례로 선택합니다.','Take turns choosing civilizations and skills.'] },
-  { id:'ban', icon:ShieldBan, scene:'rome', theme:'hard', name:['문명 밴','Ban'], detail:['상대가 고를 수 없는 문명을 하나씩 지정합니다.','Each player bans one civilization for the opponent.'] },
+  { id:'ban', icon:ShieldBan, scene:'rome', theme:'hard', name:['문명 밴','Ban'], detail:['상대가 고를 수 없는 문명을 지정합니다.','Ban civilizations for the opponent.'] },
   { id:'random', icon:Dices, scene:'egypt', theme:'normal', name:['전체 랜덤','Random'], detail:['문명과 스킬 3개를 무작위로 배정합니다.','Both sides receive a random civilization and three skills.'] },
 ] as const;
+
+export function BanCount({value,onChange}:{value:Rules;onChange:(r:Rules)=>void}){
+  const ko=useLocale()==='ko';
+  return <fieldset className="ban-count">
+    <legend>{ko?'진영별 밴 수':'Bans per side'}</legend>
+    {banCounts.map(n=><button type="button" key={n} aria-pressed={(value.banCount??1)===n}
+      onClick={()=>onChange({...value,banCount:n})}>{n}</button>)}
+  </fieldset>;
+}
 
 export default function RuleOptions({value,onChange,arena=false}:{value:Rules;onChange:(r:Rules)=>void;arena?:boolean}){
   const ko=useLocale()==='ko';
@@ -34,6 +43,7 @@ export default function RuleOptions({value,onChange,arena=false}:{value:Rules;on
           </>:name[lang]}
         </button>)}
     </fieldset>
+    {!arena&&value.draft==='ban'&&<BanCount value={value} onChange={onChange}/>}
     {!arena&&<p>{modes.find(mode=>mode.id===value.draft)?.detail[lang]}</p>}
   </div>;
 }

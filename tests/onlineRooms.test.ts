@@ -206,3 +206,26 @@ test('random draft fills all skills and does not start clock before join',async(
  room=await joinRoom(store,room.id,b,now+240000);
  assert.deepEqual(publicRoom(room,now+240000).variant?.clocks,{w:180000,b:180000});
 });
+
+test('multiple bans alternate, prevent repeats per side and apply every opponent ban',async()=>{
+ const store=new MemoryRoomStore();
+ let room=await createRoom(store,w,now);
+ room=await joinRoom(store,room.id,b,now);
+ const rules={draft:'ban',minutes:0,increment:0,banCount:2} as const;
+ for(const banCount of [0,1.5,6]){
+   await assert.rejects(act(store,room,{kind:'color',color:'w',rules:{...rules,banCount}}));
+ }
+ room=await act(store,room,{kind:'color',color:'w',rules});
+ room=await act(store,room,{kind:'ban',choice:'greece'});
+ room=await act(store,room,{kind:'ban',choice:'greece'},b);
+ await assert.rejects(act(store,room,{kind:'pick',choice:'egypt'}));
+ await assert.rejects(act(store,room,{kind:'ban',choice:'greece'}));
+ room=await act(store,room,{kind:'ban',choice:'rome'});
+ room=await act(store,room,{kind:'ban',choice:'egypt'},b);
+ assert.equal(publicRoom(room,now).rules?.banCount,2);
+ for(const choice of ['greece','egypt'])await assert.rejects(act(store,room,{kind:'pick',choice}));
+ room=await act(store,room,{kind:'pick',choice:'rome'});
+ for(const choice of ['greece','rome'])await assert.rejects(act(store,room,{kind:'pick',choice},b));
+ room=await act(store,room,{kind:'pick',choice:'egypt'},b);
+ assert.deepEqual(room.picks,['rome','egypt']);
+});
