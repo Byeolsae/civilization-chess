@@ -39,6 +39,14 @@
 .ai-arena .ai-hard { --ink: #50222a; --metal: #ffb79b; }
 .ai-landscape,.ai-rank::before,.ai-rank::after { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .ai-landscape { width: 100%; height: 100%; object-fit: cover; opacity: .46; }
+.ai-ranks .ai-settler  { --ink: #30452d; --metal: #cde7a4; }
+.ai-ranks .ai-easy     { --ink: #17464b; --metal: #a4e5dc; }
+.ai-ranks .ai-warlord  { --ink: #203958; --metal: #bbd9fa; }
+.ai-ranks .ai-normal   { --ink: #483258; --metal: #e4c9fa; }
+.ai-ranks .ai-king     { --ink: #592338; --metal: #f7c7bc; }
+.ai-ranks .ai-hard     { --ink: #6a2a20; --metal: #ffd19a; }
+.ai-ranks .ai-immortal { --ink: #482211; --metal: #ffa450; }
+.ai-ranks .ai-deity    { --ink: #59451d; --metal: #ffea98; }
 .ai-ranks .ai-landscape { opacity: .9; }
 .ai-ranks .ai-rank::after { background: linear-gradient(transparent 38%, var(--ink) 76%, #09111bea); }
 .ai-ranks .ai-flag { inset-inline: 27%; }
@@ -62,7 +70,8 @@
 .ai-mark { position:absolute; top:1.9vh; right:1.05vw; width: 2.7vh; height: 2.7vh; display: grid; place-items: center; border: 2px solid #fff6; border-radius: 50%; }
 .ai-mark svg { width: 2vh; height: 2vh; stroke-width: 3px; }
 .ai-rank:hover { transform: translateY(-.55vh); border-color: var(--metal); }
-.ai-rank[aria-pressed=true] { border-color: var(--gold); --metal: var(--gold); }
+.ai-rank[aria-pressed=true] { border-color: var(--gold); }
+.rules-arena .ai-rank[aria-pressed=true] { --metal: var(--gold); }
 .ai-rank[aria-pressed=true]::before { border-color: var(--gold); }
 .ai-rank[aria-pressed=true] .ai-mark { background: var(--gold); color: #1d1922; border-color: var(--gold); }
 .ai-actions,.ai-sides,.ai-actions button { display: flex; align-items: center; }
