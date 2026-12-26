@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AbilityGame } from '../src/AbilityGame';
+import { AbilityGame, highlightsSquare } from '../src/AbilityGame';
 import { createSkillScenario } from '../src/skillScenarios';
 import { skillEffects } from '../src/skillEffectEvents';
 const none={passive:'pending',active:'pending',piece:'pending'};
@@ -66,5 +66,20 @@ test('revival effects include both Osiris and automatic mummy revival',()=>{
   const s=createSkillScenario(id)!;let seen=false;
   for(const step of s.steps){const before=s.game.snapshot();step.run(s.game);const action=JSON.parse(s.game.history().at(-1)!);seen ||= skillEffects(action,before,s.game.state).some(e=>e.skill===(id==='osiris'?'osiris':'revive'));}
   assert.ok(seen,id);
+ }
+});
+
+test('Anubis records both cast squares even after the targets move and the game reloads',()=>{
+ const g=new AbilityGame({w:{...none,active:'anubis'},b:none});
+ g.move({from:'e2',to:'e4'});g.move({from:'g8',to:'f6'});
+ const cast=g.actions().find(a=>a.skill==='anubis' && a.id?.split(',').includes('b-g8') && a.id.split(',').includes('b-a7'))!;
+ g.perform(cast);
+ g.move({from:'f6',to:'g4'});
+ for(const board of [g,AbilityGame.restoreSave(g.save())]){
+   const move=board.history({verbose:true})[2];
+   assert.match(move.san,/Nf6/);
+   assert.match(move.san,/Pa7/);
+   assert.ok(highlightsSquare(move,'a7') && highlightsSquare(move,'f6'));
+   assert.ok(!highlightsSquare(move,'g4') && !highlightsSquare(move,'e1'));
  }
 });

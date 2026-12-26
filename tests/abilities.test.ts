@@ -142,6 +142,7 @@ test("Osiris restores a dead ally and Hades can seal three distinct enemy graves
   const h = create({ active: "hades" });
   for (const id of ["b-a7", "b-b7", "b-c7"]) h.state.pieces[id].square = null;
   skill(h, "hades");
+  assert.equal(h.history({verbose:true})[0].san, "하데스 Pa7 · Pb7 · Pc7");
   assert.equal(h.state.pieces["b-a7"].sealed, true);
 });
 test("desert limits sliders while knights retain their leap; siege excludes kings", () => {

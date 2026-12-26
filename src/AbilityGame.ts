@@ -107,6 +107,14 @@ export const abilityNames: Record<string, string> = {
 };
 
 // Separate variant rules; chess.js remains the board renderer and standard-game engine.
+type RecordedMove = Move & { targetSquares?: Square[] };
+
+export function highlightsSquare(move: RecordedMove | undefined, square: Square) {
+  if (!move) return false;
+  return move.targetSquares?.includes(square) ?? (move.from === square || move.to === square);
+}
+
+// Separate variant rules; chess.js remains the board renderer and standard-game engine.
 export class AbilityGame extends Chess {
   state: State;
   readonly loadouts: Loadouts;
@@ -901,7 +909,15 @@ export class AbilityGame extends Chess {
         : a.skill === "ballista"
           ? q?.type
           : undefined;
+    // Capture identities and locations before execution. Dead targets have only
+    // an origin, which must not highlight a different piece on the live board.
+    const targets = a.id && (a.skill === "anubis" || a.skill === "hades")
+      ? a.id.split(",").map(id => this.state.pieces[id]) : undefined;
+    const targetText = targets?.map(unit =>
+      unit.type.toUpperCase() + (unit.square ?? unit.id.slice(2))
+    ).join(" · ");
     return Object.assign(Object.create(Move.prototype), {
+      ...(targets && { targetSquares: targets.flatMap(unit => unit.square ? [unit.square] : []) }),
       color: this.turn(),
       from: a.from,
       to: a.to,
@@ -916,7 +932,7 @@ export class AbilityGame extends Chess {
             ? `결투 ${a.from}→${a.to}`
             : a.kind === "pass"
               ? "대기"
-              : `${abilityNames[a.skill!] ?? a.skill} ${a.to}`,
+              : `${abilityNames[a.skill!] ?? a.skill} ${targetText ?? a.to}`,
       lan: a.from + a.to,
       before: super.fen(),
       after: "",

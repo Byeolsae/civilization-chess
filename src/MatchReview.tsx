@@ -3,7 +3,7 @@ import { translateUi, useLocale } from './i18n';
 import { reviewPosition } from './reviewPosition';
 import { useMemo } from 'react';
 import { Chess, type Color, type Square } from 'chess.js';
-import { AbilityGame, type AbilityAction } from './AbilityGame';
+import { AbilityGame, highlightsSquare, type AbilityAction } from './AbilityGame';
 import { civilizations, type Players } from './game';
 import CivilizationIcon from './CivilizationIcon';
 import { Flame } from 'lucide-react';
@@ -42,7 +42,7 @@ export default function MatchReview({ game, players, initialPly, flipped, viewer
         const square = `${file}${rank}` as Square, piece = position.get(square), unit = variant?.unit(square);
         const zones = variant?.state.zones.filter(z => z.squares.includes(square)) ?? [];
         const fogged = !analysis && variant && variant.state.stormUntil[viewer] > 0 && variant.state.stormUntil[viewer] >= variant.state.turns[viewer] && (viewer === 'w' ? rank >= 5 : rank <= 4);
-        return <div key={square} className={`review-square ${(file.charCodeAt(0)-97+rank)%2 ? 'dark' : 'light'} ${last?.from === square || last?.to === square ? 'review-last' : ''}`}>
+        return <div key={square} className={`review-square ${(file.charCodeAt(0)-97+rank)%2 ? 'dark' : 'light'} ${highlightsSquare(last, square) ? 'review-last' : ''}`}>
           {translateUi(zones.some(z => z.kind === 'desert') && <span className="review-sand"/>)}
           {translateUi(zones.some(z => z.kind === 'pyramid') && <span className="pyramid-blessing"><i/><i/><i/></span>)}
           {translateUi(zones.some(z => z.kind === 'pyramid' && z.center === square) && <span className="passive-pyramid"><img src="/terrain/pyramid.svg" alt={translateUi("피라미드")}/></span>)}
