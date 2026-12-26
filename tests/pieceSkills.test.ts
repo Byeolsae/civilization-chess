@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AbilityGame } from '../src/AbilityGame';
-import { pieceSkillInfo, rechargingPiece, spectatorSkills } from '../src/pieceSkills';
+import { pieceSkillInfo, pieceMeters, spectatorSkills } from '../src/pieceSkills';
 const none = { passive: 'pending', active: 'pending', piece: 'pending' };
 const game = (piece: string, fen?: string) => new AbilityGame({ w: { ...none, piece }, b: none }, fen);
 test('piece skill targets belong only to the selected piece and exclude actives', () => {
@@ -39,14 +39,14 @@ test('automatic Sphinx belongs to knights, and exhausted duel cannot be activate
 test('finalized Minotaur stuns both sides for three own turns and recharges after five', () => {
   const g = game('minotaur', '7k/8/8/3p4/3NP3/8/8/K7 w - - 0 1');
   g.perform(pieceSkillInfo(g, 'd4')!.actions[0]);
-  assert.deepEqual(rechargingPiece(g,'w'),{square:'d4',remaining:5});
+  assert.equal(pieceMeters(g,'w')[0].remaining,5);
   for (let round = 1; round <= 5; round++) {
     assert.equal(g.moves({ square: 'd5', verbose: true }).length === 0, round <= 3);
     g.move({ from: round % 2 ? 'h8' : 'h7', to: round % 2 ? 'h7' : 'h8' });
     assert.equal(g.moves({ square: 'e4', verbose: true }).length === 0, round <= 3);
     const info = pieceSkillInfo(g, 'd4')!;
     assert.equal(info.cooldown, 5 - round);
-    assert.equal(5-(rechargingPiece(g,'w')?.remaining ?? 0),round);
+    assert.equal(5-(pieceMeters(g,'w')[0].remaining),round);
     assert.equal(info.actions.some(a => a.skill === 'minotaur'), round === 5);
     if (round < 5) g.move({ from: round % 2 ? 'a1' : 'a2', to: round % 2 ? 'a2' : 'a1' });
   }
@@ -102,10 +102,22 @@ test('spectator shows a ready caster or the earliest recharge across matching pi
 test('unselected gauge tracks a spent knight across reload and undo even with a ready twin',()=>{
   const g=game('minotaur');
   g.perform(pieceSkillInfo(g,'b1')!.actions.find(a=>a.skill==='minotaur')!);
-  assert.deepEqual(rechargingPiece(g,'w'),{square:'b1',remaining:5});
+  assert.deepEqual(pieceMeters(g,'w').map(m=>[m.square,m.remaining]),[['b1',5],['g1',0]]);
   const restored=AbilityGame.restoreSave(g.save());
-  assert.deepEqual(rechargingPiece(restored,'w'),{square:'b1',remaining:5});
+  assert.deepEqual(pieceMeters(restored,'w').map(m=>[m.square,m.remaining]),[['b1',5],['g1',0]]);
   assert.equal(pieceSkillInfo(restored,'g1')!.cooldown,0);
   restored.undo();
-  assert.equal(rechargingPiece(restored,'w'),undefined);
+  assert.deepEqual(pieceMeters(restored,'w').map(m=>m.remaining),[0,0]);
+});
+
+test('two casters show independent cooldowns and a capture removes just its own meter',()=>{
+  for (const [skill,capacity] of [['minotaur',5],['ballista',4]] as const) {
+    const g=game(skill);
+    const [first,second]=pieceMeters(g,'w');
+    g.unit(first.square)!.cooldownUntil=g.state.turns.w+capacity;
+    g.unit(second.square)!.cooldownUntil=g.state.turns.w+2;
+    assert.deepEqual(pieceMeters(g,'w').map(m=>m.capacity-m.remaining),[0,capacity-2]);
+    g.unit(first.square)!.square=null;
+    assert.deepEqual(pieceMeters(g,'w').map(m=>[m.id,m.remaining]),[[second.id,2]]);
+  }
 });

@@ -31,18 +31,17 @@ export function pieceSkillInfo(game: AbilityGame, square: Square) {
   return { skill, automatic, actions, cooldown, status, timing: timingText + (skill === 'gladiator' ? ` · 남은 ${2 - (p.duelUses ?? 0)}회` : ''), cargo: p.cargo, area: skill === 'minotaur' ? adjacentSquares(square) : actions.map(a => a.to) };
 }
 
-// Once selection clears, keep the most recently spent dial visible. Use the
-// engine's own turn counter so undo, reload and cooldown reductions stay in sync.
-export function rechargingPiece(game: AbilityGame, side: Color) {
+// Unit order is stable across moves, unlike sorting by current square.
+export function pieceMeters(game: AbilityGame, side: Color) {
   const skill = game.loadouts[side].piece;
-  if (!game.skillCooldown(side,skill)) return;
-  let latest: {square: Square; remaining: number} | undefined;
-  for (const p of game.units()) {
-    if (p.owner!==side || p.type!==types[skill] || !p.square) continue;
-    const remaining = p.cooldownUntil - game.state.turns[side];
-    if (remaining > (latest?.remaining ?? 0)) latest = {square:p.square,remaining};
-  }
-  return latest;
+  const capacity = game.skillCooldown(side,skill);
+  if (!capacity) return [];
+  const ready = new Set(game.turn()===side ? game.actions().filter(a=>a.skill===skill).map(a=>a.from) : []);
+  return game.units().flatMap(p=>{
+    if (p.owner!==side || p.type!==types[skill] || !p.square) return [];
+    return [{id:p.id, square:p.square, ready:ready.has(p.square), capacity,
+      remaining:Math.max(0,p.cooldownUntil-game.state.turns[side])}];
+  });
 }
 
 // Spectators never select a piece. Summarize the whole side, preferring a

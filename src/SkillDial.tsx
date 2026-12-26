@@ -1,3 +1,5 @@
+import type { Square } from 'chess.js';
+import type { pieceMeters } from './pieceSkills';
 import { useEffect, useId, useState } from 'react';
 import { ArrowDownToLine, Swords, Zap } from 'lucide-react';
 import type { Skill } from './draft';
@@ -8,16 +10,16 @@ import './skillDial.css';
 type DialProps = {
   card?: Skill; name: string; status: string; hint: string; label?: string;
   reference?: boolean; passive?: boolean; orbit?: boolean; piece?: boolean; deploy?: boolean; armed?: boolean; disabled: boolean; spent?: boolean;
-  chargingSquare?: string; cooldown?: number; capacity?: number; uses?: number; onClick?: () => void;
+  compact?: boolean; selected?: boolean; chargingSquare?: string; cooldown?: number; capacity?: number; uses?: number; onClick?: () => void;
 };
 
 export default function SkillDial({card,name,status,hint,label,reference,passive,orbit,piece,deploy,armed,disabled,spent,
-  chargingSquare,cooldown=0,capacity=1,uses=0,onClick}: DialProps) {
+  compact,selected,chargingSquare,cooldown=0,capacity=1,uses=0,onClick}: DialProps) {
   const Icon = deploy ? ArrowDownToLine : piece ? Swords : Zap;
   const circulating = orbit && card && !card.pending && !spent && !cooldown;
   const segments = Math.max(1, capacity);
   const filled = spent || !card ? 0 : Math.max(0, segments - cooldown - uses);
-  const progress = cooldown>0 && chargingSquare ? chargingSquare+' · '+filled+'/'+segments : null;
+  const progress = (compact || cooldown>0) && chargingSquare ? chargingSquare+' · '+filled+'/'+segments : null;
   const gap = segments === 1 ? 0 : 6;
   const ko = useLocale() === 'ko';
   const tipId = useId();
@@ -29,7 +31,7 @@ export default function SkillDial({card,name,status,hint,label,reference,passive
     document.addEventListener('keydown',dismiss);
     return ()=>document.removeEventListener('keydown',dismiss);
   },[visible]);
-  return <div className="dial-anchor"
+  return <div className="dial-anchor" data-square-id={compact ? chargingSquare : undefined} data-selected={selected || undefined}
     onPointerEnter={e=>{if(e.pointerType==='mouse') setVisible(true);}}
     onPointerLeave={()=>setVisible(false)} onPointerDown={()=>setVisible(false)}
     onFocus={e=>{if(e.target.matches(':focus-visible')) setVisible(true);}}
@@ -54,8 +56,9 @@ export default function SkillDial({card,name,status,hint,label,reference,passive
       <span className="dial-symbol">{card && !deploy ? <SkillSymbol skill={card}/> : <Icon/>}</span>
       {cooldown > 0 && <strong>{cooldown}</strong>}
     </span>
-    {card && <b>{translateUi(name)}</b>}
+    {card && !compact && <b>{translateUi(name)}</b>}
     <small>{progress ?? translateUi(status)}</small>
+    {compact && <span className="meter-status">{translateUi(status)}</span>}
     </button>
     {visible && card && <div role="tooltip" id={tipId} className="dial-tooltip">
       <div className="dial-tooltip-header">
@@ -67,5 +70,29 @@ export default function SkillDial({card,name,status,hint,label,reference,passive
       {card.detail && card.detail!==card.description && <p>{translateUi(card.detail)}</p>}
       {!reference && hint && hint!==status && <div className="dial-tooltip-hint">{translateUi(hint)}</div>}
     </div>}
+  </div>;
+}
+
+export function PieceMeters({meters,card,selected,armed,enabled,onSelect,onToggle,onInspect,inactive}: {
+  meters:ReturnType<typeof pieceMeters>; card:Skill; selected?:Square|null; armed?:boolean;
+  enabled?:boolean; onSelect?:(square:Square)=>void; onToggle?:()=>void; onInspect?:()=>void; inactive?:string|null;
+}) {
+  const ko=useLocale()==='ko';
+  return <div className="piece-meters" data-many={meters.length>2}>
+    <strong>{translateUi(card.name)}</strong>
+    {meters.map(m=>{
+      const current=m.square===selected;
+      const targeting=current && armed;
+      const status=inactive ?? (m.remaining ? (ko?'충전 중':'Charging') : targeting ? (ko?'취소':'Cancel')
+        : !enabled && !onInspect ? (ko?'대기':'Waiting') : !m.ready ? (ko?'조건 미충족':'Not ready')
+        : current ? (ko?'사용하기':'Use') : (ko?'준비 완료':'Ready'));
+      return <SkillDial key={m.id} piece compact selected={current} card={card} name={card.name}
+        label={[m.square,translateUi(card.name),status,m.capacity-m.remaining+'/'+m.capacity].join(' · ')}
+        chargingSquare={m.square} cooldown={m.remaining} capacity={m.capacity}
+        status={status} reference={!!onInspect} armed={onInspect ? undefined : !!targeting}
+        disabled={!onInspect && (!enabled || (current && !m.ready && !targeting))}
+        hint={current ? (ko?'보드에서 대상을 선택하세요':'Choose a target on the board') : (ko?'눌러서 기물 선택':'Select this piece')}
+        onClick={()=>onInspect ? onInspect() : current ? onToggle?.() : onSelect?.(m.square)}/>;
+    })}
   </div>;
 }

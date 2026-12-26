@@ -1,11 +1,11 @@
 import { translateUi } from './i18n';
 import CooldownBadge from './CooldownBadge';
-import SkillDial from './SkillDial';
+import SkillDial, { PieceMeters } from './SkillDial';
 import type { Square } from 'chess.js';
 import { AbilityGame, abilityNames } from './AbilityGame';
 import { pieceNames, type Players } from './game';
 import { skills } from './draft';
-import { pieceSkillInfo, rechargingPiece } from './pieceSkills';
+import { pieceSkillInfo, pieceMeters } from './pieceSkills';
 
 export function PieceSkillGuide({ game, square, players, mode, cargo, onCargo }: {
   game: AbilityGame; square: Square; players: Players; mode: string; cargo: string;
@@ -25,14 +25,15 @@ export function PieceSkillGuide({ game, square, players, mode, cargo, onCargo }:
   </section>;
 }
 
-export function PieceSkillButtons({ owner, civilization, game, square, mode, enabled, onMode }: {
-  owner: keyof Players; civilization: Players[keyof Players]; game: AbilityGame; square: Square | null; mode: string; enabled: boolean; onMode: (mode: string) => void;
+export function PieceSkillButtons({ owner, civilization, game, square, mode, enabled, onSelect, onMode }: {
+  owner: keyof Players; civilization: Players[keyof Players]; game: AbilityGame; square: Square | null; mode: string; enabled: boolean; onSelect: (square:Square)=>void; onMode: (mode: string) => void;
 }) {
   const info = square ? pieceSkillInfo(game, square) : null;
   const skill = info?.skill ?? game.loadouts[owner].piece;
   const card = skills[civilization].piece.find(s => s.id === skill);
   const turns = game.skillCooldown(owner, skill);
-  const charging = !info ? rechargingPiece(game,owner) : undefined;
+  const meters = pieceMeters(game,owner);
+  const charging = !info && meters[0]?.remaining ? meters[0] : undefined;
   const cooldown = info?.cooldown ?? charging?.remaining ?? 0;
   const capacity = skill === 'gladiator' ? 2 : turns;
   const uses = skill === 'gladiator' && info && square ? game.unit(square)?.duelUses ?? 0 : 0;
@@ -40,7 +41,8 @@ export function PieceSkillButtons({ owner, civilization, game, square, mode, ena
   const modes = info && skill === 'trojan' ? ['trojan', 'deploy'] : [skill];
   return <div className="piece-skill-rail" aria-label={translateUi("기물 스킬 버튼")}>
     <span className="skill-rail-label">{translateUi("기물 스킬")}</span>
-    {modes.map(id => {
+    {meters.length>1 && card ? <PieceMeters meters={meters} card={card} selected={square} enabled={enabled}
+      armed={mode===skill} onSelect={onSelect} onToggle={()=>onMode(mode===skill?'':skill)}/> : modes.map(id => {
       const armed = mode === id;
       const available = info?.actions.some(a => a.skill === id);
       return <SkillDial key={id} piece orbit={turns===0} deploy={id==='deploy'} card={card}
