@@ -1,3 +1,5 @@
+import { civilizationMedia } from './civilizationMedia';
+import CivilizationIcon from './CivilizationIcon';
 import { bannedForPick, playable, randomDraft, type Rules } from './matchRules';
 import {draftCivilizations,isDraftCivilization} from './draftRoster';
 import VersusScene from './VersusScene';
@@ -39,9 +41,20 @@ export default function Draft(props:DraftProps){
     }catch{}
     return [];
   });
-  const bans=network?.bans??local;
-  const color=bans.length?'b':'w';
-  const banning=mode==='ban'&&!initialPicks&&bans.length<2;
+  const bans=network ? network.bans??[] : local;
+  // Animate only confirmed bans, including those received from the other seat.
+  const [hover,setHover]=useState<Civilization|null>(null);
+  const [shown,setShown]=useState(bans.length);
+  const striking=shown<bans.length;
+  const color=shown?'b':'w';
+  const banning=mode==='ban'&&!initialPicks&&shown<2;
+  useEffect(()=>{
+    if(!banning||!striking)return;
+    setHover(null);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer=setTimeout(()=>setShown(n=>n+1),reduced?320:850);
+    return ()=>clearTimeout(timer);
+  },[banning,striking,shown]);
   const ai=!isManualSpectatorDraft(settings)&&isAiSide(settings,color);
   function ban(id:string){
     if(network){void network.onBan(id);return;}
@@ -50,18 +63,60 @@ export default function Draft(props:DraftProps){
     try{localStorage.setItem(DRAFT_KEY+'.bans',JSON.stringify(next));}catch{}
   }
   useEffect(()=>{
-    if(!banning||!ai)return;
+    if(!banning||!ai||striking)return;
     const timer=setTimeout(()=>ban(playable[Math.floor(Math.random()*playable.length)]),650);
     return ()=>clearTimeout(timer);
-  },[banning,ai,color]);
+  },[banning,ai,color,striking]);
   if(!banning)return <PickStage {...props} bans={mode==='ban'?bans:[]} random={mode==='random'&&!initialPicks}/>;
   const waiting=ai||!!network&&(network.busy||!network.connected||network.color!==color);
-  return <section className="rule-stage ban-stage">
-    <span className="home-eyebrow">BAN · 0{bans.length+1} / 02</span>
-    <h1>{translateUi(colorNames[color])} · {ko?'상대 문명 금지':'Ban a civilization'}</h1>
-    <p>{waiting?(ko?'상대가 선택 중입니다.':'Waiting for opponent…'):(ko?'선택한 문명은 상대만 사용할 수 없습니다.':'Only the opponent loses access to your choice.')}</p>
-    <div>{draftCivilizations.map(c=><button key={c.id} disabled={waiting} onClick={()=>ban(c.id)}>{translateUi(c.name)}{bans[0]===c.id?' ×':''}</button>)}</div>
-    <button className="secondary-button" onClick={props.onSettings}>{ko?'돌아가기':'Back'}</button>
+  const strike=striking?bans[shown]:undefined;
+  const side=(seat:Color,index:number)=>{
+    const civ=draftCivilizations.find(c=>c.id===bans[index]&&index<=shown);
+    const preview=seat===color&&!waiting&&!striking?hover:null;
+    const emblem=civ?.id??preview;
+    const scene=emblem&&civilizationMedia[emblem]?.background;
+    return <aside className="ban-seat" data-current={seat===color} data-locked={!!civ}>
+      {scene&&<img className="ban-scene" key={scene} src={scene} alt=""/>}
+      <small>{seat==='w'?'WHITE':'BLACK'} · BAN</small>
+      <span>{ko?colorNames[seat]+'의 밴':seat==='w'?'White ban':'Black ban'}</span>
+      <div className="ban-medal">
+        <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle cx="100" cy="100" r="95" opacity=".45"/>
+          <circle cx="100" cy="100" r="88" strokeDasharray="1 5.283" strokeWidth="4"/>
+          <circle cx="100" cy="100" r="80" strokeWidth="1.5"/>
+          {[0,90,180,270].map(angle=><path key={angle} transform={'rotate('+angle+' 100 100)'} fill="#091624" d="M100 0 107 10 100 20 93 10Z"/>)}
+        </svg>
+        {emblem?<CivilizationIcon civilization={emblem} size={220}/>:<img className="ban-king" src={`/pieces/classic/${seat}K.svg`} alt=""/>}
+      </div>
+      <strong>{emblem?translateUi(civilizations.find(c=>c.id===emblem)?.name):seat===color?(ko?'선택 중':'Choosing'):(ko?'대기 중':'Waiting')}</strong>
+      <i aria-hidden="true"/>
+    </aside>;
+  };
+  return <section className="ban-stage" aria-labelledby="ban-title">
+    <div className="ai-heading">
+      <button onClick={props.onSettings}><ArrowLeft/>{ko?'돌아가기':'Back'}</button>
+      <h1 id="ban-title">{ko?'문명 밴':'Civilization ban'}</h1>
+    </div>
+    <p role="status"><b>{translateUi(colorNames[color])}</b> · {striking?(ko?'밴 확정':'Ban confirmed'):waiting?(ko?'상대가 선택 중입니다.':'Waiting for opponent…'):(ko?'상대가 사용할 수 없는 문명을 선택하세요.':'Choose a civilization to ban for your opponent.')}</p>
+    <div className="ban-layout">
+      {side('w',0)}
+      <div className="ban-grid">
+        {draftCivilizations.map(c=>{
+          const marked=bans.slice(0,shown+1).includes(c.id);
+          return <button key={c.id} disabled={waiting||striking} data-marked={marked} data-strike={strike===c.id}
+            onMouseEnter={()=>setHover(c.id)} onMouseLeave={()=>setHover(null)}
+            onFocus={()=>setHover(c.id)} onBlur={()=>setHover(null)} onClick={()=>ban(c.id)}>
+            {civilizationMedia[c.id]?.background&&<img className="ban-land" src={civilizationMedia[c.id]?.background??undefined} alt=""/>}
+            <CivilizationIcon civilization={c.id} size={180}/>
+            <strong>{translateUi(c.name)}</strong>
+            {marked&&<svg key={strike===c.id?shown:'done'} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M5 95L95 5" pathLength="1"/>
+            </svg>}
+          </button>;
+        })}
+      </div>
+      {side('b',1)}
+    </div>
   </section>;
 }
 

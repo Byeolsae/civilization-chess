@@ -1,19 +1,10 @@
-.home-screen .rule-stage, .app-shell .ban-stage {
-  position: absolute; z-index: 5; top: 52%; left: 50%; transform: translate(-50%,-50%);
-  width: min(94%, 850px); color: #fff6df; background: #101923f5;
-  border: 1px solid #eac68566; padding: 44px 56px; box-shadow: 0 30px 90px #0006;
-}
-.rule-stage h1 { font-size: 46px; margin: 10px 0 28px }
-.ban-stage>button {font-size:23px; padding:16px 36px}
-.rule-options fieldset,.ban-stage>div { display:flex; gap:10px; padding:0; border:none; margin:18px 0 }
+.rule-options fieldset { display:flex; gap:10px; padding:0; border:none; margin:18px 0 }
 .rule-options fieldset:disabled {opacity:.42}
 .rule-options legend svg {width:1em;height:1em;vertical-align:-.15em;margin-right:.45em}
 .rule-options legend {font-size:22px; color:#ecd3a5; margin-bottom:12px}
-.rule-options fieldset button:not(.ai-rank),.ban-stage>div button {flex:1; border:1px solid #ffffff30; background:#ffffff0a; color:white; padding:16px 6px; font-size:23px; border-radius:5px}
-.rule-options fieldset button:not(.ai-rank)[aria-pressed=true],.rule-options fieldset button:not(.ai-rank):enabled:hover,.ban-stage>div button:enabled:hover {color:#121e2c; background:#eac48b}
-.rule-stage p,.rule-options p {color:#bcc8d8; font-size:20px; margin:24px 0}
-.app-shell .ban-stage,.home-screen .ban-stage {width:min(94%,1100px)}
-.ban-stage>div {display:grid;grid-template-columns:repeat(5,1fr)}
+.rule-options fieldset button:not(.ai-rank) {flex:1; border:1px solid #ffffff30; background:#ffffff0a; color:white; padding:16px 6px; font-size:23px; border-radius:5px}
+.rule-options fieldset button:not(.ai-rank)[aria-pressed=true],.rule-options fieldset button:not(.ai-rank):enabled:hover {color:#121e2c; background:#eac48b}
+.rule-options p {color:#bcc8d8; font-size:20px; margin:24px 0}
 .online-lobby:has(.rule-options){width:min(96%,850px);padding:24px 42px}
 .online-lobby .rule-options fieldset button {font-size:19px;padding:10px 2px}
 .civ-pick-tile[data-banned=true]{opacity:.5;filter:grayscale(1)}
@@ -57,3 +48,80 @@
 .rules-arena .rule-summary strong {color:var(--gold)}
 .rules-arena .rule-summary>* {padding:0 1.7vw}
 .rules-arena .rule-summary span {border-left:1px solid #fff4}
+
+.ban-stage {
+  --gold:#f3d091;
+  position:absolute; z-index:5; left:50%; top:52%; transform:translate(-50%,-50%);
+  color:#fff7e2; width:87vw; text-align:center;
+}
+.ban-stage .ai-heading button {background:none;border:0;color:inherit;cursor:pointer}
+.ban-stage .ai-heading button:hover {color:var(--gold)}
+.ban-stage p {margin:.4vh 0 1.2vh; font-size:2.1vh; text-shadow:0 2px 6px #000; font-weight:600}
+.ban-stage p b {color:var(--gold)}
+.ban-layout {display:flex;align-items:center;justify-content:center;gap:4vw}
+.ban-grid {
+  display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);
+  width:70vh;height:79vh;gap:1.05vh;
+}
+.ban-grid button {
+  display:grid; grid-template-rows:minmax(0,1fr) auto;
+  position:relative; isolation:isolate; color:#fff7e2; padding:0; overflow:hidden;
+  border:.22vh solid #ac9062; background:radial-gradient(ellipse at 50% 35%,#39536a,#0c1c2a 76%);
+  border-radius:0;box-shadow:inset 0 0 0 .32vh #07121e,0 .5vh 1vh #0006;
+  min-width:0; min-height:0; cursor:pointer;
+}
+.ban-land {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45;z-index:-1}
+.ban-grid button::before {content:"";position:absolute;inset:.48vh;border:1px solid #ebc98760;pointer-events:none}
+.ban-grid .civilization-icon {place-self:center;width:100%;height:85%;filter:drop-shadow(0 .3vh .4vh #0008);min-height:0;object-fit:contain}
+.ban-grid strong {
+  font-size:1.75vh;line-height:3.3vh;
+  background:#071521ee;color:#faeacb;white-space:nowrap;line-height:3.55vh;
+}
+.ban-grid button:disabled {opacity:1;cursor:default}
+.ban-grid button:enabled:hover,.ban-grid button:focus-visible {border-color:var(--gold);background:#304456;transform:translateY(-.3vh);box-shadow:0 0 1.4vh #f9cc716b,inset 0 0 0 .21vh var(--gold)}
+.ban-grid button[data-marked=true] {border-color:#ff4545; background:#451e28;box-shadow:inset 0 0 0 .22vh #ff4545}
+.ban-grid button[data-marked=true] strong {background:#681b24}
+.ban-grid button[data-marked=true]:enabled:hover {outline:.3vh solid var(--gold);outline-offset:.15vh}
+.ban-grid svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ban-grid path {stroke:#ff3939;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 1px 1px #510909)}
+.home-screen:has(.ban-stage) .home-shade {
+  background:linear-gradient(90deg,#030d1aac,#061422f5 33%,#061422f5 67%,#030d1aac),linear-gradient(#041123ac,transparent 55%,#040c16e6);
+}
+.app-shell:has(.ban-stage) {background:#061422}
+.ban-stage .ai-heading h1 {color:#f9e8c2;font-size:4.2vh;letter-spacing:.08em}
+.ban-stage .ai-heading h1::before,.ban-stage .ai-heading h1::after {
+  width:12vw;height:1.2vh;background:currentColor;
+  clip-path:polygon(0 48%,94% 42%,97% 0,100% 50%,97% 100%,94% 58%,0 52%);
+}
+.ban-stage .ai-heading h1::after {transform:scaleX(-1)}
+.ban-seat {
+  --metal:#a7afbc;position:relative;isolation:isolate;width:18vw;
+  display:grid;justify-items:center;gap:1vh;color:var(--metal);text-shadow:0 2px 6px #000;
+}
+.ban-seat[data-current=true] {--metal:#f7d28c}
+.ban-seat[data-locked=true] {--metal:#ff7777}
+.ban-scene {position:absolute;width:157%;height:174%;left:-28.5%;top:-37%;object-fit:cover;opacity:.63;z-index:-1;mask-image:radial-gradient(ellipse,#000 5%,transparent 71%)}
+.ban-seat small {font:600 1.5vh Georgia,serif;letter-spacing:.22em}
+.ban-seat span {font-size:3.1vh;font-weight:700;color:#fff4d8}
+.ban-medal {position:relative;margin:2.4vh 0;display:grid;place-items:center;width:25vh;aspect-ratio:1;border-radius:50%;background:#081420eb;box-shadow:0 0 7vh #020711}
+.ban-medal svg {position:absolute;inset:0;width:100%;height:100%}
+.ban-medal img {width:69%;height:69%;object-fit:contain}
+.ban-medal .ban-king {width:54%;height:54%;filter:drop-shadow(0 0 2px #fff)}
+.ban-seat[data-locked=true] .ban-medal::after {content:"";position:absolute;width:80%;height:.85vh;transform:rotate(-45deg);background:#f44;border:1px solid #6c1821}
+.ban-seat strong {font-size:2.7vh}
+.ban-seat i {width:11vw;height:1.5vh;background:currentColor;clip-path:polygon(0 50%,44% 43%,47% 50%,50% 0,53% 50%,56% 43%,100% 50%,56% 57%,53% 50%,50% 100%,47% 50%,44% 57%)}
+@media (prefers-reduced-motion:no-preference) {
+  .ban-seat[data-current=true]:not([data-locked=true]) .ban-medal svg {animation:ban-orbit 50s linear infinite}
+  .ban-scene {animation:ban-reveal .33s ease-out}
+  .ban-grid button,.ban-grid .civilization-icon {transition:transform .16s ease,border-color .16s ease}
+}
+@keyframes ban-orbit {to{transform:rotate(360deg)}}
+@keyframes ban-reveal {from{opacity:0}}
+.app-shell .ban-stage {top:57%}
+.app-shell .ban-grid {width:64vh;height:72vh}
+@media (prefers-reduced-motion:no-preference) {
+  .ban-grid button[data-strike=true] {animation:ban-hit .42s ease-out}
+  .ban-grid button[data-strike=true] path {stroke-dasharray:1;animation:ban-slash .32s ease-out both}
+}
+@keyframes ban-hit {0%{transform:scale(1.09);border-color:#fff}40%{transform:scale(.94)}100%{transform:scale(1)}}
+@keyframes ban-slash {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
