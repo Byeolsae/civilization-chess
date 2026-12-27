@@ -1,5 +1,5 @@
 import { UnderworldDoors } from './GreekEffects';
-import { ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
+import { TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
 import { WorldEffect } from './WorldEffects';
 import { passiveVisuals } from './passiveVisuals';
 import { MarsStrike } from './MarsStrike';
@@ -322,6 +322,19 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     ],{duration:revealDuration,easing:'linear'});
     return () => { motion?.cancel(); shake?.cancel(); cooldownReveal?.cancel(); };
   }, [shot, flipped]);
+  const boarding = [...playing].reverse().find(e=>e.skill==='trojan');
+  useLayoutEffect(()=>{
+    if(!boarding || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const slots=layer.current?.closest('.board')?.querySelectorAll('[data-square="'+boarding.from+'"] .trojan-passengers .filled');
+    const slot=slots?.[slots.length-1];
+    if(!slot)return;
+    // The engine has already added the passenger. Reveal only its slot on arrival.
+    const empty={fill:'none',stroke:'#899584',opacity:.5};
+    const wait=slot.animate([empty,empty],{duration:TROJAN_ARRIVAL_MS});
+    const pop=slot.animate([{transform:'scale(.85)'},{transform:'scale(1.24)'},{transform:'scale(1)'}],
+      {duration:230,delay:TROJAN_ARRIVAL_MS,easing:'ease-out'});
+    return ()=>{wait.cancel();pop.cancel()};
+  },[boarding]);
   const cargo = [...playing].reverse().find(e=>e.skill==='deploy');
   useLayoutEffect(()=>{
     if(!cargo || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;

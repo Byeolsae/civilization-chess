@@ -1,4 +1,4 @@
-import { greekActionDuration, wavePushDelay, POSEIDON_WAVE_MS } from '../src/skillTiming';
+import { TROJAN_READY_MS, greekActionDuration, wavePushDelay, POSEIDON_WAVE_MS } from '../src/skillTiming';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSkillScenario } from '../src/skillScenarios';
@@ -56,7 +56,7 @@ test('wave pushes in order from each edge regardless of board orientation',()=>{
 });
 
 test("Greek skill impacts complete before the next untimed move",()=>{
-  for(const [id,duration] of [["olympics",1300],["minotaur",1520],["sparta",1450],["nile",0]] as const){
+  for(const [id,duration] of [["trojan",TROJAN_READY_MS],["olympics",1300],["minotaur",1520],["sparta",1450],["nile",0]] as const){
     const {game,steps}=createSkillScenario(id)!;
     steps[0].run(game);
     assert.equal(greekActionDuration(game,0),duration);

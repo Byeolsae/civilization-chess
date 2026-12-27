@@ -22,9 +22,15 @@ export function wavePushDelay(from:string,to:string){
 export const ZEUS_HIT_MS = 155;
 export const MINOTAUR_HIT_MS = 310;
 
+export const TROJAN_RAMP_MS = 160;
+export const TROJAN_TRAVEL_MS = 440;
+export const TROJAN_ARRIVAL_MS = TROJAN_RAMP_MS + TROJAN_TRAVEL_MS;
+export const TROJAN_READY_MS = TROJAN_ARRIVAL_MS + 230;
+
 // Allow visual feedback to finish before a local flip or an untimed AI reply.
 export function greekActionDuration(game:AbilityGame,ply:number){
   const {before,action}=game.analysisStep(ply);
+  if(action.skill==="trojan")return TROJAN_READY_MS;
   if(action.skill==="minotaur")return 1520;
   if(action.kind!=="move")return 0;
   const pieces=Object.values(before.pieces);

@@ -6,6 +6,14 @@
 .world-dune{animation:world-dune .85s both}
 .world-whirl{animation:world-whirl 1s ease-out both}
 .world-ramp{animation:world-ramp .85s both}
+.trojan-boarding .world-ramp{transform-origin:31px 0;animation:open-ramp var(--ramp) ease-out backwards,open-ramp var(--ramp) calc(var(--ramp) + var(--travel)) ease-in reverse forwards}
+.trojan-boarding .world-cargo{animation:board-pawn var(--travel) var(--ramp) linear backwards}
+@keyframes open-ramp{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes board-pawn{
+  0%{opacity:1;transform:translate(0,0) scale(1);animation-timing-function:ease-in}
+  65%{opacity:1;transform:translate(calc(var(--x)*.64),calc(var(--y)*.64)) scale(.82);animation-timing-function:ease-out}
+  100%{opacity:1;transform:translate(var(--x),var(--y)) scale(0)}
+}
 .world-cargo{opacity:0;animation:world-cargo .55s .09s ease-in-out backwards}
 .world-route{animation:world-route .83s both;stroke-dasharray:1;stroke-linecap:round}
 .world-band{animation:world-band .97s both}

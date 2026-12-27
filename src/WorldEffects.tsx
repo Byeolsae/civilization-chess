@@ -1,7 +1,7 @@
 import { GloryAward, GroundSlam, ThunderHit } from './GreekEffects';
 import type { CSSProperties } from 'react';
 import { boardPoint, type SkillEffect } from './skillEffectEvents';
-import { BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
+import { TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
 import './worldEffects.css';
 
 type Point = {x:number;y:number};
@@ -81,7 +81,7 @@ function Tide({direction,to}:{direction:number;to:Point}){
 }
 function Embark({from,to,boarding,pawn}:{from:Point;to:Point;boarding:boolean;pawn?:string}){
   const a=boarding?to:from,b=boarding?from:to;
-  return <g>
+  return <g className={boarding?"trojan-boarding":undefined} style={{"--ramp":TROJAN_RAMP_MS+"ms","--travel":TROJAN_TRAVEL_MS+"ms"} as CSSProperties}>
     <g transform={at(from)}>
       <g transform={"rotate("+angle(from,to)+") scale("+Math.hypot(to.x-from.x,to.y-from.y)/100+" 1)"}><g className="world-ramp">
         <path d="M31 0H69" stroke="#744128" strokeWidth="8" strokeLinecap="round"/>
