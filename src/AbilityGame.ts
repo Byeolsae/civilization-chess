@@ -50,6 +50,7 @@ type State = AbilityState & {
   pieces: Record<string, ExtraPiece>;
   turn: Color;
   ply: number;
+  legacyVesta?: boolean;
   chargeSeed?: number;
   ep: Square | null;
   rights: string;
@@ -61,6 +62,7 @@ type State = AbilityState & {
 };
 export type PassivePlacement = { square: Square; axis: "row" | "column"; law?: never } | { law: RomanLaw; square?: never; axis?: never };
 export type AbilitySave = {
+  vestaRule?: 2;
   chargeSeed?: number;
   placements?: Partial<Record<Color, PassivePlacement>>;
   version: 1;
@@ -270,6 +272,7 @@ export class AbilityGame extends Chess {
   save(): AbilitySave {
     return {
       version: 1,
+      ...(!this.state.legacyVesta && (this.has("w","vesta") || this.has("b","vesta")) && {vestaRule: 2 as const}),
       ...(this.state.chargeSeed !== undefined && { chargeSeed: this.state.chargeSeed }),
       ...(this.placements ? { placements: structuredClone(this.placements) } : {}),
       loadouts: this.loadouts,
@@ -289,6 +292,8 @@ export class AbilityGame extends Chess {
       throw Error("Invalid ability save");
     if(data.rules!==undefined && !validRules(data.rules)) throw Error("Invalid rules");
     const game = new AbilityGame(data.loadouts, undefined, data.rules);
+    // Replays with a previously cast flame must retain their original turn order.
+    if (!data.vestaRule && data.actions.some(a=>a.skill==="vesta")) game.state.legacyVesta = true;
     if (data.chargeSeed !== undefined) {
       if (!Number.isInteger(data.chargeSeed) || data.chargeSeed < 0 || data.chargeSeed >= 2**32) throw Error("Invalid charge seed");
       game.state.chargeSeed = data.chargeSeed;
@@ -602,6 +607,7 @@ export class AbilityGame extends Chess {
     const carrier = this.unit(square)!;
     const count = this.state.vesta![owner]!.count + 1;
     this.state.vesta![owner] = {carrier:carrier.id,count};
+    if (!this.state.legacyVesta) return;
     this.state.vestaBonus = carrier.id;
     // A blocked or pinned heir must never forfeit the player's ordinary move.
     if (!this.actions().some(a=>a.kind==="move")) delete this.state.vestaBonus;
@@ -982,6 +988,10 @@ export class AbilityGame extends Chess {
         this.units().some((p) => p.owner === c && p.square && this.disabled(p)))
     )
       valid.push({ kind: "pass", from: "a1", to: "a1" });
+    if (!exchangesOnly && this.state.vestaBonus && !this.state.legacyVesta && valid.some(a=>a.kind==="move")) {
+      const from = this.state.pieces[this.state.vestaBonus].square!;
+      valid.push({kind:"pass",from,to:from});
+    }
     this.actionCache = { key: cacheKey, actions: valid };
     return valid.slice();
   }
@@ -1099,7 +1109,15 @@ export class AbilityGame extends Chess {
       this.state.ply++;
       if (!this.state.duel) {
         this.updateLegion();
-        if (this.state.extraAction || before.vestaBonus || action.skill === "vesta-heir") this.state.turn = actor;
+        const carrier = before.vesta?.[actor]?.carrier;
+        // Only a completed first move earns a second move, never a skill or a failed capture.
+        if (!before.legacyVesta && !before.vestaBonus && !before.extraAction && carrier &&
+            action.kind === "move" && before.pieces[carrier].square === action.from &&
+            this.state.pieces[carrier].square === action.to && this.state.vesta?.[actor]?.carrier === carrier) {
+          this.state.vestaBonus = carrier;
+          if (!this.actions().some(a=>a.kind==="move")) delete this.state.vestaBonus;
+        }
+        if (this.state.extraAction || this.state.vestaBonus || (before.legacyVesta && before.vestaBonus) || action.skill === "vesta-heir") this.state.turn = actor;
         else {
           const ended = before.duel ? this.turn() : actor;
           for (const p of this.units())
@@ -1119,7 +1137,7 @@ export class AbilityGame extends Chess {
         }
       }
       this.sync();
-      if (before.vestaBonus) move.san = "성화 추가 이동 · " + move.san;
+      if (before.vestaBonus) move.san = action.kind === "pass" ? "성화 추가 이동 생략" : "성화 추가 이동 · " + move.san;
       if (action.skill !== "vesta-heir" && this.state.vesta) {
         const fire = this.state.vesta[this.turn()];
         if (fire?.carrier && fire.count > (before.vesta?.[this.turn()]?.count ?? 0))

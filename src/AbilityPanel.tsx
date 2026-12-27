@@ -28,7 +28,7 @@ export function AbilityPanel({
   const [category, setCategory] = useState("");
   const [choice, setChoice] = useState("");
   const actions = enabled
-    ? game.actions().filter((a) => a.kind === "duel" || a.kind === "pass")
+    ? game.actions().filter((a) => a.kind === "duel" || (a.kind === "pass" && !game.state.vestaBonus))
     : [];
   const groups = [...new Set(actions.map((a) => a.skill ?? a.kind))];
   const options = actions.filter((a) => (a.skill ?? a.kind) === category);

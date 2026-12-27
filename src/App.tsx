@@ -220,6 +220,7 @@ function GameSession({online,practice,onReset,onExit}: {
 
   const flameChoices = humanTurn && game instanceof AbilityGame ? game.flameChoices : [];
   const flameBonus = humanTurn && game instanceof AbilityGame && game.state.vestaBonus ? game.state.pieces[game.state.vestaBonus].square : null;
+  const endFlameTurn = flameBonus && game instanceof AbilityGame ? game.actions().find(a=>a.kind==='pass') : undefined;
   const selected = flameBonus ?? manualSelection;
   const pieceInfo = game instanceof AbilityGame && selected ? pieceSkillInfo(game, selected) : null;
   const pieceActions = humanTurn && !confirm && !promotion && !activeTarget.armed ? pieceInfo?.actions ?? [] : [];
@@ -279,7 +280,7 @@ function GameSession({online,practice,onReset,onExit}: {
     const newAction = previous.game === game && history.length > previous.count;
     const action = newAction && game instanceof AbilityGame ? JSON.parse(game.history().at(-1)!) as AbilityAction : undefined;
     const blockedRoyalAttack=action?.kind==='move' && game instanceof AbilityGame && game.unit(action.to)?.type==='k' && !!game.unit(action.from);
-    const delay = newAction ? blockedRoyalAttack ? 1800 : action?.skill === 'poseidon' ? POSEIDON_EFFECT_MS + 120 : action?.skill === 'ballista' ? BALLISTA_EFFECT_MS + 120 : action?.skill === 'hades' ? 2800 : lastMove?.flags.includes('s') ? 1300 : game instanceof AbilityGame && game.state.vestaBonus ? 990 : previous.sieges > sieges ? 650 : 360 : 0;
+    const delay = newAction ? blockedRoyalAttack ? 1800 : action?.skill === 'poseidon' ? POSEIDON_EFFECT_MS + 120 : action?.skill === 'ballista' ? BALLISTA_EFFECT_MS + 120 : action?.skill === 'hades' ? 2800 : lastMove?.flags.includes('s') ? 1300 : game instanceof AbilityGame && game.state.vesta?.[game.turn()]?.count && lastMove?.san.includes('성화 계승') ? 990 : previous.sieges > sieges ? 650 : 360 : 0;
     const timer = setTimeout(() => {
       dragRef.current = null; setDragVisual(null); setSelected(null);
       setFlipped((placementOwner ?? turn) === 'b');
@@ -624,7 +625,7 @@ function GameSession({online,practice,onReset,onExit}: {
                 <div role="status"><strong>{translateUi(colorNames[placementOwner])} · {translateUi(game.loadouts[placementOwner].passive === 'pyramid' ? '피라미드' : '로마길')}</strong><p>{translateUi(!placementHuman ? '상대의 시작 배치를 기다리고 있어요.' : !placementArmed ? '왼쪽 시작 배치 버튼을 눌러주세요.' : placementSquare ? `${placementSquare} 선택됨 · 강조된 영역을 확인하고 확정하세요.` : '보드에서 배치할 칸을 누르세요. 기물이 있는 칸도 선택할 수 있어요.')}</p></div>
                 {translateUi(placementHuman && placementArmed && <div className="placement-controls">{translateUi(game.loadouts[placementOwner].passive === 'roads' && (['row','column'] as const).map(axis => <button key={axis} aria-pressed={placementAxis === axis} onClick={() => setPlacementAxis(axis)}>{translateUi(axis === 'row' ? '가로 2행' : '세로 2열')}</button>))}<button className="primary-button" disabled={!placementSquare || !!confirm} onClick={confirmPlacement}>{translateUi("배치 확정")}</button><button onClick={() => {setPlacementArmed(false);setPlacementSquare(null);}}>{translateUi("취소")}</button></div>)}
               </section>)}
-              {(!!flameChoices.length || flameBonus) && <section className="active-guide vesta-guide" role="status">{translateUi(flameChoices.length?'성화를 계승할 아군을 선택하세요.':'성화 기물로 먼저 이동하세요. 이후 일반 수를 둡니다.')}</section>}
+              {(!!flameChoices.length || flameBonus) && <section className="active-guide vesta-guide" role="status">{translateUi(flameChoices.length?'성화를 계승할 아군을 선택하세요.':endFlameTurn?'같은 기물로 한 번 더 이동할 수 있습니다.':'성화 기물로 먼저 이동하세요. 이후 일반 수를 둡니다.')}{endFlameTurn && <button className="active-cancel" disabled={!!confirm || !!promotion} onClick={()=>performAbility(endFlameTurn)}>{translateUi('턴 종료')}</button>}</section>}
               {translateUi(!watching && game instanceof AbilityGame && <ActiveGuide game={game} target={activeTarget} players={players} />)}
               {translateUi(game instanceof AbilityGame && selected && !activeTarget.armed && <PieceSkillGuide game={game} square={selected} players={players} mode={pieceMode} cargo={pieceCargo} onCargo={setPieceCargo} />)}
             </>}
