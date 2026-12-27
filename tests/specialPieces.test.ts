@@ -11,7 +11,7 @@ import { confirmPick, optionsAt, restoreDraft, validLoadouts } from '../src/draf
 test('Joseon offers three transformations and resumes legacy drafts without changing saved games', () => {
   const start = confirmPick(['korea'], 'tang');
   assert.deepEqual(restoreDraft(JSON.stringify([...start,...Array(6).fill('pending')])), start);
-  assert.deepEqual(optionsAt(start), ['hunminjeongeum']);
+  assert.deepEqual(optionsAt(start), ['hunminjeongeum','joseon-annals','pansori']);
   const active = confirmPick(start,'hunminjeongeum');
   assert.deepEqual(optionsAt(active), ['sejong','yi-sun-sin','jang-yeong-sil']);
   const draft = confirmPick(active,'sejong');
@@ -25,12 +25,13 @@ test('Joseon offers three transformations and resumes legacy drafts without chan
 
 test('Joseon preview cards never grant a move or trigger a placement', () => {
   const none = { passive:'pending', active:'pending', piece:'pending' };
-  for (const active of ['sejong','yi-sun-sin','jang-yeong-sil']) {
-    const w = { passive:'hunminjeongeum', active, piece:'haetae' };
+  for (const passive of optionsAt(['korea','tang'])) for (const active of ['sejong','yi-sun-sin','jang-yeong-sil']) {
+    const w = { passive, active, piece:'haetae' };
     const game = new AbilityGame({ w, b:none }).beginPlacement();
     assert.deepEqual(game.actions(), new AbilityGame({ w:none, b:none }).actions());
     const baseline = new AbilityGame({ w:{ ...none, piece:w.piece }, b:none }).beginPlacement();
     assert.equal(strategicScore(game,'w'), strategicScore(baseline,'w'));
+    assert.equal(createSkillScenario(passive), null);
     assert.equal(createSkillScenario(active), null);
   }
 });

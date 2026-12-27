@@ -54,7 +54,11 @@ export const skills: Record<Civilization, Record<Category, Skill[]>> = {
     ],
   },
   korea: {
-    passive: [pendingSkill('hunminjeongeum', '훈민정음', 'book')],
+    passive: [
+      pendingSkill('hunminjeongeum', '훈민정음', 'book'),
+      pendingSkill('joseon-annals', '조선왕조실록', 'scroll'),
+      pendingSkill('pansori', '판소리', 'drum'),
+    ],
     active: [
       pendingSkill('sejong', '세종대왕', 'crown'),
       pendingSkill('yi-sun-sin', '이순신', 'ship'),
