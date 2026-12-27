@@ -80,15 +80,15 @@ function Tide({direction,to}:{direction:number;to:Point}){
   </g>;
 }
 function Embark({from,to,boarding,pawn}:{from:Point;to:Point;boarding:boolean;pawn?:string}){
-  const a=boarding?to:from,b=boarding?from:to;
-  return <g className={boarding?"trojan-boarding":undefined} style={{"--ramp":TROJAN_RAMP_MS+"ms","--travel":TROJAN_TRAVEL_MS+"ms"} as CSSProperties}>
+  // Both directions use the same path from the pawn square to the horse.
+  return <g className={boarding?"trojan-boarding":"trojan-deploy"} style={{"--ramp":TROJAN_RAMP_MS+"ms","--travel":TROJAN_TRAVEL_MS+"ms"} as CSSProperties}>
     <g transform={at(from)}>
       <g transform={"rotate("+angle(from,to)+") scale("+Math.hypot(to.x-from.x,to.y-from.y)/100+" 1)"}><g className="world-ramp">
         <path d="M31 0H69" stroke="#744128" strokeWidth="8" strokeLinecap="round"/>
         <path d="M31 0H69" stroke="#f1ca87" strokeWidth="3" strokeLinecap="round"/>
       </g></g>
     </g>
-    <g transform={at(a)}><g className="world-cargo" style={{'--x':b.x-a.x+'px','--y':b.y-a.y+'px','--start':boarding?1:0,'--end':boarding?0:1} as CSSProperties}>
+    <g transform={at(to)}><g className="world-cargo" style={{'--x':from.x-to.x+'px','--y':from.y-to.y+'px'} as CSSProperties}>
       {pawn&&<image href={pawn} x="-43" y="-43" width="86" height="86"/>}
     </g></g>
   </g>;

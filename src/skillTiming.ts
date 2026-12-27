@@ -30,7 +30,7 @@ export const TROJAN_READY_MS = TROJAN_ARRIVAL_MS + 230;
 // Allow visual feedback to finish before a local flip or an untimed AI reply.
 export function greekActionDuration(game:AbilityGame,ply:number){
   const {before,action}=game.analysisStep(ply);
-  if(action.skill==="trojan")return TROJAN_READY_MS;
+  if(action.skill==="trojan" || action.skill==="deploy")return TROJAN_READY_MS;
   if(action.skill==="minotaur")return 1520;
   if(action.kind!=="move")return 0;
   const pieces=Object.values(before.pieces);

@@ -62,3 +62,9 @@ test("Greek skill impacts complete before the next untimed move",()=>{
     assert.equal(greekActionDuration(game,0),duration);
   }
 });
+
+test("deployment waits for the same ramp cycle as boarding",()=>{
+  const {game,steps}=createSkillScenario("trojan")!;
+  for(const step of steps)step.run(game);
+  assert.equal(greekActionDuration(game,2),TROJAN_READY_MS);
+});

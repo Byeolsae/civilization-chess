@@ -1,5 +1,5 @@
 import { UnderworldDoors } from './GreekEffects';
-import { TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
+import { TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
 import { WorldEffect } from './WorldEffects';
 import { passiveVisuals } from './passiveVisuals';
 import { MarsStrike } from './MarsStrike';
@@ -338,9 +338,14 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
   const cargo = [...playing].reverse().find(e=>e.skill==='deploy');
   useLayoutEffect(()=>{
     if(!cargo || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const piece=layer.current?.closest('.board')?.querySelector('[data-square="'+cargo.to+'"] .piece');
-    const motion=piece?.animate([{opacity:0},{opacity:0}],{duration:640});
-    return ()=>motion?.cancel();
+    const board=layer.current?.closest('.board');
+    const piece=board?.querySelector('[data-square="'+cargo.to+'"] .piece');
+    const slot=board?.querySelector('[data-square="'+cargo.from+'"] .trojan-passengers .empty');
+    // Keep the departing seat occupied until the ramp is fully extended.
+    const filled={fill:'#ffe6a4',stroke:'#ffe6a4',opacity:1};
+    const seat=slot?.animate([filled,filled],{duration:TROJAN_RAMP_MS});
+    const motion=piece?.animate([{opacity:0},{opacity:0}],{duration:TROJAN_ARRIVAL_MS});
+    return ()=>{seat?.cancel();motion?.cancel()};
   },[cargo]);
   const charm = [...playing].reverse().find(e => e.skill === 'cleopatra');
   useLayoutEffect(() => {
