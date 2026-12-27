@@ -108,7 +108,7 @@ export function assessMove(game: Chess, played: Choice): Assessment {
     const winner = variant && game.winner();
     if (winner) return leaf((winner===color?1:-1)*(MATE-ply));
     const checked = !(variant && game.state.duel) && game.isCheck();
-    const compulsory = checked || (variant && !!game.state.extraAction);
+    const compulsory = checked || (variant && (!!game.state.extraAction || !!game.state.vestaBonus || !!game.flameChoices.length));
     if (!variant && (game.isInsufficientMaterial() || game.isThreefoldRepetition() || game.isDrawByFiftyMoves()) && !checked)
       return leaf(0);
     const quiet = ply>1 && !compulsory;

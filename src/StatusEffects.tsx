@@ -1,3 +1,4 @@
+import { VestaMark } from './VestaFlame';
 import { useEffect, useState, type ReactNode } from 'react';
 import { translateUi } from './i18n';
 import type { Color, Square } from 'chess.js';
@@ -8,6 +9,8 @@ import './statusEffects.css';
 
 export function PieceStatusEffects({game,square}:{game:AbilityGame;square:Square}) {
   const p=game.unit(square);
+  const fire=p && game.state.vesta?.[p.owner];
+  const mark=p && fire?.carrier===p.id ? <VestaMark count={fire.count} bonus={game.state.vestaBonus===p.id}/> : null;
   const [page,setPage]=useState(0);
   const trojan=!!p && p.type==='n' && game.loadouts[p.owner].piece==='trojan';
   const hasEffects=!!p && (['shock','stun','disarm'] as const).some(kind=>effectActive(game.state,p,kind)) || !!p?.charmed || !!p?.question;
@@ -38,10 +41,10 @@ export function PieceStatusEffects({game,square}:{game:AbilityGame;square:Square
     if(judgment)pages.push({id:'judgment',node:judgment});
     if(trophies)pages.push({id:'glory',node:trophies});
     if(hasEffects)pages.push({id:'effects',node:effects});
-    return <span className="piece-status-effects trojan-status" aria-hidden="true">{pages.map((item,index)=><span key={item.id} className={`trojan-status-page ${index===page%pages.length?'visible':''}`}>{item.node}</span>)}</span>;
+    return <>{mark}<span className="piece-status-effects trojan-status" aria-hidden="true">{pages.map((item,index)=><span key={item.id} className={`trojan-status-page ${index===page%pages.length?'visible':''}`}>{item.node}</span>)}</span></>;
   }
-  if(!hasEffects&&!judgment&&!trophies)return null;
-  return <span className={`piece-status-effects ${glory>0&&judgment?'alternating-stacks':''}`} aria-hidden="true">{judgment}{effects}{trophies}</span>;
+  if(!hasEffects&&!judgment&&!trophies)return mark;
+  return <>{mark}<span className={`piece-status-effects ${glory>0&&judgment?'alternating-stacks':''}`} aria-hidden="true">{judgment}{effects}{trophies}</span></>;
 }
 export function Sandstorm({game,viewer,flipped}:{game:AbilityGame;viewer:Color;flipped:boolean}) {
   if(game.state.stormUntil[viewer]<=0||game.state.stormUntil[viewer]<game.state.turns[viewer])return null;

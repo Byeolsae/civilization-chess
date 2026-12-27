@@ -303,7 +303,7 @@ test("sandstorm starts at four deaths and lasts two opponent turns", () => {
   assert.equal(g.state.stormUsed.w, true);
   assert.equal(g.state.stormUntil.b, 2);
 });
-test("Poseidon cannot push off-board and Vesta blocks one effect", () => {
+test("Poseidon cannot push off-board and Vesta no longer blocks shock", () => {
   const g = create(
     { active: "poseidon" },
     {},
@@ -315,9 +315,9 @@ test("Poseidon cannot push off-board and Vesta blocks one effect", () => {
   g.perform(a);
   assert.equal(g.get("h4")?.type, "p");
   const v = create({ active: "vesta" }, { active: "zeus" });
-  skill(v, "vesta", undefined, "a3");
+  skill(v, "vesta", undefined, "a2");
   skill(v, "zeus", undefined, "a2");
-  assert.equal(v.unit("a2")?.effects.shock, undefined);
+  assert.ok(v.unit("a2")?.effects.shock);
 });
 test("variant castling and en passant preserve ordinary chess behavior", () => {
   const g = create({}, {}, "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");

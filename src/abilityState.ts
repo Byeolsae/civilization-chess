@@ -34,6 +34,8 @@ export type AbilityState = {
   pieces: Record<string, AbilityPiece>;
   zones: AbilityZone[];
   extraAction: string | null;
+  vesta?: Partial<Record<Color, {carrier?:string; count:number; origin?:Square; candidates?:string[]}>>;
+  vestaBonus?: string;
   laws?: Partial<Record<Color, RomanLaw>>;
 };
 

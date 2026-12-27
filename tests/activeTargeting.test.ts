@@ -14,7 +14,7 @@ test('wave drag selects the starting row or column and reverses world directions
 });
 test('area previews stay inside the board and match zone and wave geometry',()=>{
  assert.equal(activeArea('set','d4').length,9);
- assert.equal(activeArea('vesta','a1').length,4);
+ assert.deepEqual(activeArea('vesta','d4'),['d4']);
  assert.deepEqual(activeArea('alesia','c3'),['c3','c4','d3','d4']);
  assert.deepEqual(activeArea('pilum','b8'),['b8']);
  assert.equal(activeArea('poseidon','a4',0).length,8);

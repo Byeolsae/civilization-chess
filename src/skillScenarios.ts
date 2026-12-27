@@ -49,7 +49,14 @@ export function createSkillScenario(id: string): SkillScenario | null {
       add('백은 포위망을 자유롭게 통과해 e5로 진입합니다.',move('e4','e5'));
       add('흑의 두 번째 턴이 끝나면 목책이 무너지고 포위가 풀립니다.',move('h8','g8'));
       break;
-    case 'vesta': loadouts.b.active='zeus'; add('성화를 설치해 주변 아군을 한 번 보호합니다.',cast(id,'d5')); add('상대의 번개를 성화 보호가 막습니다.',cast('zeus','d4')); break;
+    case 'vesta':
+      pieces={a1:'K', h7:'k', d4:'P', c3:'N', e3:'B', d7:'r'};
+      add('아군 폰 하나를 선택해 성화를 줍니다.',cast(id,'d4'));
+      add('적 룩이 폰을 잡으면 주변의 아군이 계승 후보가 됩니다.',move('d7','d4'));
+      add('c3 나이트를 선택하면 성화가 옮겨붙습니다.',cast('vesta-heir','c3'));
+      add('계승한 나이트가 먼저 e4로 추가 이동합니다.',move('c3','e4'));
+      add('이어 일반 수로 비숍이 적 룩을 잡습니다.',move('e3','d4'));
+      break;
     case 'pilum': add('상대 기물에 인게임 무장 해제 표시가 나타납니다.',cast(id,'d6')); break;
     case 'trojan': pieces={a1:'K',h8:'k',d4:'N',c3:'P'}; add('인접한 폰을 목마에 태웁니다.',cast(id,'c3')); add('상대가 한 수를 둡니다.',move('h8','g8')); add('목마에서 폰을 인접한 빈 칸에 내립니다.',cast('deploy','e5')); break;
     case 'minotaur': pieces={a1:'K',h8:'k',d4:'N',d5:'r',e4:'P'}; add('땅이 갈라지고 주변 기물이 뛰어오른 뒤 착지하며 기절합니다. 피아 모두 각자 3턴 기절하며, 내 5번째 턴에 재사용할 수 있습니다.',cast(id)); break;

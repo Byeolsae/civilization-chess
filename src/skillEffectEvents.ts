@@ -43,6 +43,17 @@ export function skillEffects(action: AbilityAction, before: AbilityState, after:
     if (!old.square && p.square && p.revived && !old.revived && action.skill !== 'osiris') result.push({ skill: 'revive', from: p.square, to: p.square, squares: [p.square] });
   }
   if (action.quiz === false) result.push({ skill: 'sphinx', from: action.to, to: action.to, squares: [action.to] });
+  for (const owner of ['w','b'] as const) {
+    const old = before.vesta?.[owner], fire = after.vesta?.[owner];
+    if (!old) continue;
+    const from = old.origin ?? (old.carrier && before.pieces[old.carrier]?.square);
+    if (!from) continue;
+    if (!fire) result.push({skill:'vesta-out',from,to:from,squares:[from]});
+    else if (fire.carrier && fire.count>old.count && action.skill!=='vesta-heir') {
+      const to = after.pieces[fire.carrier]?.square;
+      if (to) result.push({skill:'vesta-heir',from,to,squares:[from,to]});
+    }
+  }
   for (const zone of before.zones) {
     if (zone.kind==='siege' && !after.zones.some(z=>z.id===zone.id)) {
       result.push({skill:'siege-end',from:zone.center,to:zone.center,squares:zone.squares});

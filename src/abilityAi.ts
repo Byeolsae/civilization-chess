@@ -82,7 +82,7 @@ export function chooseAbilityAction(
     if (!expert && depth<=0) return score(game,c);
     const maximize = game.turn()===c;
     const checked = expert && !game.state.duel && game.isCheck();
-    const compulsory = checked || !!game.state.extraAction;
+    const compulsory = checked || (!!game.state.extraAction || !!game.state.vestaBonus || !!game.flameChoices.length);
     const tactical = depth<=0 && !compulsory;
     let best = maximize ? -Infinity : Infinity;
     if (tactical) {

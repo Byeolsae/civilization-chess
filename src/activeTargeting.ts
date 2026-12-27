@@ -14,7 +14,7 @@ export function activeArea(skill: string, square: Square, direction?: number): S
   const x = square.charCodeAt(0) - 97, y = Number(square[1]);
   if (skill === 'poseidon' && direction !== undefined) return Array.from({ length: 8 }, (_, i) => direction < 2 ? `${'abcdefgh'[i]}${y}` as Square : `${square[0]}${i+1}` as Square);
   const result: Square[] = [];
-  const radius = ['set', 'vesta'].includes(skill) ? 1 : 0;
+  const radius = skill === 'set' ? 1 : 0;
   const min = skill === 'alesia' ? 0 : -radius, max = skill === 'alesia' ? 1 : radius;
   for (let dx = min; dx <= max; dx++) for (let dy = min; dy <= max; dy++) {
     if (x+dx >= 0 && x+dx < 8 && y+dy >= 1 && y+dy <= 8) result.push(`${'abcdefgh'[x+dx]}${y+dy}` as Square);

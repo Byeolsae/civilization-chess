@@ -101,6 +101,7 @@ export const abilityNames: Record<string, string> = {
   anubis: "아누비스",
   alesia: "카이사르",
   vesta: "베스타",
+  "vesta-heir": "성화 계승",
   pilum: "마르스",
   trojan: "목마 탑승",
   deploy: "목마 하차",
@@ -126,6 +127,7 @@ export function highlightsSquare(move: RecordedMove | undefined, square: Square)
 export class AbilityGame extends Chess {
   state: State;
   readonly loadouts: Loadouts;
+  private replayingLegacyVesta = false;
   private replayingLegacyAnubis = false;
   private placements?: Partial<Record<Color, PassivePlacement>>;
   private journal: { before: State; action: AbilityAction; move: Move }[] = [];
@@ -310,9 +312,10 @@ export class AbilityGame extends Chess {
         game.state.clocks = { ...clock };
       }
       // Older saved matches used an empty-square trap. Replay only, never a new action.
+      game.replayingLegacyVesta = action.skill === "vesta" && !game.unit(action.to);
       game.replayingLegacyAnubis = action.skill === "anubis" && !action.id;
       game.actionCache = null;
-      try { game.perform(action); } finally { game.replayingLegacyAnubis = false; game.actionCache = null; }
+      try { game.perform(action); } finally { game.replayingLegacyVesta = false; game.replayingLegacyAnubis = false; game.actionCache = null; }
     }
     if (game.state.clocks && data.clocks)
       for (const c of ["w", "b"] as Color[]) {
@@ -574,8 +577,44 @@ export class AbilityGame extends Chess {
         return other(c);
     return null;
   }
+  // Freeze the neighborhood at death, before a capture, shove or revival changes it.
+  private dropFlame(piece: ExtraPiece, square: Square) {
+    for (const owner of ["w","b"] as const) {
+      const fire = this.state.vesta?.[owner];
+      if (!fire || fire.carrier !== piece.id) continue;
+      const candidates = this.units().filter(p => p.owner === owner && p.type !== "k" &&
+        p.square && distance(square,p.square) === 1).map(p=>p.id);
+      if (fire.count >= 3 || !candidates.length) delete this.state.vesta![owner];
+      else this.state.vesta![owner] = {count:fire.count, origin:square, candidates};
+    }
+  }
+  get flameChoices(): AbilityAction[] {
+    const owner = this.turn();
+    const fire = this.state.vesta?.[owner];
+    if (!fire?.origin || this.state.duel || this.state.extraAction) return [];
+    return (fire.candidates ?? []).flatMap(id=>{
+      const piece = this.state.pieces[id];
+      return piece?.square && piece.owner === owner && piece.type !== "k" && distance(fire.origin!,piece.square)===1
+        ? [{kind:"skill" as const,skill:"vesta-heir",from:fire.origin!,to:piece.square}] : [];
+    });
+  }
+  private inheritFlame(owner: Color, square: Square) {
+    const carrier = this.unit(square)!;
+    const count = this.state.vesta![owner]!.count + 1;
+    this.state.vesta![owner] = {carrier:carrier.id,count};
+    this.state.vestaBonus = carrier.id;
+    // A blocked or pinned heir must never forfeit the player's ordinary move.
+    if (!this.actions().some(a=>a.kind==="move")) delete this.state.vestaBonus;
+  }
+  private startFlame(owner: Color) {
+    if (!this.state.vesta?.[owner]?.origin) return;
+    const choices = this.flameChoices;
+    if (!choices.length) delete this.state.vesta[owner];
+    else if (choices.length === 1) this.inheritFlame(owner,choices[0].to);
+  }
   private kill(p: ExtraPiece) {
     const square = p.square;
+    if (square && this.state.vesta) this.dropFlame(p,square);
     p.square = null;
     p.effects = {};
     delete p.judgment;
@@ -706,7 +745,7 @@ export class AbilityGame extends Chess {
   private skillCandidates(): AbilityAction[] {
     const c = this.turn(),
       out: AbilityAction[] = [];
-    if (this.state.extraAction) return out;
+    if (this.state.extraAction || this.state.vestaBonus) return out;
     const living = this.units().filter((p) => p.square),
       friendly = living.filter((p) => p.owner === c),
       enemies = living.filter((p) => p.owner !== c);
@@ -756,7 +795,9 @@ export class AbilityGame extends Chess {
           for (let j = i + 1; j < targets.length; j++)
             add(active, origin, targets[i].square!, { id: [targets[i].id, targets[j].id].join(",") });
       }
-      if (["set", "vesta"].includes(active) || (active === "anubis" && this.replayingLegacyAnubis))
+      if (active === "vesta" && !this.replayingLegacyVesta)
+        for (const p of friendly) if (p.type !== "k") add(active,origin,p.square!);
+      if (active === "set" || this.replayingLegacyVesta || (active === "anubis" && this.replayingLegacyAnubis))
         for (const s of SQUARES) if (!this.unit(s)) add(active, origin, s);
       if (active === "alesia")
         for (const s of SQUARES) {
@@ -905,12 +946,15 @@ export class AbilityGame extends Chess {
       return this.actionCache.actions.slice();
     if (this.winner()) return [];
     if (this.state.duel) return this.duelCandidates();
+    const heirs = this.flameChoices;
+    if (heirs.length) return heirs;
     const c = this.turn();
     const candidates = this.units()
       .filter(
         (p) =>
           p.owner === c &&
-          (!this.state.extraAction || p.id === this.state.extraAction),
+          (!this.state.extraAction || p.id === this.state.extraAction) &&
+          (!this.state.vestaBonus || p.id === this.state.vestaBonus),
       )
       .flatMap((p) => this.geometries(p));
     if (!exchangesOnly || this.has(c, "ballista") || this.has(c, "geobukseon")) candidates.push(...this.skillCandidates());
@@ -1025,7 +1069,8 @@ export class AbilityGame extends Chess {
       move = this.describe(action),
       actor = this.turn();
     try {
-      this.execute(action, move);
+      if (action.skill === "vesta-heir") this.inheritFlame(actor,action.to);
+      else this.execute(action, move);
       // Displacement, death and transport must never restore castling rights.
       for (const old of Object.values(before.pieces))
         if (old.square !== this.state.pieces[old.id].square) {
@@ -1054,7 +1099,7 @@ export class AbilityGame extends Chess {
       this.state.ply++;
       if (!this.state.duel) {
         this.updateLegion();
-        if (this.state.extraAction) this.state.turn = actor;
+        if (this.state.extraAction || before.vestaBonus || action.skill === "vesta-heir") this.state.turn = actor;
         else {
           const ended = before.duel ? this.turn() : actor;
           for (const p of this.units())
@@ -1070,9 +1115,16 @@ export class AbilityGame extends Chess {
           if (this.state.clocks && this.rules) this.state.clocks[ended] += this.rules.increment * 1000;
           this.state.turn = other(ended);
           this.beginTurn(this.state.turn);
+          this.startFlame(this.state.turn);
         }
       }
       this.sync();
+      if (before.vestaBonus) move.san = "성화 추가 이동 · " + move.san;
+      if (action.skill !== "vesta-heir" && this.state.vesta) {
+        const fire = this.state.vesta[this.turn()];
+        if (fire?.carrier && fire.count > (before.vesta?.[this.turn()]?.count ?? 0))
+          move.san += " · 성화 계승 " + this.state.pieces[fire.carrier].square;
+      }
       move.after = super.fen();
       this.journal.push({ before, action: structuredClone(action), move });
       return move;
@@ -1121,6 +1173,7 @@ export class AbilityGame extends Chess {
   }
   private execute(a: AbilityAction, record?: RecordedMove) {
     const c = this.turn();
+    delete this.state.vestaBonus;
     this.state.extraAction = null;
     if (this.state.duel) {
       this.executeDuel(a);
@@ -1279,7 +1332,10 @@ export class AbilityGame extends Chess {
     if (skill === "anubis" && a.id) {
       for (const id of a.id.split(",")) this.state.pieces[id].judgment = { caster: c, kills: 0 };
     }
-    if (["set", "vesta", "alesia"].includes(skill) || (skill === "anubis" && this.replayingLegacyAnubis && !a.id)) {
+    if (skill === "vesta" && q) {
+      (this.state.vesta ??= {})[c] = {carrier:q.id,count:0};
+    }
+    if (["set", "alesia"].includes(skill) || (skill === "vesta" && !q) || (skill === "anubis" && this.replayingLegacyAnubis && !a.id)) {
       const kind =
         skill === "set"
           ? "desert"
@@ -1417,6 +1473,8 @@ export class AbilityGame extends Chess {
     const p = this.unit(s);
     const notes: string[] = [];
     if (p) {
+      const flame = this.state.vesta?.[p.owner];
+      if (flame?.carrier === p.id) notes.push("성화 " + flame.count + "/3");
       if (p.judgment && !p.judgment.executedAt) notes.push(`심판 ${p.judgment.kills}/2`);
       if (p.lives > 1) notes.push("추가 목숨");
       if (p.glory) notes.push(`영광 ${p.glory}/3`);

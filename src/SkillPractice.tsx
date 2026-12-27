@@ -26,5 +26,5 @@ export const openings: Record<string, string> = {
   democracy: 'd6 → d4', philosophy: 'd6 → d4 · f3 → d4', olympics: 'd3 → d6 → e6',
   sparta: 'd6 → d4', mummy: 'd6 → d4', sphinx: 'd6 → d4', praetorian: 'd6 → d4',
   nile: 'd3 → e3', sandstorm: 'a1 → b1', pyramid: 'd4 · a1 → b1', roads: 'a4 · c2 → c4',
-  legion: 'd4', vesta: 'd5', anubis: 'd6 · g6', zeus: 'd5', poseidon: 'a5 →',
+  legion: 'd4', vesta: 'd4', anubis: 'd6 · g6', zeus: 'd5', poseidon: 'a5 →',
 };

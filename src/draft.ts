@@ -78,7 +78,7 @@ export const skills: Record<Civilization, Record<Category, Skill[]>> = {
     ],
     active: [
       { id: 'alesia', name: '카이사르', subtitle: '벗어날 수 없는 포위', description: '2×2 영역에 2턴 동안 상대가 드나들 수 없는 포위망을 만듭니다.', detail: '아군은 자유롭게 통과합니다. 킹 계열이 포함된 영역은 선택할 수 없습니다.', symbol: 'fence' },
-      { id: 'vesta', name: '베스타', subtitle: '꺼지지 않는 성화', description: '3턴 동안 성화 주변 8칸의 아군을 전투불능 효과에서 한 번 보호합니다.', detail: '기물마다 한 번 보호합니다. 적이 성화 칸에 들어오면 성화가 사라집니다.', symbol: 'flame' },
+      { id: 'vesta', name: '베스타', subtitle: '성화의 계승', description: '아군 하나에 성화를 줍니다. 사망하면 주변 8칸의 아군이 계승해 추가 이동합니다. 킹 제외 · 최대 3회 계승', detail: '내 턴 시작에 계승 기물로 한 번 이동한 뒤 평소대로 한 수 둡니다.', symbol: 'flame' },
       { id: 'pilum', name: '마르스', subtitle: '전쟁신의 창', description: '상대 하나를 무장 해제해 다음 자기 턴의 공격을 막습니다.', detail: '이동은 가능하며 상대의 다음 자기 턴이 끝나면 해제됩니다.', symbol: 'swords' },
     ],
     piece: [
