@@ -1,0 +1,37 @@
+.siege-wall { pointer-events:none; }
+.siege-building .siege-standard { animation:siege-plant 235ms var(--delay) both; }
+.siege-building .siege-stake { animation:siege-rise 140ms var(--delay) both; }
+.siege-falling .siege-standard { animation:siege-lower 270ms ease-in both; }
+.siege-falling .siege-stake { animation:siege-collapse 310ms var(--delay) ease-in both; }
+.siege-chip { animation:siege-splinter 410ms var(--delay) ease-out both; }
+.siege-dust { fill:#edc285; animation:siege-puff 375ms var(--delay) ease-out both; }
+@keyframes siege-plant {
+  0% { opacity:0; transform:translateY(-55px); }
+  65% { opacity:1; transform:translateY(3px); }
+  82% { transform:translateY(-3px); }
+  100% { transform:translateY(0); }
+}
+@keyframes siege-rise {
+  0% { opacity:0; transform:translateY(8px) scaleY(.05); }
+  72% { opacity:1; transform:scaleY(1.35); }
+  100% { transform:scaleY(1); }
+}
+@keyframes siege-lower {
+  to { opacity:0; transform:translateY(15px) rotate(25deg) scale(.5); }
+}
+@keyframes siege-collapse {
+  to { opacity:0; transform:translate(var(--drift),var(--drop)) rotate(var(--spin)) scale(.6); }
+}
+@keyframes siege-splinter {
+  0% { opacity:0; }
+  20% { opacity:1; }
+  100% { opacity:0; transform:translate(calc(-2 * var(--drift)),calc(-1.6 * var(--drop))) rotate(var(--spin)); }
+}
+@keyframes siege-puff {
+  0% { opacity:0; transform:scale(.3); }
+  20% { opacity:.78; }
+  100% { opacity:0; transform:translateY(-8px) scale(1.7); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .siege-falling,.siege-dust { display:none; }
+}

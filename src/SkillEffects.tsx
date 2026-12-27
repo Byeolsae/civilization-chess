@@ -1,3 +1,4 @@
+import SiegeWall from './SiegeWall';
 import { playChargeImpact } from './pieceSound';
 import { MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
 import BallistaShot from './BallistaShot';
@@ -73,8 +74,8 @@ function ChargeContacts({effect,flipped,victim}:{effect:SkillEffect; flipped:boo
 const CHARM_HIT_MS = 720;
 const MINOTAUR_JUMP_MS = 920;
 const MINOTAUR_DIZZY_DELAY_MS = MINOTAUR_JUMP_MS + 100;
-const colors: Record<string, string> = { zeus: '#c5eeff', poseidon: '#75d8ff', hades: '#be98ff', osiris: '#fbe3a0', set: '#e7bf7a', anubis: '#eac27b', judgment: '#f3c367', alesia: '#eeb98e', vesta: '#ffbc75', pilum: '#ffce9c', ballista: '#ffe1ac', minotaur: '#f3c98c', cleopatra: '#ffadd8', trojan: '#bcdfac', deploy: '#bcdfac', gladiator: '#efb2a3', shield: '#b7e8fc', revive: '#f5dfa7', sphinx: '#ceb9ff' };
-const labels: Record<string, string> = { 'guard-block':'근위 방어', judgment: '심장의 심판', shield: '방패 파괴', revive: '미라 부활', sphinx: '수수께끼 방어' };
+const colors: Record<string, string> = { zeus: '#c5eeff', poseidon: '#75d8ff', hades: '#be98ff', osiris: '#fbe3a0', set: '#e7bf7a', anubis: '#eac27b', judgment: '#f3c367', vesta: '#ffbc75', pilum: '#ffce9c', ballista: '#ffe1ac', minotaur: '#f3c98c', cleopatra: '#ffadd8', trojan: '#bcdfac', deploy: '#bcdfac', gladiator: '#efb2a3', shield: '#b7e8fc', revive: '#f5dfa7', sphinx: '#ceb9ff' };
+const labels: Record<string, string> = { 'siege-end':'포위망 해제', 'guard-block':'근위 방어', judgment: '심장의 심판', shield: '방패 파괴', revive: '미라 부활', sphinx: '수수께끼 방어' };
 export default function SkillEffects({ game, flipped, players }: { game: Chess; flipped: boolean; players: Players }) {
   const count = game.history().length;
   const previous = useRef({ game, count, flipped, state: game instanceof AbilityGame ? structuredClone(game.state) : null });
@@ -290,7 +291,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     const effects = skillEffects(action, old.state, game.state).map(effect => ({ ...effect, id: ++serial.current }));
     if (!effects.length) return;
     setPlaying(current => [...current, ...effects].slice(-8));
-    setAnnouncement(effects.map(e => `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
+    setAnnouncement(effects.map(e => e.skill === 'siege-end' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
     const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block') ? 1700 : effects.some(e => e.skill === 'judgment') ? 3600 : effects.some(e => ['osiris', 'revive', 'judgment', 'anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => e.skill === 'cleopatra') ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : 1250);
     timers.current.add(timer);
   }, [game, count, flipped]);
@@ -307,7 +308,10 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
   }))}<div ref={layer} className="skill-effects" aria-live="polite" aria-atomic="true">
     <span className="sr-only">{translateUi(announcement)}</span>
     <svg viewBox="0 0 800 800" aria-hidden="true" className="skill-fx-svg">
-      {translateUi(playing.filter(effect => effect.skill !== 'minotaur').map(effect => <Effect key={effect.id} effect={effect} flipped={flipped} soulSrcs={effect.souls?.map(sprite)} ghostSrc={effect.victim ? (() => { const p=effect.victim; const special=specialPieceVariant(p.type,game instanceof AbilityGame ? game.loadouts[p.owner].piece : undefined,p.lives,p.revived); return special ? `/pieces/special/${p.owner}-${special}.svg` : `/pieces/${civilizationAppearance[players[p.owner]]}/${p.owner}${p.type.toUpperCase()}.svg`; })() : undefined} />))}
+      {game instanceof AbilityGame && game.state.zones.filter(z=>z.kind==='siege').map(zone=>
+        <SiegeWall key={zone.id} squares={zone.squares} flipped={flipped}
+          phase={playing.some(e=>e.siegeId===zone.id)?'building':'standing'}/>)}
+      {translateUi(playing.filter(effect => effect.skill !== 'minotaur' && effect.skill !== 'alesia').map(effect => <Effect key={effect.id} effect={effect} flipped={flipped} soulSrcs={effect.souls?.map(sprite)} ghostSrc={effect.victim ? (() => { const p=effect.victim; const special=specialPieceVariant(p.type,game instanceof AbilityGame ? game.loadouts[p.owner].piece : undefined,p.lives,p.revived); return special ? `/pieces/special/${p.owner}-${special}.svg` : `/pieces/${civilizationAppearance[players[p.owner]]}/${p.owner}${p.type.toUpperCase()}.svg`; })() : undefined} />))}
     </svg>
     {translateUi(playing.length > 0 && <div key={playing.at(-1)!.id} className="skill-fx-title" aria-hidden="true">{translateUi(abilityNames[playing.at(-1)!.skill] ?? labels[playing.at(-1)!.skill] ?? '스킬 발동')}</div>)}
   </div></>;
@@ -319,6 +323,7 @@ function screenDirection(direction: number | undefined, flipped: boolean) {
 function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffect; flipped: boolean; ghostSrc?: string; soulSrcs?: string[] }) {
   const from = boardPoint(e.from, flipped), to = boardPoint(e.to, flipped);
   const color = colors[e.skill] ?? '#f6d58d';
+  if (e.skill === 'siege-end') return <SiegeWall squares={e.squares} flipped={flipped} phase="falling"/>;
   if (e.skill === 'geobukseon') {
     const length = Math.hypot(to.x-from.x,to.y-from.y);
     const angle = Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI;
@@ -352,7 +357,7 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
   if (e.skill === 'set') return <g className="skill-fx skill-fx-set"><ellipse className="set-dust" cx={to.x} cy={to.y} rx="138" ry="118" /></g>;
   const beam = ['pilum', 'cleopatra', 'trojan', 'deploy', 'gladiator'].includes(e.skill);
   const portal = ['osiris', 'hades', 'anubis', 'trojan', 'deploy', 'gladiator', 'revive'].includes(e.skill);
-  const zone = ['set', 'vesta', 'alesia'].includes(e.skill);
+  const zone = ['set', 'vesta'].includes(e.skill);
   const direction = screenDirection(e.direction, flipped);
   const waveStyle = { '--wave-duration': `${POSEIDON_WAVE_MS}ms`, '--wave-x': `${direction === 0 ? 800 : direction === 1 ? -800 : 0}px`, '--wave-y': `${direction === 2 ? -800 : direction === 3 ? 800 : 0}px` } as CSSProperties;
   return <g style={{ color, '--wave-duration': `${POSEIDON_WAVE_MS}ms` } as CSSProperties} className={`skill-fx skill-fx-${e.skill}`}>

@@ -265,22 +265,23 @@ function GameSession({online,practice,onReset,onExit}: {
   const analyze = !practice && status.over && history.length ? () => setAnalyzing(true) : undefined;
   useEffect(() => { setAnalyzing(false); }, [game, status.over]);
   const turn = game.turn();
-  const autoFlipPrevious = useRef({ game, count: history.length });
+  const sieges = game instanceof AbilityGame ? game.state.zones.filter(z=>z.kind==='siege').length : 0;
+  const autoFlipPrevious = useRef({ game, count: history.length, sieges });
   useEffect(() => {
     const previous = autoFlipPrevious.current;
-    autoFlipPrevious.current = { game, count: history.length };
+    autoFlipPrevious.current = { game, count: history.length, sieges };
     if (!started || settings.mode !== 'local' || status.over) return;
     // Finish the move/skill effect before handing the board to the next player.
     const newAction = previous.game === game && history.length > previous.count;
     const action = newAction && game instanceof AbilityGame ? JSON.parse(game.history().at(-1)!) as AbilityAction : undefined;
     const blockedRoyalAttack=action?.kind==='move' && game instanceof AbilityGame && game.unit(action.to)?.type==='k' && !!game.unit(action.from);
-    const delay = newAction ? blockedRoyalAttack ? 1800 : action?.skill === 'poseidon' ? POSEIDON_EFFECT_MS + 120 : action?.skill === 'ballista' ? BALLISTA_EFFECT_MS + 120 : action?.skill === 'hades' ? 2800 : lastMove?.flags.includes('s') ? 1300 : 360 : 0;
+    const delay = newAction ? blockedRoyalAttack ? 1800 : action?.skill === 'poseidon' ? POSEIDON_EFFECT_MS + 120 : action?.skill === 'ballista' ? BALLISTA_EFFECT_MS + 120 : action?.skill === 'hades' ? 2800 : lastMove?.flags.includes('s') ? 1300 : previous.sieges > sieges ? 650 : 360 : 0;
     const timer = setTimeout(() => {
       dragRef.current = null; setDragVisual(null); setSelected(null);
       setFlipped((placementOwner ?? turn) === 'b');
     }, delay);
     return () => clearTimeout(timer);
-  }, [game, turn, history.length, started, settings.mode, status.over, placementOwner]);
+  }, [game, turn, history.length, started, settings.mode, status.over, placementOwner, sieges]);
   const ranks = flipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
   const files = (flipped ? 'hgfedcba' : 'abcdefgh').split('');
   const topColor: Color = flipped ? 'w' : 'b';
@@ -549,7 +550,7 @@ function GameSession({online,practice,onReset,onExit}: {
                 const square = `${file}${rank}` as Square;
                 const piece = game.get(square);
                 const possible = moves.some(move => move.to === square); const abilityNote = game instanceof AbilityGame ? game.squareNote(square) : ''; const viewer = settings.mode !== 'local' ? settings.humanColor : game.turn(); const fogged = game instanceof AbilityGame && game.state.stormUntil[viewer] > 0 && game.state.stormUntil[viewer] >= game.state.turns[viewer] && (viewer === 'w' ? rank >= 5 : rank <= 4);
-                const markerNote = abilityNote.split(' · ').filter(note => !note.startsWith('영광 ') && !note.startsWith('재사용 ') && !note.startsWith('심판 ') && !note.startsWith('탑승 ') && !['행동불가', '무장해제', '매혹', '추가 목숨', '사막', '피라미드', '도로'].includes(note)).join(' · ');
+                const markerNote = abilityNote.split(' · ').filter(note => !note.startsWith('영광 ') && !note.startsWith('재사용 ') && !note.startsWith('심판 ') && !note.startsWith('탑승 ') && !['행동불가', '무장해제', '매혹', '추가 목숨', '사막', '피라미드', '도로', '포위망'].includes(note)).join(' · ');
                 const cooldownUnit = game instanceof AbilityGame ? game.unit(square) : undefined;
                 const cooldownTurns = game instanceof AbilityGame && cooldownUnit ? Math.max(0, cooldownUnit.cooldownUntil - game.state.turns[cooldownUnit.owner]) : 0;
                 const checked = piece?.type === 'k' && piece.color === game.turn() && game.isCheck();

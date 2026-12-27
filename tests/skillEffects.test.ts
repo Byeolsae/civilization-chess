@@ -55,3 +55,26 @@ test('royal interception identifies attacker, king and guard separately from dir
  const previous=structuredClone(direct.state),hit={kind:'move' as const,from:'d4' as const,to:'d2' as const};
  direct.perform(hit);assert.equal(skillEffects(hit,previous,direct.state)[0].skill,'shield');
 });
+
+test('Caesar builds one perimeter, maintains it for two enemy turns and breaks it once', () => {
+  const g = new AbilityGame({w:{...none,active:'alesia'},b:none},'7k/8/3p4/8/4P3/8/8/K7 w - - 0 1');
+  const step = (from:string,to:string,skill?:string) => {
+    const before = g.snapshot();
+    const action = g.actions().find(a => a.from===from && a.to===to && a.skill===skill);
+    assert.ok(action);
+    g.perform(action);
+    return skillEffects(action,before,g.state);
+  };
+  const walls = step('a1','d5','alesia');
+  assert.equal(walls[0].siegeId,g.state.zones[0].id);
+  assert.deepEqual(step('d6','d5'),[]);
+  assert.deepEqual(step('e4','e5'),[]);
+  assert.ok(!g.actions().some(a=>a.from==='d5' && a.to==='d4'));
+  const collapse = step('h8','g8');
+  assert.equal(collapse.length,1);
+  assert.equal(collapse[0].skill,'siege-end');
+  assert.deepEqual(new Set(collapse[0].squares),new Set(['d5','e5','d6','e6']));
+  assert.equal(g.state.zones.length,0);
+  g.undo();
+  assert.equal(g.state.zones[0].id,walls[0].siegeId);
+});
