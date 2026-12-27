@@ -31,7 +31,7 @@ function Side({record,side,landscape=false}:{record:RecordSummary;side:Color;lan
     <div className="archive-skills">{categories.map(cat=>{
       const skill = skills[civ][cat.id].find(s=>s.id===loadouts?.[side][cat.id]);
       return <span key={cat.id} title={skill?t(skill.description):undefined}>
-        <small>{ko?cat.name:cat.english}</small> {skill && !skill.pending?t(skill.name):'—'}
+        <small>{ko?cat.name:cat.english}</small> {skill?t(skill.name):'—'}
       </span>;
     })}</div></div>
   </div>;

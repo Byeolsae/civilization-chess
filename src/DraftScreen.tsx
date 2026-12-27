@@ -216,7 +216,7 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
   const selectedSkill = currentCards?.find(card => card.id === choice);
   const blocked = locking || transitioning || aiTurn || onlineWaiting;
   useEffect(() => {
-    if (!hovered || blocked) return;
+    if (!hovered || hovered.pending || blocked) return;
     const timer = window.setTimeout(() => setPreview(hovered), 800);
     return () => window.clearTimeout(timer);
   }, [hovered, blocked]);
@@ -307,8 +307,8 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
             <Sparkles size={32}/>
             <strong>{selectedSkill ? translateUi(selectedSkill.name) : translateUi(category.name)}</strong>
             <p>{translateUi(selectedSkill?.detail || category.description)}</p>
-            {selectedSkill && <button type="button" disabled={blocked} onClick={() => setPreview(selectedSkill)}>{translateUi('시연 보기')}</button>}
-            <small>{ko ? '카드에 마우스를 잠시 올려두면 시연이 시작됩니다.' : 'Hover over a card to preview the skill.'}</small>
+            {selectedSkill && !selectedSkill.pending && <button type="button" disabled={blocked} onClick={() => setPreview(selectedSkill)}>{translateUi('시연 보기')}</button>}
+            <small>{currentCards.every(card=>card.pending) ? translateUi('효과 준비 중') : ko ? '카드에 마우스를 잠시 올려두면 시연이 시작됩니다.' : 'Hover over a card to preview the skill.'}</small>
           </div>}</div>
         </div>:<CivilizationPicker banned={banned} rosterOnly key={`civilizations-${picks.length}`} picks={picks} settings={settings} choice={choice} color={step.color} disabled={locking||transitioning||aiTurn||onlineWaiting} onChoose={setChoice}/>}
       </div>

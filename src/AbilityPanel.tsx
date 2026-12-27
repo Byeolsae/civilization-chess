@@ -1,3 +1,4 @@
+import { previewActives } from './draft';
 import DuelArena from './DuelArena';
 import { SphinxRiddle } from './SphinxRiddle';
 import { translateUi } from './i18n';
@@ -65,7 +66,9 @@ export function AbilityPanel({
         {translateUi(colorNames[c])} ·{translateUi(" ")}
         {translateUi(game.state.extraAction
           ? "올림픽: 방금 포획한 기물로 추가 행동"
-          : game.loadouts[c].active === "pending"
+          : previewActives.has(game.loadouts[c].active)
+            ? "효과 준비 중"
+            : game.loadouts[c].active === "pending"
               ? "등록된 액티브 없음"
               : game.state.activeUsed[c]
                 ? "일회용 액티브 사용 완료"

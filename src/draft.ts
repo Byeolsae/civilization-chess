@@ -13,6 +13,10 @@ export const categories: { id: Category; name: string; english: string; descript
   { id: 'active', name: '액티브', english: 'ACTIVE', description: '전세를 바꿀 단 한 번의 힘을 선택하세요.' },
   { id: 'piece', name: '기물 스킬', english: 'SPECIAL PIECE', description: '전장을 이끌 특별한 기물을 선택하세요.' },
 ];
+function pendingSkill(id: string, name: string, symbol: string): Skill {
+  return { id, name, symbol, pending: true, subtitle: '준비 중', description: '효과 준비 중', detail: '현재 대전에는 효과가 적용되지 않습니다.' };
+}
+
 export const skills: Record<Civilization, Record<Category, Skill[]>> = {
   ...Object.fromEntries(civilizations.map(civ => [civ.id, { passive: [], active: [], piece: [] } as Record<Category, Skill[]>])) as Record<Civilization, Record<Category, Skill[]>>,
   greece: {
@@ -50,7 +54,12 @@ export const skills: Record<Civilization, Record<Category, Skill[]>> = {
     ],
   },
   korea: {
-    passive: [], active: [],
+    passive: [pendingSkill('hunminjeongeum', '훈민정음', 'book')],
+    active: [
+      pendingSkill('sejong', '세종대왕', 'crown'),
+      pendingSkill('yi-sun-sin', '이순신', 'ship'),
+      pendingSkill('jang-yeong-sil', '장영실', 'orbit'),
+    ],
     piece: [
       { id: 'geobukseon', name: '거북선', subtitle: '룩의 변신', description: '아군 룩이 모두 거북선으로 바뀝니다.', detail: '가로와 세로로 이동하고 포획합니다.', symbol: 'crosshair' },
       { id: 'haetae', name: '해태', subtitle: '나이트의 변신', description: '아군 나이트가 모두 해태로 바뀝니다.', detail: '다른 기물을 뛰어넘어 L자로 이동하고 포획합니다.', symbol: 'shield' },
@@ -77,6 +86,10 @@ export const skills: Record<Civilization, Record<Category, Skill[]>> = {
 };
 
 for (const categories of Object.values(skills)) for (const cards of Object.values(categories)) for (const card of cards) { if (experimentalRules[card.id]) card.detail = experimentalRules[card.id]; }
+
+export const previewActives = new Set(Object.values(skills).flatMap(civ =>
+  civ.active.filter(card => card.pending).map(card => card.id)
+));
 
 export const draftSteps = [
   { category: 'civilization', color: 'w' }, { category: 'civilization', color: 'b' },
@@ -129,8 +142,8 @@ export function validLoadouts(players: Players, value: unknown): value is Loadou
   const data = value as Loadouts;
   return (['w', 'b'] as Color[]).every(color => categories.every(({ id }) => {
     const cards = skills[players[color]]?.[id];
-    // Older Joseon matches predate the optional piece designs.
-    if (players[color] === 'korea' && id === 'piece' && data[color]?.piece === 'pending') return true;
+    // Older Joseon saves may have skipped any of these slots.
+    if (players[color] === 'korea' && data[color]?.[id] === 'pending') return true;
     return cards && (cards.length ? cards.some(skill => skill.id === data[color]?.[id]) : data[color]?.[id] === 'pending');
   }));
 }
@@ -143,9 +156,9 @@ export function restoreDraft(raw: string | null): string[] {
     let validated: string[] = [];
     for (const pick of data) {
       if (!optionsAt(validated).includes(pick)) {
-        // Resume old Joseon drafts at the new piece choice.
+        // Resume old Joseon drafts at the first newly available choice.
         const step = draftSteps[validated.length];
-        if (pick === 'pending' && step.category === 'piece' && validated[step.color === 'w' ? 0 : 1] === 'korea') return validated;
+        if (pick === 'pending' && step.category !== 'civilization' && validated[step.color === 'w' ? 0 : 1] === 'korea') return validated;
         return [];
       }
       validated.push(pick);

@@ -1,3 +1,4 @@
+import { strategicScore } from '../src/strategicScore';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -8,12 +9,30 @@ import { pieceSkillInfo } from '../src/pieceSkills';
 import { confirmPick, optionsAt, restoreDraft, validLoadouts } from '../src/draft';
 
 test('Joseon offers three transformations and resumes legacy drafts without changing saved games', () => {
-  const draft = confirmPick(['korea'], 'tang');
+  const start = confirmPick(['korea'], 'tang');
+  assert.deepEqual(restoreDraft(JSON.stringify([...start,...Array(6).fill('pending')])), start);
+  assert.deepEqual(optionsAt(start), ['hunminjeongeum']);
+  const active = confirmPick(start,'hunminjeongeum');
+  assert.deepEqual(optionsAt(active), ['sejong','yi-sun-sin','jang-yeong-sil']);
+  const draft = confirmPick(active,'sejong');
   assert.deepEqual(optionsAt(draft), ['geobukseon', 'haetae', 'hwacha']);
   assert.deepEqual(restoreDraft(JSON.stringify([...draft, 'pending', 'pending'])), draft);
   const none = { passive:'pending', active:'pending', piece:'pending' };
   assert.ok(validLoadouts({ w:'korea', b:'tang' }, { w:none, b:none }));
+  assert.ok(validLoadouts({ w:'korea', b:'tang' }, { w:{...none,piece:'haetae'}, b:none }));
   assert.ok(!validLoadouts({ w:'korea', b:'tang' }, { w:{...none,piece:'ballista'}, b:none }));
+});
+
+test('Joseon preview cards never grant a move or trigger a placement', () => {
+  const none = { passive:'pending', active:'pending', piece:'pending' };
+  for (const active of ['sejong','yi-sun-sin','jang-yeong-sil']) {
+    const w = { passive:'hunminjeongeum', active, piece:'haetae' };
+    const game = new AbilityGame({ w, b:none }).beginPlacement();
+    assert.deepEqual(game.actions(), new AbilityGame({ w:none, b:none }).actions());
+    const baseline = new AbilityGame({ w:{ ...none, piece:w.piece }, b:none }).beginPlacement();
+    assert.equal(strategicScore(game,'w'), strategicScore(baseline,'w'));
+    assert.equal(createSkillScenario(active), null);
+  }
 });
 
 test('Joseon special pieces capture with their base moves and retain appearance after undo', () => {

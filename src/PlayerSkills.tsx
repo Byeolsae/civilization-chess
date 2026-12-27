@@ -22,7 +22,7 @@ export default function PlayerSkills({ rail, dial, inactive, onInspect, game, co
   const law = romanLaws.find(l => l.id === game.state.laws?.[color]);
   const cards = categories.flatMap(category => {
     if (rail && category.id !== rail) return [];
-    const card = skills[civilization][category.id].find(s => !s.pending && s.id === game.loadouts[color][category.id]);
+    const card = skills[civilization][category.id].find(s => s.id === game.loadouts[color][category.id]);
     return card ? [{ category, card }] : [];
   });
   if (!cards.length) return null;
@@ -33,7 +33,7 @@ export default function PlayerSkills({ rail, dial, inactive, onInspect, game, co
       {meters.length>1 ? <PieceMeters meters={meters} card={cards[0].card}
         inactive={inactive}
         onInspect={()=>{dialog.current?.showModal();onInspect?.(true);}}/> : <SkillDial reference passive={rail==='passive'} piece={rail==='piece'} orbit={rail==='passive'} card={cards[0].card} name={cards[0].card.name} label={title}
-        status={law ? law.name : ko?'자동 적용':'Automatic'} {...dial} chargingSquare={meters[0]?.square} hint={ko?'스킬 설명':'Skills'}
+        {...dial} status={cards[0].card.pending ? t('준비 중') : dial?.status ?? law?.name ?? (ko?'자동 적용':'Automatic')} chargingSquare={meters[0]?.square} hint={ko?'스킬 설명':'Skills'}
         disabled={false} onClick={()=>{dialog.current?.showModal();onInspect?.(true);}}/>}
     </> : <button className="player-skills" aria-haspopup="dialog" aria-label={title} onClick={() => dialog.current?.showModal()}>
       <BookOpen size={20} />{label}

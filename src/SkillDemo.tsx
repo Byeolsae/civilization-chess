@@ -41,7 +41,7 @@ export default function SkillDemo({skill,civilization,onClose,compact=false}:{co
   // Keep the paused scenario, but remove duplicate board and law controls during practice.
   if (practice.active) return null;
   return <aside className={`skill-demo ${compact?'skill-demo-compact':''}`} role="region" aria-labelledby={title}>
-    <header><div><small>{translateUi("인게임 시연 · 백 진영 예시")}</small><h3 id={title}>{translateUi(skill.name)}</h3></div><button onClick={onClose} aria-label={translateUi("시연 닫기")}><X size={19}/></button></header>
+    <header><div><small>{translateUi(skill.pending?"효과 준비 중":"인게임 시연 · 백 진영 예시")}</small><h3 id={title}>{translateUi(skill.name)}</h3></div><button onClick={onClose} aria-label={translateUi("시연 닫기")}><X size={19}/></button></header>
     {translateUi(scenario?<>
       <div className="demo-visual"><SkillDemoBoard game={scenario.game} civilization={civilization} storm={skill.id==='sandstorm'} step={step}/></div><div className="demo-explanation">
       {!compact && <button className="try-skill" onClick={()=>{setPlaying(false);practice.start({skill,civilization});}}>{locale==='ko'?'직접 해보기':'Try it yourself'}</button>}
@@ -51,6 +51,6 @@ export default function SkillDemo({skill,civilization,onClose,compact=false}:{co
       <ol className="demo-chapters"><li className={step===0?'is-current':''}><span>{translateUi("준비")}</span>{translateUi(scenario.intro)}</li>{translateUi(scenario.steps.map((scene,index)=><li key={index} className={step===index+1?'is-current':''} aria-current={step===index+1?'step':undefined}><span>{translateUi(String(index+1).padStart(2,'0'))}</span>{translateUi(scene.text)}</li>))}</ol></details>:<>      <div className="demo-rules"><strong>{translateUi("사용 방법과 효과")}</strong><p>{translateUi(skill.description)}</p><p>{translateUi(skill.detail)}</p></div>
       <ol className="demo-chapters"><li className={step===0?'is-current':''}><span>{translateUi("준비")}</span>{translateUi(scenario.intro)}</li>{translateUi(scenario.steps.map((scene,index)=><li key={index} className={step===index+1?'is-current':''} aria-current={step===index+1?'step':undefined}><span>{translateUi(String(index+1).padStart(2,'0'))}</span>{translateUi(scene.text)}</li>))}</ol></> }</div>
     </>:<p className="demo-caption">{translateUi("구현 준비 중인 스킬입니다. 현재 대전에는 효과가 적용되지 않습니다.")}</p>)}
-    <small className="demo-hint">{translateUi("시연 전용 대전 · 실제 선택과 대전에 영향 없음 · Esc로 닫기")}</small>
+    {!skill.pending && <small className="demo-hint">{translateUi("시연 전용 대전 · 실제 선택과 대전에 영향 없음 · Esc로 닫기")}</small>}
   </aside>;
 }

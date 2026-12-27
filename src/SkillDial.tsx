@@ -18,7 +18,7 @@ export default function SkillDial({card,name,status,hint,label,reference,passive
   const Icon = deploy ? ArrowDownToLine : piece ? Swords : Zap;
   const circulating = orbit && card && !card.pending && !spent && !cooldown;
   const segments = Math.max(1, capacity);
-  const filled = spent || !card ? 0 : Math.max(0, segments - cooldown - uses);
+  const filled = spent || !card || card.pending ? 0 : Math.max(0, segments - cooldown - uses);
   const progress = (compact || cooldown>0) && chargingSquare ? chargingSquare+' · '+filled+'/'+segments : null;
   const gap = segments === 1 ? 0 : 6;
   const ko = useLocale() === 'ko';

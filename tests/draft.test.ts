@@ -26,13 +26,14 @@ test('all registered civilizations each have all twelve nonempty piece assets', 
 test('configured civilizations offer three cards; new civilizations have no invented skills', () => {
   const ids = new Set<string>();
   for (const civ of civilizations) for (const category of categories) {
-    assert.equal(skills[civ.id][category.id].length, ['greece', 'egypt', 'rome'].includes(civ.id) || (civ.id === 'korea' && category.id === 'piece') ? 3 : 0);
+    const expected = civ.id === 'korea' ? (category.id === 'passive' ? 1 : 3) : ['greece','egypt','rome'].includes(civ.id) ? 3 : 0;
+    assert.equal(skills[civ.id][category.id].length, expected);
     for (const skill of skills[civ.id][category.id]) {
       assert.ok(!ids.has(skill.id)); ids.add(skill.id);
       assert.ok(skill.name && skill.description && skill.detail);
     }
   }
-  assert.equal(ids.size, 30);
+  assert.equal(ids.size, 34);
 });
 
 test('picks follow both civilizations then paired passive, active and piece choices', () => {
@@ -92,7 +93,8 @@ test('all selectable civilization pairings complete, reload and save with pendin
     while (!completeDraft(draft)) {
       assert.deepEqual(restoreDraft(JSON.stringify(draft)), draft);
       const choices = optionsAt(draft);
-      assert.equal(choices.length, 3);
+      if (choices.length === 1) assert.deepEqual(choices, ['hunminjeongeum']);
+      else assert.equal(choices.length, 3);
       draft = confirmPick(draft, choices[0]);
     }
     const ready = completeDraft(draft)!;

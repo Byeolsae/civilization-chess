@@ -1,3 +1,4 @@
+import { previewActives } from './draft';
 import type { Color } from 'chess.js';
 import type { AbilityGame, AbilityAction } from './AbilityGame';
 import { effectActive } from './abilityState';
@@ -20,7 +21,7 @@ export function strategicScore(game: AbilityGame, perspective: Color) {
     const democracy = game.has(side,'democracy');
     const turn = game.state.turns[side];
     let points = 0;
-    if (!game.state.activeUsed[side] && game.loadouts[side].active!=='pending')
+    if (!game.state.activeUsed[side] && game.loadouts[side].active!=='pending' && !previewActives.has(game.loadouts[side].active))
       points += game.state.ply<8 ? 115 : 70;
     if (army.filter(p=>p.type==='b').length>=2) points+=30;
     for (const p of army) {

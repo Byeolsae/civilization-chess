@@ -224,6 +224,7 @@
   animation: none;
 }
 .draft-selection-room .passive-symbol-options { gap: 22px; }
+.draft-selection-room .passive-symbol-option:only-child { grid-column: 2; }
 .draft-selection-room .passive-symbol-options .passive-symbol-option {
   display: flex;
   flex-direction: column;

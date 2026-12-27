@@ -11,13 +11,13 @@ import './activeTargeting.css';
 export function ActiveButton({game,target,owner,onToggle,civilization}:{civilization:Players[Color];game:AbilityGame;target:ActiveTargeting;owner:Color;onToggle:()=>void}) {
   const card=skills[civilization].active.find(s=>s.id===target.skill);
   const used=game.state.activeUsed[owner];
-  const name=abilityNames[target.skill]??'액티브';
+  const name=card?.name??abilityNames[target.skill]??'액티브';
   return <aside className="active-rail" aria-label={translateUi("일회용 능력")}>
     <SkillDial card={card} name={name} armed={target.armed} spent={used}
-      label={translateUi(name+' '+(used?'사용 완료':'사용'))}
-      status={used?'사용 완료':target.skill==='pending'?'없음':target.armed?'취소':target.actions.length?'1회':'사용 불가'}
+      label={card?.pending ? [translateUi(name), translateUi('준비 중')].join(' ') : translateUi(name+' '+(used?'사용 완료':'사용'))}
+      status={card?.pending?'준비 중':used?'사용 완료':target.skill==='pending'?'없음':target.armed?'취소':target.actions.length?'1회':'사용 불가'}
       disabled={!target.actions.length&&!target.armed} onClick={onToggle}
-      hint={used?'이미 사용한 능력입니다':target.actions.length?'선택 후 보드에서 대상을 지정하세요':'현재 사용할 수 있는 대상이 없습니다'}/>
+      hint={card?.pending?card.detail:used?'이미 사용한 능력입니다':target.actions.length?'선택 후 보드에서 대상을 지정하세요':'현재 사용할 수 있는 대상이 없습니다'}/>
   </aside>;
 }
 export function ActiveGuide({game,target,players}:{game:AbilityGame;target:ActiveTargeting;players:Players}) {
