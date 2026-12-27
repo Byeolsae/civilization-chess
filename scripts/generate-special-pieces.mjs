@@ -4,6 +4,65 @@ const out = fileURLToPath(new URL('../public/pieces/special/', import.meta.url))
 mkdirSync(out, { recursive: true });
 // Shared 100-unit silhouette, outline and pedestal match the ordinary chess set.
 const designs = {
+  geobukseon: ['joseon', `
+    <!-- Two battened sails, behind the armoured deck. -->
+    <path d="M43 43V8M68 45V14" fill="none" stroke-width="3"/>
+    <path d="M33 11L55 15Q52 25 55 38H30Q34 25 33 11ZM62 17L76 23Q75 32 79 42L61 39Z"/>
+    <path d="M34 13L54 17 53 21 34 18ZM63 19L75 24V28L63 24Z" fill="TRIM" stroke="none"/>
+    <path d="M33 20L54 23M32 28L53 30M62 26L76 30M62 33L77 36" fill="none" stroke-width="1.6"/>
+    <!-- The hull and shell share the full gunwale. -->
+    <path d="M12 52Q49 21 89 52Z"/>
+    <path d="M28 42L26 32 36 39ZM41 38L42 28 49 37ZM54 37L58 27 62 38ZM68 40L75 31 76 43ZM79 45L86 39 85 49Z" fill="TRIM" stroke-width="2"/>
+    <path d="M36 52Q38 44 44 38M66 52Q64 44 57 38M29 46H76" fill="none" stroke-width="1.8"/>
+    <path d="M18 53L17 43 10 42 8 38 16 38 10 35 7 31 15 30 19 25 22 28 30 24 26 31 31 34 26 37 29 40 24 43 26 53Z"/>
+    <path d="M18 32L20 33" stroke-width="3"/>
+    <path d="M12 52H89L84 66 70 80H31L18 66Z"/>
+    <path d="M18 66H84L70 80H31Z" fill="ACCENT"/>
+    <path d="M27 59h.2M39 59h.2M51 59h.2M63 59h.2M75 59h.2" stroke-width="5.6"/>
+    <path d="M35 66L25 76M48 66L38 76M61 66L51 76M74 66L64 76" stroke-width="4.6" fill="none"/>
+    <path d="M35 66L25 76M48 66L38 76M61 66L51 76M74 66L64 76" stroke-width="2.1" stroke="TRIM" fill="none"/>`],
+  haetae: ['joseon', `
+    <!-- Seated guardian with a side-on body and curled mane. -->
+    <path d="M32 42Q42 29 59 38C75 39 85 51 84 65Q88 77 76 80H53Q47 78 52 72L59 69Q46 61 34 68Z"/>
+    <path d="M58 68C49 56 64 43 75 54C84 64 72 75 63 71L57 71Q51 72 51 80H78C91 79 92 62 84 53Q80 49 81 44Q71 46 77 55" />
+    <path d="M64 64C55 58 71 52 71 61Q71 65 67 65M58 79L60 75M65 79L67 75" fill="none" stroke-width="2"/>
+    <path d="M26 41Q17 50 21 64L20 71Q12 72 13 80H33L39 60 49 63Q60 57 59 42L50 30Z"/>
+    <path d="M36 54Q31 62 32 71Q24 72 25 80H43Q42 66 51 58"/>
+    <path d="M18 79L19 76M30 79L31 75M36 79L37 75" fill="none" stroke-width="2"/>
+    <path d="M21 51Q36 60 55 42L56 48Q40 65 21 56Z" fill="ACCENT"/>
+    <circle cx="33" cy="59" r="4" fill="TRIM"/>
+    <!-- Frontal guardian mask, symmetric about x=33. -->
+    <path d="M14 24Q7 16 15 11L24 16Q33 10 42 16L51 11Q59 16 52 24Q63 30 55 38Q60 47 48 48Q45 57 33 53Q21 57 18 48Q6 47 11 38Q3 30 14 24Z" fill="ACCENT"/>
+    <path d="M16 26Q19 16 33 17Q47 16 50 26L53 36Q53 45 45 46Q42 54 33 54Q24 54 21 46Q13 45 13 36Z"/>
+    <path d="M33 19C29 27 17 20 23 14Q27 9 33 15Q39 9 43 14C49 20 37 27 33 19Z" fill="TRIM" stroke-width="2"/>
+    <path d="M33 15V19M32 20Q27 23 27 18Q27 16 29 17M34 20Q39 23 39 18Q39 16 37 17" fill="none" stroke-width="2"/>
+    <path d="M17 23L29 28C28 36 16 35 17 23Z
+             M49 23L37 28C38 36 50 35 49 23Z" fill="#fff" stroke-width="2"/>
+    <path d="M30 27H36L37 32C46 34 44 42 33 39C22 42 20 34 29 32Z" fill="OUTLINE" stroke="none"/>
+    <path d="M29 36H30M36 36H37" stroke="#fff" stroke-width="2"/>
+    <path d="M16 40Q22 49 33 43Q44 49 50 40M29 49H37" fill="none" stroke-width="2.3"/>
+    <path d="M18 42Q18 47 15 51Q20 51 23 45ZM48 42Q48 47 51 51Q46 51 43 45Z" fill="#fff" stroke-width="1.7"/>`],
+  hwacha: ['joseon', `
+    <!-- The arrows, guide rack and rear shafts pivot as one. -->
+    <path d="M39 51L53 33 68 51H59L53 44 48 51Z"/>
+    <g transform="rotate(22 50 32)">
+      <path d="M64 16H80M64 27H80M64 38H80" fill="none" stroke-width="3"/>
+      <path d="M39 14L69 10V44L39 48Z"/>
+      <path d="M61 11L69 10V44L61 45Z" fill="ACCENT"/>
+      <path d="M39 25L61 22M39 36L61 33" fill="none" stroke-width="1.6"/>
+      <path d="M34 12H41V50H34Z" fill="TRIM"/>
+      <path d="M48 19h.1M55 18h.1M48 30h.1M55 29h.1M48 41h.1M55 40h.1" stroke-width="3.6"/>
+      <path d="M15 20H34M15 31H34M15 42H34" stroke-width="3.6" fill="none"/>
+      <path d="M6 20L18 16V24ZM6 31L18 27V35ZM6 42L18 38V46Z" fill="TRIM" stroke-width="2"/>
+    </g>
+    <ellipse cx="70" cy="63" rx="13" ry="15"/>
+    <path d="M70 49V77M58 63H82M62 54L78 72M62 72L78 54" fill="none" stroke-width="2"/>
+    <circle cx="70" cy="63" r="4" fill="TRIM"/>
+    <path d="M15 47H65L90 53V58L65 54H15Z"/>
+    <circle cx="41" cy="63" r="18"/>
+    <circle cx="41" cy="63" r="14" fill="none" stroke="ACCENT" stroke-width="3"/>
+    <path d="M41 49V77M27 63H55M31 53L51 73M31 73L51 53" fill="none"/>
+    <circle cx="41" cy="63" r="5" fill="TRIM"/>`],
   sphinx: ['egypt', `<path d="M18 73 Q14 57 30 54 H61 Q75 55 77 72 L86 75 V80 H21Z"/><path d="M58 65 Q48 52 57 40 L79 39 L81 70 H89 V79 H64Z"/><path d="M53 23 Q68 9 82 23 L87 51 L75 55 L59 50 L49 48Z" fill="ACCENT"/><path d="M61 24 H78 V42 Q69 55 61 42Z"/><path d="M61 29 H78 M52 35 L59 37 M51 43 L59 44 M81 32 L85 32 M82 40 H86" fill="none" stroke="TRIM"/><path d="M29 62 Q20 69 30 76 H49 M67 69 V78 M77 70 V78" fill="none"/>`],
   trojan: ['greece', `<path d="M25 71 V46 L17 42 L22 28 L34 26 L39 15 L47 30 L50 44 H74 L79 51 V68 L71 71 V79 H62 V67 H39 V79 H29 V71Z"/><path d="M50 44 H73 L78 52 H47Z" fill="ACCENT"/><path d="M26 44 L40 41 L45 49 M29 52 H76 M28 61 H75 M37 47 V66 M51 51 V65 M65 51 V66" fill="none" stroke="TRIM"/><circle cx="33" cy="79" r="7" fill="ACCENT"/><circle cx="68" cy="79" r="7" fill="ACCENT"/><path d="M33 75 V83 M64 79 H72" fill="none"/>`],
   minotaur: ['greece', `<path d="M23 41 Q8 31 17 15 Q18 29 34 29 M66 29 Q82 29 83 15 Q92 32 77 41" fill="HORN"/><path d="M29 33 Q50 20 71 33 L74 57 L63 67 L68 79 H32 L37 67 L26 56Z"/><path d="M30 37 L20 36 L25 47 L33 46 M70 37 L80 36 L75 47 L67 46" fill="ACCENT"/><path d="M35 57 Q50 48 65 57 L63 66 Q50 73 37 66Z" fill="ACCENT"/><path d="M41 59 L44 61 M56 61 L59 59" fill="none" stroke="NOSTRIL" stroke-width="3.2"/><path d="M45 66 A7 7 0 1 0 55 66" fill="none" stroke="OUTLINE" stroke-width="4.6"/><path d="M45 66 A7 7 0 1 0 55 66" fill="none" stroke="TRIM" stroke-width="2.8"/>`],
@@ -15,14 +74,17 @@ const designs = {
   praetorian: ['rome', `<path d="M37 55 L28 79 H68 L63 53Z"/><path d="M31 39 L27 49 Q50 58 73 49 L69 39Z" fill="TRIM"/><path d="M32 32 Q30 13 50 13 Q70 13 68 32 L64 44 H36Z"/><path d="M36 30 H64 V48 Q50 57 36 48Z"/><path d="M29 29 Q50 24 71 29 L70 34 Q50 30 30 34Z" fill="TRIM"/><path d="M31 35 L40 37 L42 52 L33 49Z M69 35 L60 37 L58 52 L67 49Z" fill="ACCENT"/><path d="M32 23 Q39 18 46 23 M54 23 Q61 18 68 23" fill="none" stroke="TRIM" stroke-width="2"/><circle cx="34" cy="35" r="2" fill="TRIM"/><circle cx="66" cy="35" r="2" fill="TRIM"/><path d="M80 26 V78 M76 26 L80 12 L84 26Z" fill="TRIM"/><path d="M21 50 Q35 45 49 50 V77 Q35 84 21 77Z" fill="ACCENT"/><path d="M35 51 V77 M25 63 H45 M29 57 L41 71 M41 57 L29 71" stroke="TRIM" stroke-width="2.5"/>`],
 };
 const palettes = {
+  joseon: { w:['#FFFFFF','#C00D45','#F0AD73','#672237'], b:['#C00D45','#FFFFFF','#F0AD73','#421421'] },
   greece: { w:['#F3EFE6','#2F6F7E','#D9B98C','#2F6F7E'], b:['#2F6F7E','#7FB6B0','#D9B98C','#173F4A'] },
   egypt: { w:['#F1E3B0','#1C3F95','#D4AF37','#0E1F4F'], b:['#0E1F4F','#D4AF37','#F1E3B0','#080F25'] },
   rome: { w:['#FBFCEA','#A11111','#C8A758','#79302D'], b:['#A11111','#730F17','#C8A758','#420F15'] },
 };
 for (const [skill,[civ,drawing]] of Object.entries(designs)) for (const color of ['w','b']) {
+  if (process.argv[2] && process.argv[2] !== civ) continue;
   const [main,accent,trim,outline]=palettes[civ][color];
   const body = drawing.replaceAll('ACCENT',accent).replaceAll('TRIM',trim).replaceAll('OUTLINE',outline).replaceAll('NOSTRIL',color === 'w' ? main : outline).replaceAll('HORN',color === 'w' ? trim : accent);
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="${main}" stroke="${outline}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${body}<path d="M22 89 V85 Q22 80 29 80 H71 Q78 80 78 85 V89Z"/><path d="M26 85 H74" stroke="${trim}" stroke-width="3"/></g></svg>\n`;
+  const origin = {geobukseon: "-1 -2", haetae: "0 0", hwacha: "-2 -3"}[skill] ?? "0 0";
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${origin} 100 100"><g fill="${main}" stroke="${outline}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${body}<path d="M22 89 V85 Q22 80 29 80 H71 Q78 80 78 85 V89Z"/><path d="M26 85 H74" stroke="${trim}" stroke-width="3"/></g></svg>\n`;
   writeFileSync(`${out}/${color}-${skill}.svg`,svg);
   if (skill === 'mummy') {
     // Wrapped, featureless head above a narrow rib cage; pale bones contrast with both sides.
@@ -45,4 +107,4 @@ for (const [skill,[civ,drawing]] of Object.entries(designs)) for (const color of
     writeFileSync(`${out}/${color}-sparta-unshielded.svg`, unshielded);
   }
 }
-console.log(`Generated ${Object.keys(designs).length*2} special piece SVGs`);
+console.log(`Generated ${Object.values(designs).filter(([civ]) => !process.argv[2] || civ === process.argv[2]).length*2} special piece SVGs`);

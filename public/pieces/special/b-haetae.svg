@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="#C00D45" stroke="#421421" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Seated guardian with a side-on body and curled mane. -->
+    <path d="M32 42Q42 29 59 38C75 39 85 51 84 65Q88 77 76 80H53Q47 78 52 72L59 69Q46 61 34 68Z"/>
+    <path d="M58 68C49 56 64 43 75 54C84 64 72 75 63 71L57 71Q51 72 51 80H78C91 79 92 62 84 53Q80 49 81 44Q71 46 77 55" />
+    <path d="M64 64C55 58 71 52 71 61Q71 65 67 65M58 79L60 75M65 79L67 75" fill="none" stroke-width="2"/>
+    <path d="M26 41Q17 50 21 64L20 71Q12 72 13 80H33L39 60 49 63Q60 57 59 42L50 30Z"/>
+    <path d="M36 54Q31 62 32 71Q24 72 25 80H43Q42 66 51 58"/>
+    <path d="M18 79L19 76M30 79L31 75M36 79L37 75" fill="none" stroke-width="2"/>
+    <path d="M21 51Q36 60 55 42L56 48Q40 65 21 56Z" fill="#FFFFFF"/>
+    <circle cx="33" cy="59" r="4" fill="#F0AD73"/>
+    <!-- Frontal guardian mask, symmetric about x=33. -->
+    <path d="M14 24Q7 16 15 11L24 16Q33 10 42 16L51 11Q59 16 52 24Q63 30 55 38Q60 47 48 48Q45 57 33 53Q21 57 18 48Q6 47 11 38Q3 30 14 24Z" fill="#FFFFFF"/>
+    <path d="M16 26Q19 16 33 17Q47 16 50 26L53 36Q53 45 45 46Q42 54 33 54Q24 54 21 46Q13 45 13 36Z"/>
+    <path d="M33 19C29 27 17 20 23 14Q27 9 33 15Q39 9 43 14C49 20 37 27 33 19Z" fill="#F0AD73" stroke-width="2"/>
+    <path d="M33 15V19M32 20Q27 23 27 18Q27 16 29 17M34 20Q39 23 39 18Q39 16 37 17" fill="none" stroke-width="2"/>
+    <path d="M17 23L29 28C28 36 16 35 17 23Z
+             M49 23L37 28C38 36 50 35 49 23Z" fill="#fff" stroke-width="2"/>
+    <path d="M30 27H36L37 32C46 34 44 42 33 39C22 42 20 34 29 32Z" fill="#421421" stroke="none"/>
+    <path d="M29 36H30M36 36H37" stroke="#fff" stroke-width="2"/>
+    <path d="M16 40Q22 49 33 43Q44 49 50 40M29 49H37" fill="none" stroke-width="2.3"/>
+    <path d="M18 42Q18 47 15 51Q20 51 23 45ZM48 42Q48 47 51 51Q46 51 43 45Z" fill="#fff" stroke-width="1.7"/><path d="M22 89 V85 Q22 80 29 80 H71 Q78 80 78 85 V89Z"/><path d="M26 85 H74" stroke="#F0AD73" stroke-width="3"/></g></svg>

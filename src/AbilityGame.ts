@@ -105,6 +105,9 @@ export const abilityNames: Record<string, string> = {
   minotaur: "미노타우르스",
   cleopatra: "매혹",
   gladiator: "콜로세움",
+  geobukseon: "거북선",
+  haetae: "해태",
+  hwacha: "화차",
   ballista: "발리스타",
   pass: "행동 대기",
 };

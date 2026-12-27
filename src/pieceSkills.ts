@@ -4,8 +4,11 @@ import { adjacentSquares, effectActive } from './abilityState';
 import { specialPieceTypes } from './specialPieces';
 
 const types = specialPieceTypes;
-const automaticSkills = ['sparta', 'mummy', 'sphinx', 'praetorian'];
+const automaticSkills = ['geobukseon', 'haetae', 'hwacha', 'sparta', 'mummy', 'sphinx', 'praetorian'];
 const timing: Record<string, string> = {
+  geobukseon: '가로와 세로로 이동하고 포획합니다.',
+  haetae: '다른 기물을 뛰어넘어 L자로 이동하고 포획합니다.',
+  hwacha: '대각선으로 이동하고 포획합니다.',
   trojan: '탑승·하차마다 한 행동 · 주변 8칸 · 최대 폰 4개',
   minotaur: '주변 8칸 피아 모두 각자 3턴 기절 · 사용 후 내 5번째 턴에 재사용',
   cleopatra: '퀸이 공격 가능한 적 폰 · 동시에 1개만 매혹 · 원래 주인의 두 번째 턴에 복귀',

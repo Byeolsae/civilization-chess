@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -3 100 100"><g fill="#C00D45" stroke="#421421" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- The arrows, guide rack and rear shafts pivot as one. -->
+    <path d="M39 51L53 33 68 51H59L53 44 48 51Z"/>
+    <g transform="rotate(22 50 32)">
+      <path d="M64 16H80M64 27H80M64 38H80" fill="none" stroke-width="3"/>
+      <path d="M39 14L69 10V44L39 48Z"/>
+      <path d="M61 11L69 10V44L61 45Z" fill="#FFFFFF"/>
+      <path d="M39 25L61 22M39 36L61 33" fill="none" stroke-width="1.6"/>
+      <path d="M34 12H41V50H34Z" fill="#F0AD73"/>
+      <path d="M48 19h.1M55 18h.1M48 30h.1M55 29h.1M48 41h.1M55 40h.1" stroke-width="3.6"/>
+      <path d="M15 20H34M15 31H34M15 42H34" stroke-width="3.6" fill="none"/>
+      <path d="M6 20L18 16V24ZM6 31L18 27V35ZM6 42L18 38V46Z" fill="#F0AD73" stroke-width="2"/>
+    </g>
+    <ellipse cx="70" cy="63" rx="13" ry="15"/>
+    <path d="M70 49V77M58 63H82M62 54L78 72M62 72L78 54" fill="none" stroke-width="2"/>
+    <circle cx="70" cy="63" r="4" fill="#F0AD73"/>
+    <path d="M15 47H65L90 53V58L65 54H15Z"/>
+    <circle cx="41" cy="63" r="18"/>
+    <circle cx="41" cy="63" r="14" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+    <path d="M41 49V77M27 63H55M31 53L51 73M31 73L51 53" fill="none"/>
+    <circle cx="41" cy="63" r="5" fill="#F0AD73"/><path d="M22 89 V85 Q22 80 29 80 H71 Q78 80 78 85 V89Z"/><path d="M26 85 H74" stroke="#F0AD73" stroke-width="3"/></g></svg>

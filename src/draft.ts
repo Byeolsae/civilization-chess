@@ -49,6 +49,14 @@ export const skills: Record<Civilization, Record<Category, Skill[]>> = {
       { id: 'sphinx', name: '스핑크스', subtitle: '나이트의 변신', description: '공격자에게 구구단 문제를 내고 5초 안에 풀지 못하면 공격을 무효화합니다.', detail: '정답을 맞히면 정상적으로 잡힙니다. 오답이나 시간 초과라면 살아남습니다.', symbol: 'question' },
     ],
   },
+  korea: {
+    passive: [], active: [],
+    piece: [
+      { id: 'geobukseon', name: '거북선', subtitle: '룩의 변신', description: '아군 룩이 모두 거북선으로 바뀝니다.', detail: '가로와 세로로 이동하고 포획합니다.', symbol: 'crosshair' },
+      { id: 'haetae', name: '해태', subtitle: '나이트의 변신', description: '아군 나이트가 모두 해태로 바뀝니다.', detail: '다른 기물을 뛰어넘어 L자로 이동하고 포획합니다.', symbol: 'shield' },
+      { id: 'hwacha', name: '화차', subtitle: '비숍의 변신', description: '아군 비숍이 모두 화차로 바뀝니다.', detail: '대각선으로 이동하고 포획합니다.', symbol: 'crosshair' },
+    ],
+  },
   rome: {
     passive: [
       { id: 'roads', name: '로마의 도로', subtitle: '모든 길은 로마로', description: '룩·비숍·퀸이 아군 하나를 뛰어넘어 도로 위에 착지할 수 있습니다.', detail: '게임 시작 전 인접한 2개 행 또는 열을 골라 도로로 지정합니다. 적은 뛰어넘을 수 없습니다.', symbol: 'route' },
@@ -121,6 +129,8 @@ export function validLoadouts(players: Players, value: unknown): value is Loadou
   const data = value as Loadouts;
   return (['w', 'b'] as Color[]).every(color => categories.every(({ id }) => {
     const cards = skills[players[color]]?.[id];
+    // Older Joseon matches predate the optional piece designs.
+    if (players[color] === 'korea' && id === 'piece' && data[color]?.piece === 'pending') return true;
     return cards && (cards.length ? cards.some(skill => skill.id === data[color]?.[id]) : data[color]?.[id] === 'pending');
   }));
 }
@@ -132,7 +142,12 @@ export function restoreDraft(raw: string | null): string[] {
     if (!Array.isArray(data) || data.length > draftSteps.length) return [];
     let validated: string[] = [];
     for (const pick of data) {
-      if (!optionsAt(validated).includes(pick)) return [];
+      if (!optionsAt(validated).includes(pick)) {
+        // Resume old Joseon drafts at the new piece choice.
+        const step = draftSteps[validated.length];
+        if (pick === 'pending' && step.category === 'piece' && validated[step.color === 'w' ? 0 : 1] === 'korea') return validated;
+        return [];
+      }
       validated.push(pick);
     }
     return skipPending(validated);

@@ -22,6 +22,7 @@ export function practiceMatch({ skill, civilization }: Practice) {
 
 // Suggested openings only. All legal alternatives remain available.
 export const openings: Record<string, string> = {
+  geobukseon: 'd4 → d7', haetae: 'd4 → e6', hwacha: 'd4 → g7',
   democracy: 'd6 → d4', philosophy: 'd6 → d4 · f3 → d4', olympics: 'd3 → d6 → e6',
   sparta: 'd6 → d4', mummy: 'd6 → d4', sphinx: 'd6 → d4', praetorian: 'd6 → d4',
   nile: 'd3 → e3', sandstorm: 'a1 → b1', pyramid: 'd4 · a1 → b1', roads: 'a4 · c2 → c4',

@@ -3,6 +3,34 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { specialPieceSkill, specialPieceTypes, specialPieceVariant } from '../src/specialPieces';
 import { AbilityGame } from '../src/AbilityGame';
+import { createSkillScenario } from '../src/skillScenarios';
+import { pieceSkillInfo } from '../src/pieceSkills';
+import { confirmPick, optionsAt, restoreDraft, validLoadouts } from '../src/draft';
+
+test('Joseon offers three transformations and resumes legacy drafts without changing saved games', () => {
+  const draft = confirmPick(['korea'], 'tang');
+  assert.deepEqual(optionsAt(draft), ['geobukseon', 'haetae', 'hwacha']);
+  assert.deepEqual(restoreDraft(JSON.stringify([...draft, 'pending', 'pending'])), draft);
+  const none = { passive:'pending', active:'pending', piece:'pending' };
+  assert.ok(validLoadouts({ w:'korea', b:'tang' }, { w:none, b:none }));
+  assert.ok(!validLoadouts({ w:'korea', b:'tang' }, { w:{...none,piece:'ballista'}, b:none }));
+});
+
+test('Joseon special pieces capture with their base moves and retain appearance after undo', () => {
+  for (const [id,type,to] of [['geobukseon','r','d7'],['haetae','n','e6'],['hwacha','b','g7']] as const) {
+    const { game, steps } = createSkillScenario(id)!;
+    assert.equal(specialPieceVariant(type,id), id);
+    assert.equal(specialPieceVariant('p',id), null);
+    assert.equal(pieceSkillInfo(game,'d4')?.automatic, true);
+    assert.equal(game.unit(to)?.owner,'b');
+    steps[0].run(game);
+    assert.equal(game.unit(to)?.type,type);
+    assert.equal(game.unit(to)?.owner,'w');
+    game.undo();
+    assert.equal(pieceSkillInfo(game,'d4')?.skill,id);
+  }
+});
+
 test('revived mummy uses loose bandages and undo restores its dormant appearance', () => {
   const none={passive:'pending',active:'pending',piece:'pending'};
   const game=new AbilityGame({w:{...none,piece:'mummy'},b:none},'4k3/8/8/8/1b6/P7/8/4K3 b - - 0 1');

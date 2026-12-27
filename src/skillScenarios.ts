@@ -33,6 +33,9 @@ export function createSkillScenario(id: string): SkillScenario | null {
   const steps: Step[] = [];
   const add = (text: string, run: Step['run']) => steps.push({ text, run });
   switch (id) {
+    case 'geobukseon': pieces = { a1:'K', h7:'k', d4:'R', d7:'p' }; add('거북선이 d4에서 d7까지 전진해 적 폰을 잡습니다.',move('d4','d7')); break;
+    case 'haetae': pieces = { a1:'K', h7:'k', d4:'N', d5:'P', e6:'p' }; add('해태가 아군 폰을 뛰어넘어 e6의 적 폰을 잡습니다.',move('d4','e6')); break;
+    case 'hwacha': pieces = { a1:'K', h7:'k', d4:'B', g7:'p' }; add('화차가 대각선으로 이동해 g7의 적 폰을 잡습니다.',move('d4','g7')); break;
     case 'zeus': pieces = { a1:'K',h8:'k',d5:'r',e5:'p',e4:'P' }; add('번개가 전이되고 감전된 기물 주변에 전기가 남습니다.',cast(id,'d5')); break;
     case 'poseidon': pieces = { a1:'K',h8:'k',c5:'p',e5:'r' }; add('선택한 행에 파도가 지나가며 적을 오른쪽으로 밀어냅니다.',cast(id,'a5',0)); break;
     case 'hades': pieces = { a1:'K',h8:'k',c6:'p',d6:'n',e6:'b' }; add('죽은 적 셋을 봉인합니다. 이후 부활할 수 없습니다.',cast(id)); break;

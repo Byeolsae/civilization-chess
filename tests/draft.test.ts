@@ -26,13 +26,13 @@ test('all registered civilizations each have all twelve nonempty piece assets', 
 test('configured civilizations offer three cards; new civilizations have no invented skills', () => {
   const ids = new Set<string>();
   for (const civ of civilizations) for (const category of categories) {
-    assert.equal(skills[civ.id][category.id].length, ['greece', 'egypt', 'rome'].includes(civ.id) ? 3 : 0);
+    assert.equal(skills[civ.id][category.id].length, ['greece', 'egypt', 'rome'].includes(civ.id) || (civ.id === 'korea' && category.id === 'piece') ? 3 : 0);
     for (const skill of skills[civ.id][category.id]) {
       assert.ok(!ids.has(skill.id)); ids.add(skill.id);
       assert.ok(skill.name && skill.description && skill.detail);
     }
   }
-  assert.equal(ids.size, 27);
+  assert.equal(ids.size, 30);
 });
 
 test('picks follow both civilizations then paired passive, active and piece choices', () => {
@@ -109,7 +109,7 @@ test('all selectable civilization pairings complete, reload and save with pendin
 });
 
 test('changing a new civilization after going back clears skipped skill slots', () => {
-  const ready = confirmPick(['tang'], 'korea');
+  const ready = confirmPick(['tang'], 'qing');
   assert.ok(completeDraft(ready));
   assert.deepEqual(previousPick(ready), ['tang']);
   const mixed = confirmPick(previousPick(ready), 'greece');

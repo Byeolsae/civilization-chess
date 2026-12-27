@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -2 100 100"><g fill="#FFFFFF" stroke="#672237" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Two battened sails, behind the armoured deck. -->
+    <path d="M43 43V8M68 45V14" fill="none" stroke-width="3"/>
+    <path d="M33 11L55 15Q52 25 55 38H30Q34 25 33 11ZM62 17L76 23Q75 32 79 42L61 39Z"/>
+    <path d="M34 13L54 17 53 21 34 18ZM63 19L75 24V28L63 24Z" fill="#F0AD73" stroke="none"/>
+    <path d="M33 20L54 23M32 28L53 30M62 26L76 30M62 33L77 36" fill="none" stroke-width="1.6"/>
+    <!-- The hull and shell share the full gunwale. -->
+    <path d="M12 52Q49 21 89 52Z"/>
+    <path d="M28 42L26 32 36 39ZM41 38L42 28 49 37ZM54 37L58 27 62 38ZM68 40L75 31 76 43ZM79 45L86 39 85 49Z" fill="#F0AD73" stroke-width="2"/>
+    <path d="M36 52Q38 44 44 38M66 52Q64 44 57 38M29 46H76" fill="none" stroke-width="1.8"/>
+    <path d="M18 53L17 43 10 42 8 38 16 38 10 35 7 31 15 30 19 25 22 28 30 24 26 31 31 34 26 37 29 40 24 43 26 53Z"/>
+    <path d="M18 32L20 33" stroke-width="3"/>
+    <path d="M12 52H89L84 66 70 80H31L18 66Z"/>
+    <path d="M18 66H84L70 80H31Z" fill="#C00D45"/>
+    <path d="M27 59h.2M39 59h.2M51 59h.2M63 59h.2M75 59h.2" stroke-width="5.6"/>
+    <path d="M35 66L25 76M48 66L38 76M61 66L51 76M74 66L64 76" stroke-width="4.6" fill="none"/>
+    <path d="M35 66L25 76M48 66L38 76M61 66L51 76M74 66L64 76" stroke-width="2.1" stroke="#F0AD73" fill="none"/><path d="M22 89 V85 Q22 80 29 80 H71 Q78 80 78 85 V89Z"/><path d="M26 85 H74" stroke="#F0AD73" stroke-width="3"/></g></svg>
