@@ -1,9 +1,11 @@
-import { WorldEffect, UnderworldDoors } from './WorldEffects';
+import { UnderworldDoors } from './GreekEffects';
+import { ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
+import { WorldEffect } from './WorldEffects';
 import { passiveVisuals } from './passiveVisuals';
 import { MarsStrike } from './MarsStrike';
 import { VestaEffect } from './VestaFlame';
 import SiegeWall from './SiegeWall';
-import { playChargeImpact } from './pieceSound';
+import { playThunder, playChargeImpact } from './pieceSound';
 import { MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
 import BallistaShot from './BallistaShot';
 import { BALLISTA_EFFECT_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, BALLISTA_DESTRUCTION_MS, BALLISTA_COOLDOWN_FADE_MS, POSEIDON_WAVE_MS, POSEIDON_RETURN_MS, POSEIDON_EFFECT_MS } from './skillTiming';
@@ -76,8 +78,8 @@ function ChargeContacts({effect,flipped,victim}:{effect:SkillEffect; flipped:boo
 }
 
 const CHARM_HIT_MS = 720;
-const MINOTAUR_JUMP_MS = 920;
-const MINOTAUR_DIZZY_DELAY_MS = MINOTAUR_JUMP_MS + 100;
+const MINOTAUR_JUMP_MS = 720;
+const MINOTAUR_DIZZY_DELAY_MS = MINOTAUR_HIT_MS + MINOTAUR_JUMP_MS;
 const labels: Record<string, string> = { roads:'로마의 도로',legion:'군단','twelve-tables':'12표법',pyramid:'피라미드의 축복',nile:'나일강의 범람',democracy:'민주주의',philosophy:'철학',answer:'철학',olympics:'올림픽',glory:'영광', 'pilum-end':'무장 해제 종료','vesta-out':'성화 소멸','siege-end':'포위망 해제', 'guard-block':'근위 방어', judgment: '심장의 심판', shield: '방패 파괴', revive: '미라 부활', sphinx: '수수께끼 방어' };
 export default function SkillEffects({ game, flipped, players }: { game: Chess; flipped: boolean; players: Players }) {
   const count = game.history().length;
@@ -89,7 +91,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
   const [announcement, setAnnouncement] = useState('');
   const layer = useRef<HTMLDivElement>(null);
   const playedImpact = useRef(0);
-  const impact = [...playing].reverse().find(e => ['minotaur', 'zeus', 'poseidon', 'guard-block'].includes(e.skill));
+  const impact = [...playing].reverse().find(e => ['minotaur', 'zeus', 'poseidon', 'guard-block'].includes(e.skill) || (e.skill==='shield' && !!e.victim));
   useLayoutEffect(() => {
     if (!impact || impact.id <= playedImpact.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     playedImpact.current = impact.id;
@@ -97,20 +99,22 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     if (!board) return;
     if (impact.skill === 'poseidon') {
       const direction = screenDirection(impact.direction, flipped);
-      const distance = Math.min(18, board.getBoundingClientRect().width * .025);
+      const distance = Math.min(26, board.getBoundingClientRect().width * .038);
       const x = direction === 0 ? distance : direction === 1 ? -distance : 0;
       const y = direction === 2 ? -distance : direction === 3 ? distance : 0;
       const duration = POSEIDON_WAVE_MS + POSEIDON_RETURN_MS;
       const wave = Array.from(layer.current?.querySelectorAll('.fx-wave') ?? []).at(-1);
       const dx = direction === 0 ? 800 : direction === 1 ? -800 : 0;
       const dy = direction === 2 ? -800 : direction === 3 ? 800 : 0;
-      // The board takes the initial push with the white crest, then holds until the wave exits.
-      const motion = board.animate([
-        { transform: 'translate(0,0)', offset: 0, easing: 'ease-out' },
-        { transform: `translate(${x}px,${y}px)`, offset: POSEIDON_WAVE_MS * .65 / duration, easing: 'linear' },
-        { transform: `translate(${x}px,${y}px)`, offset: POSEIDON_WAVE_MS / duration, easing: 'ease-in-out' },
-        { transform: 'translate(0,0)', offset: 1 },
-      ], { duration, easing: 'linear' });
+      const push=(ms:number,forward:number,side:number)=>({
+        transform:'translate('+(x*forward-y*side)+'px,'+(y*forward+x*side)+'px)',
+        offset:ms/duration,easing:'ease-out'
+      });
+      const motion=board.animate([
+        push(0,0,0),push(85,-.22,0),push(170,.66,.13),push(242,.46,-.14),
+        push(325,.88,.12),push(402,.68,-.08),push(POSEIDON_WAVE_MS,1,0),
+        push(POSEIDON_WAVE_MS+140,-.23,0),push(POSEIDON_WAVE_MS+220,.09,0),push(duration,0,0)
+      ],{duration});
       const sweep = wave?.animate([
         { transform: 'translate(0,0)' },
         { transform: `translate(${dx}px,${dy}px)` },
@@ -120,13 +124,56 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       if (sweep) sweep.startTime = startTime;
       return () => { motion.cancel(); sweep?.cancel(); };
     }
-    const motion = board.animate([
-      { transform: 'translate(0,0)' }, { transform: 'translate(-4px,3px)' },
-      { transform: 'translate(4px,-2px)' }, { transform: 'translate(-3px,2px)' },
-      { transform: 'translate(2px,-1px)' }, { transform: 'translate(0,0)' },
-    ], { duration: 420, delay:impact.skill==='guard-block'?450:0, easing: 'ease-out' });
-    return () => motion?.cancel();
+    const thunder=impact.skill==='zeus';
+    const offsets=thunder?[[0,0],[0,11],[-6,-6],[5,4],[-3,-3],[3,2],[-2,0],[0,0]]:[[0,0],[0,7],[-4,-3],[4,2],[-2,0],[0,0]];
+    const motion=board.animate(offsets.map(([x,y])=>({transform:'translate('+x+'px,'+y+'px)'})),{
+      duration:thunder?335:315,delay:thunder?ZEUS_HIT_MS:impact.skill==='minotaur'?MINOTAUR_HIT_MS:450
+    });
+    return ()=>motion.cancel();
   }, [impact, flipped]);
+  const zap=[...playing].reverse().find(e=>e.skill==='zeus');
+  const award=[...playing].reverse().find(e=>e.skill==='olympics'||e.skill==='glory');
+  useLayoutEffect(()=>{
+    const board=layer.current?.closest('.board');
+    if(!board || !zap || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const motions:Animation[]=[];
+    if(!zap.blocked)zap.squares.forEach((s,i)=>{
+      const cell=board.querySelector('[data-square="'+s+'"]');
+      const piece=cell?.querySelector('.piece');
+      const arcs=cell?.querySelector('.status-electric');
+      const delay=ZEUS_HIT_MS+135*i;
+      if(arcs)motions.push(arcs.animate([{opacity:0},{opacity:0}],{duration:delay}));
+      if(piece)motions.push(piece.animate([
+        {transform:'translate(0,0)',filter:'brightness(1)'},
+        {transform:'translate(0,5px) scale(1.16,.79)',filter:'brightness(3)'},
+        {transform:'translate(-4px,-3px) rotate(-7deg)'},
+        {transform:'translate(4px,1px) rotate(7deg)'},
+        {transform:'translate(-3px,0) rotate(-5deg)'},
+        {transform:'translate(2px,0) rotate(3deg)'},
+        {transform:'translate(0,0)',filter:'brightness(1)'}
+      ],{duration:345,delay}));
+    });
+    return ()=>motions.forEach(a=>a.cancel());
+  },[zap,flipped]);
+  useLayoutEffect(()=>{
+    if(!award || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const row=layer.current?.closest('.board')?.querySelector('[data-square="'+award.to+'"] .glory-trophies');
+    const trophy=Array.from(row?.querySelectorAll('.filled')??[]).at(-1);
+    const appear=row?.animate([{opacity:0},{opacity:0}],{duration:275});
+    const fill=trophy?.animate([{opacity:.25,transform:'scale(.7)'},{opacity:1,transform:'scale(1.5)'},{opacity:1,transform:'scale(1)'}],{duration:320,delay:345,fill:'backwards'});
+    return ()=>{appear?.cancel();fill?.cancel()};
+  },[award]);
+  const strike=[...playing].reverse().find(e=>e.skill==='zeus'||e.skill==='minotaur'||(e.skill==='shield'&&e.victim));
+  useLayoutEffect(()=>{
+    if(!strike || layer.current?.closest('.live-demo-stage'))return;
+    const timer=setTimeout(()=>{
+      if(!parseMediaPreferences(localStorage.getItem(MEDIA_SETTINGS_KEY)).moveSound)return;
+      if(strike.skill==='zeus')playThunder();
+      else playChargeImpact();
+    },strike.skill==='zeus'?ZEUS_HIT_MS:strike.skill==='shield'?450:MINOTAUR_HIT_MS);
+    return ()=>clearTimeout(timer);
+  },[strike]);
+
   const stomp = [...playing].reverse().find(e => e.skill === 'minotaur');
   useLayoutEffect(() => {
     if (!stomp || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -146,7 +193,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
         {transform:`translateY(${-height}px) scale(1)`,offset:.72,easing:'cubic-bezier(.65,0,1,.45)'},
         {transform:'translateY(1px) scale(1.07,.91)',offset:.9,easing:'ease-out'},
         {transform:'translateY(0) scale(1)',offset:1},
-      ],{duration:MINOTAUR_JUMP_MS,easing:'linear'});
+      ],{duration:MINOTAUR_JUMP_MS,delay:MINOTAUR_HIT_MS,easing:'linear'});
       motions.push(jump);
       const dizzy = cell.querySelector('.status-dizzy');
       if (dizzy) motions.push(dizzy.animate([
@@ -158,7 +205,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     }
     return ()=>{motions.forEach(m=>m.cancel());cells.forEach(c=>c.classList.remove('minotaur-airborne'));};
   },[stomp,flipped]);
-  const guardBlock=[...playing].reverse().find(e=>e.skill==='guard-block');
+  const guardBlock=[...playing].reverse().find(e=>e.skill==='guard-block'||(e.skill==='shield'&&e.victim));
   useLayoutEffect(()=>{
     if(!guardBlock||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const piece=layer.current?.closest('.board')?.querySelector(`[data-square="${guardBlock.from}"] .piece`);
@@ -305,14 +352,21 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     const active = action ? skillEffects(action,old.state,game.state,hits) : [];
     if(active[0]?.blocked && passives.some(e=>e.skill==='legion')) active[0].legionBlock=true;
     const effects = [...active,...passives].map(effect => ({ ...effect, id: ++serial.current }));
-    if (!effects.length) return;
+    if (!effects.length) {
+      if(action)setPlaying(current=>current.filter(e=>!(['glory','olympics'].includes(e.skill)&&action.from===e.to)));
+      return;
+    }
 
     setPlaying(current => [
-      ...current.filter(e=>e.skill!=='pilum' || !effects.some(next=>next.skill==='pilum-end' && next.from===e.to)),
+      ...current.filter(e=>{
+        if(e.skill==='pilum')return !effects.some(next=>next.skill==='pilum-end' && next.from===e.to);
+        if(e.skill==='olympics'||e.skill==='glory')return action?.from!==e.to;
+        return true;
+      }),
       ...effects
     ].slice(-8));
     setAnnouncement(effects.map(e => e.skill === 'pilum-end' || e.skill === 'siege-end' || e.skill === 'vesta-out' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
-    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block') ? 1700 : effects.some(e => e.skill === 'judgment') ? 3600 : effects.some(e => ['osiris', 'revive', 'judgment', 'anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => e.skill === 'cleopatra') ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads') ? 1850 : 1250);
+    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='shield'||e.skill==='olympics'||e.skill==='minotaur') ? 1700 : effects.some(e => e.skill === 'judgment') ? 3600 : effects.some(e => ['osiris', 'revive', 'judgment', 'anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => e.skill === 'cleopatra') ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads') ? 1850 : 1250);
     timers.current.add(timer);
   }, [game, count, flipped, placement]);
   useLayoutEffect(() => () => { timers.current.forEach(clearTimeout); timers.current.clear(); }, []);
@@ -370,6 +424,7 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
   }
   if (e.skill === 'ballista') return <BallistaShot from={from} to={to} victim={ghostSrc}/>;
   if (e.skill === 'guard-block') return <GuardBlock effect={e} flipped={flipped} attacker={ghostSrc}/>;
+  if (e.skill==='shield' && e.shieldStyle==='sparta') return <SpartaBlock from={from} to={to} attacker={ghostSrc} dark={e.shieldOwner==='b'}/>;
   if (e.skill === 'shield') return <ShieldBreak x={to.x} y={to.y} dark={e.shieldOwner==='b'} roman={e.shieldStyle==='praetorian'}/>;
   if (e.skill === 'hades') return <HadesPortal souls={soulSrcs ?? []}/>;
   if (e.skill === 'osiris' || e.skill === 'revive') return <ResurrectionBurst x={to.x} y={to.y}/>;
@@ -421,9 +476,9 @@ function GroundFracture({x,y}:{x:number;y:number}) {
     'M0 12L12 44 39 58 30 85 59 115 51 143 M30 85L3 96 -7 125',
     'M0 12L-28 34 -49 29 -68 57 -101 62 -135 90 M-68 57L-61 89 -84 119',
   ];
-  return <g transform={`translate(${x} ${y})`} className="ground-fracture">
-    {cracks.map((d,i)=><g key={d} style={{animationDelay:`${i*35}ms`}} className="ground-crack"><path className="ground-crack-edge" d={d} pathLength="1"/><path className="ground-crack-core" d={d} pathLength="1"/></g>)}
-    {Array.from({length:7},(_,i)=>{const a=i*2.399;return <path key={i} className="ground-debris" d="M-5 -3L2 -6 6 1 1 5Z" style={{'--debris-x':`${Math.cos(a)*(26+i%4*12)}px`,'--debris-y':`${Math.sin(a)*45+14}px`,'--debris-turn':`${i*39}deg`,animationDelay:`${80+i%4*35}ms`} as CSSProperties}/>;})}
+  return <g transform={`translate(${x} ${y})`} className="ground-fracture" style={{animationDelay:MINOTAUR_HIT_MS+"ms"}}>
+    {cracks.map((d,i)=><g key={d} style={{animationDelay:`${MINOTAUR_HIT_MS+i*35}ms`}} className="ground-crack"><path className="ground-crack-edge" d={d} pathLength="1"/><path className="ground-crack-core" d={d} pathLength="1"/></g>)}
+    {Array.from({length:7},(_,i)=>{const a=i*2.399;return <path key={i} className="ground-debris" d="M-5 -3L2 -6 6 1 1 5Z" style={{'--debris-x':`${Math.cos(a)*(26+i%4*12)}px`,'--debris-y':`${Math.sin(a)*45+14}px`,'--debris-turn':`${i*39}deg`,animationDelay:`${MINOTAUR_HIT_MS+80+i%4*35}ms`} as CSSProperties}/>;})}
   </g>;
 }
 
@@ -483,5 +538,24 @@ function GuardBlock({effect,flipped,attacker}:{effect:SkillEffect;flipped:boolea
     {attacker&&<g transform={`translate(${a.x} ${a.y})`}><g className="guard-attacker" style={{'--lunge-x':`${hit.x-a.x}px`,'--lunge-y':`${hit.y-a.y}px`} as CSSProperties}><image href={attacker} x="-43" y="-43" width="86" height="86"/></g></g>}
     <g transform={`translate(${hit.x} ${hit.y})`}><g className="guard-intercept" style={{'--guard-x':`${g.x-hit.x}px`,'--guard-y':`${g.y-hit.y}px`} as CSSProperties}><ShieldBreak x={0} y={0} dark={effect.shieldOwner==='b'} roman/></g><circle className="guard-impact-ring" r="32"/>{Array.from({length:8},(_,i)=><g key={i} transform={`rotate(${i*45})`}><path className="guard-impact-spark" d="M0 -22L0 -57"/></g>)}</g>
     <g transform={`translate(${k.x} ${Math.max(28,k.y-43)})`}><text className="guard-protected" textAnchor="middle">{translateUi('보호됨')}</text></g>
+  </g>;
+}
+
+function SpartaBlock({from,to,attacker,dark}:{from:Point;to:Point;attacker?:string;dark:boolean}){
+  const length=Math.hypot(to.x-from.x,to.y-from.y)||1;
+  const ux=(to.x-from.x)/length,uy=(to.y-from.y)/length;
+  const contact={x:to.x-ux*28,y:to.y-uy*28};
+  const travel={'--lunge-x':contact.x-from.x-ux*36+'px','--lunge-y':contact.y-from.y-uy*36+'px'} as CSSProperties;
+  return <g style={{"--shot-hit":BALLISTA_HIT_MS+"ms"} as CSSProperties} className={attacker?'sparta-parry':'sparta-projectile'}>
+    {attacker&&<g transform={'translate('+from.x+' '+from.y+')'}>
+      <g className="guard-attacker" style={travel}><image href={attacker} x="-43" y="-43" width="86" height="86"/></g>
+    </g>}
+    <g transform={'translate('+contact.x+' '+contact.y+')'}>
+      <ShieldBreak x={0} y={0} dark={dark}/>
+      {attacker&&<>
+        <circle className="guard-impact-ring" r="31"/>
+        {Array.from({length:10},(_,i)=><g key={i} transform={'rotate('+36*i+')'}><path className="guard-impact-spark" d="M0 -21V-54"/></g>)}
+      </>}
+    </g>
   </g>;
 }

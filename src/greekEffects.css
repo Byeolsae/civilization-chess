@@ -1,0 +1,32 @@
+.underworld-door{animation:open-underworld 2.45s ease-in-out both}
+@keyframes open-underworld{0%,16%,78%,100%{transform:translateX(0)}33%,64%{transform:translateX(83px)}}
+
+.thunder-flash{animation:thunder-flash .28s var(--hit) both}
+.thunder-arc{filter:drop-shadow(0 0 3px #008aff);animation:thunder-arc .55s var(--hit) both}
+@keyframes thunder-flash{0%{opacity:0;transform:scale(.1)}16%{opacity:1;transform:scale(.93)}100%{opacity:0;transform:scale(1.34)}}
+@keyframes thunder-arc{0%{opacity:0;transform:scale(.6)}20%,62%{opacity:1}100%{opacity:0;transform:scale(1.2) rotate(28deg)}}
+.shock-arcs{stroke:#d9ffff;stroke-width:3.7;filter:drop-shadow(0 0 2px #0349b1)}
+.shock-arcs path{animation:arc-change .73s steps(1) infinite}
+.shock-arcs path+path{animation-delay:-.365s}
+.shock-bolt{fill:#fff388;stroke:#174c89;stroke-width:2.6}
+@keyframes arc-change{0%{opacity:1}50%{opacity:0}}
+.minotaur-fist{animation:fist-drop var(--slam) cubic-bezier(.68,0,.98,.53) both,fist-lift .43s var(--slam) ease-out forwards}
+.slam-burst{animation:slam-burst .59s var(--slam) ease-out both}
+@keyframes fist-drop{0%{opacity:0;transform:translateY(-105px) scale(1.6)}38%{opacity:1}100%{transform:translateY(0)}}
+@keyframes fist-lift{0%,30%{opacity:1;transform:scale(1.13,.91)}100%{opacity:0;transform:translateY(-22px)}}
+@keyframes slam-burst{0%{opacity:0;transform:scale(.3)}24%,52%{opacity:1;transform:scale(1.08)}100%{opacity:0;transform:scale(1.2)}}
+
+.citizen-crown{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;animation:citizen-crown 1.65s both;transform-origin:50% 20%}
+@keyframes citizen-crown{0%{opacity:0;transform:translateY(-20%) scale(.6)}20%{opacity:1;transform:scale(1.15)}32%,80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-8%)}}
+.philosophy-question{animation:question-pop .64s .22s both;transform-origin:67px 33px}
+@keyframes question-pop{0%{transform:scale(0) rotate(-23deg)}35%{transform:scale(1.14) rotate(9deg)}55%{transform:scale(.95) rotate(4deg)}100%{transform:scale(1) rotate(0deg)}}
+.olympic-award{animation:award .72s .29s ease-out both}
+.olympic-award.bonus{animation-duration:1s}
+@keyframes award{0%{opacity:0;transform:translateY(8px) scale(.25)}25%{opacity:1;transform:scale(1.12)}40%,70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-24px) scale(.9)}}
+.sparta-parry .sparta-shield-shard,.sparta-parry .sparta-shield-crack{animation-delay:.45s}
+@media(prefers-reduced-motion:reduce){
+  .citizen-crown{animation:none}
+  .thunder-flash,.thunder-arc,.shock-arcs path+path,.slam-burst{display:none}
+}
+
+.sparta-projectile .sparta-shield-shard,.sparta-projectile .sparta-shield-crack{animation-delay:var(--shot-hit)}

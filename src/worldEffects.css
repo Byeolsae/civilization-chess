@@ -8,7 +8,6 @@
 .world-ramp{animation:world-ramp .85s both}
 .world-cargo{opacity:0;animation:world-cargo .55s .09s ease-in-out backwards}
 .world-route{animation:world-route .83s both;stroke-dasharray:1;stroke-linecap:round}
-.world-gate{animation:world-gate 2.45s both}
 .world-band{animation:world-band .97s both}
 .world-arena{position:absolute;inset:23%;width:54%;height:54%;pointer-events:none;z-index:5;animation:world-pop 1s both;transform-origin:center}
 .world-arena path{animation:world-sword .6s both}
@@ -24,13 +23,12 @@
 @keyframes world-ramp{0%,100%{transform:scaleX(0)}24%,72%{transform:scaleX(1)}}
 @keyframes world-cargo{from{opacity:1;transform:translate(0,0) scale(var(--start))}to{opacity:1;transform:translate(var(--x),var(--y)) scale(var(--end))}}
 @keyframes world-route{0%{stroke-dashoffset:1}46%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
-@keyframes world-gate{0%,100%{opacity:0}10%,78%{opacity:1;transform:scaleX(1)}30%,63%{opacity:1;transform:scaleX(.06)}}
 @keyframes world-band{0%{transform:scaleX(0)}32%,66%{transform:scaleX(1);opacity:.93}100%{transform:translateX(49px) rotate(20deg);opacity:0}}
 @keyframes world-sword{0%{transform:translate(-50px,-30px) rotate(-35deg)}48%{transform:rotate(5deg)}100%{transform:rotate(0)}}
 @keyframes world-wind{0%{transform:translateX(-105%);opacity:0}43%{opacity:.8}100%{transform:translateX(180%);opacity:0}}
 @media(prefers-reduced-motion:reduce){
   .world-pop,.world-wing,.world-arena,.world-arena path{animation:none}
-  .world-arena,.world-shard,.world-foam,.world-ramp,.world-cargo,.world-whirl,.world-gate,.world-band,.world-storm,.world-dune{display:none}
+  .world-arena,.world-shard,.world-foam,.world-ramp,.world-cargo,.world-whirl,.world-band,.world-storm,.world-dune{display:none}
   .world-bolt,.world-route{animation:none;opacity:.65}
 }
 

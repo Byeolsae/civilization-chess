@@ -128,3 +128,25 @@ export function playMarsImpact() {
     source.start();
   } catch { /* Audio availability never affects gameplay. */ }
 }
+
+// Fast crack followed by a low, irregular thunder tail.
+export function playThunder(){
+  try{
+    const ctx=audioContext();
+    if(ctx.state!=='running')return;
+    const clip=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.81),ctx.sampleRate);
+    const data=clip.getChannelData(0);
+    let bass=0;
+    for(let i=0;i<data.length;i++){
+      const t=i/ctx.sampleRate,noise=Math.random()*2-1;
+      bass+=(noise-bass)*.023;
+      data[i]=noise*.35*Math.exp(-52*t)+bass*1.6*Math.exp(-5*t)
+        +.32*Math.sin(2*Math.PI*(46*t+2.6*(1-Math.exp(-65*t))))*Math.exp(-12*t);
+    }
+    const source=ctx.createBufferSource();
+    source.buffer=clip;
+    source.connect(ctx.destination);
+    source.onended=()=>source.disconnect();
+    source.start();
+  }catch{ /* Sound is optional. */ }
+}

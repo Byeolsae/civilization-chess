@@ -1,3 +1,4 @@
+import { greekActionDuration } from './skillTiming';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { Chess } from 'chess.js';
 import type { Difficulty } from './matchSettings';
@@ -16,8 +17,9 @@ export function useAiTurn(game: Chess, revision: number, enabled: boolean, diffi
     let watchdog: ReturnType<typeof setTimeout> | undefined;
     const fen = game.fen();
     const history = game.history();
-    const finishStrike = game instanceof AbilityGame && !game.state.clocks && history.length > 0 &&
-      JSON.parse(history[history.length-1]).skill === "pilum";
+    const wait = game instanceof AbilityGame && !game.state.clocks && history.length > 0
+      ? JSON.parse(history[history.length-1]).skill === "pilum" ? 1200 : greekActionDuration(game,history.length-1)
+      : 0;
     const cancel = () => {
       cancelled = true;
       clearTimeout(delay);
@@ -54,7 +56,7 @@ export function useAiTurn(game: Chess, revision: number, enabled: boolean, diffi
         watchdog = setTimeout(fail, 15000);
         worker.postMessage({ history, difficulty, ...(game instanceof AbilityGame ? { variant: game.save() } : {}) } satisfies AiRequest);
       } catch { fail(); }
-    }, finishStrike ? 1200 : 350);
+    }, wait || 350);
     cancelRef.current = cancel;
     return cancel;
   }, [game, revision, enabled, difficulty, attempt, setRevision]);

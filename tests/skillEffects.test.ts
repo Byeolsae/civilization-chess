@@ -38,7 +38,12 @@ test('normal moves are quiet while a consumed Sparta life produces shield feedba
   const before = structuredClone(game.state);
   const action = {kind:'move' as const,from:'c3' as const,to:'d4' as const};
   game.perform(action);
-  assert.equal(skillEffects(action,before,game.state)[0].skill,'shield');
+  const block=skillEffects(action,before,game.state)[0];
+  assert.equal(block.skill,'shield');
+  assert.equal(block.from,'c3');
+  assert.equal(block.to,'d4');
+  assert.equal(block.victim?.type,'b');
+  assert.equal(block.victim?.owner,'w');
   assert.deepEqual(skillEffects({kind:'move',from:'a2',to:'a3'},before,before),[]);
 });
 

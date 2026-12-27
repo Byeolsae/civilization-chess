@@ -41,7 +41,8 @@ export function skillEffects(action: AbilityAction, before: AbilityState, after:
       const king=Object.values(before.pieces).find(q=>q.square===action.to&&q.type==='k'&&q.owner===p.owner);
       const attacker=Object.values(before.pieces).find(q=>q.square===action.from);
       const guarding=p.type==='n'&&king&&attacker&&after.pieces[attacker.id]?.square===action.from;
-      result.push({skill:guarding?'guard-block':'shield',from:guarding?action.from:p.square,to:guarding?action.to:p.square,squares:[p.square],shieldOwner:p.owner,shieldStyle:p.type==='n'?'praetorian':'sparta',...(guarding?{victim:{type:attacker.type,owner:attacker.owner,lives:attacker.lives,revived:attacker.revived}}:{})});
+      const parry = p.type==='p' && action.kind==='move' && attacker && after.pieces[attacker.id]?.square===action.from;
+      result.push({skill:guarding?'guard-block':'shield',from:guarding||parry?action.from:p.square,to:guarding?action.to:p.square,squares:[p.square],shieldOwner:p.owner,shieldStyle:p.type==='n'?'praetorian':'sparta',...(guarding||parry?{victim:{type:attacker.type,owner:attacker.owner,lives:attacker.lives,revived:attacker.revived}}:{})});
     }
     if (!old.square && p.square && p.revived && !old.revived && action.skill !== 'osiris') result.push({ skill: 'revive', from: p.square, to: p.square, squares: [p.square] });
   }

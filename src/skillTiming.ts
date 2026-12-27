@@ -1,10 +1,11 @@
-export const POSEIDON_WAVE_MS = 900;
+import type { AbilityGame } from './AbilityGame';
+export const POSEIDON_WAVE_MS = 570;
 export const BALLISTA_LAUNCH_MS = 800;
 export const BALLISTA_HIT_MS = BALLISTA_LAUNCH_MS + 260;
 export const BALLISTA_DESTRUCTION_MS = 700;
 export const BALLISTA_COOLDOWN_FADE_MS = 420;
 export const BALLISTA_EFFECT_MS = BALLISTA_HIT_MS + BALLISTA_DESTRUCTION_MS + BALLISTA_COOLDOWN_FADE_MS + 40;
-export const POSEIDON_RETURN_MS = 380;
+export const POSEIDON_RETURN_MS = 310;
 export const POSEIDON_EFFECT_MS = POSEIDON_WAVE_MS + POSEIDON_RETURN_MS + 100;
 
 export const MARS_HIT_MS = 480;
@@ -16,4 +17,20 @@ export function wavePushDelay(from:string,to:string){
   const index = horizontal ? from.charCodeAt(0)-97 : Number(from[1])-1;
   const increasing = horizontal ? from[0]<to[0] : from[1]<to[1];
   return (increasing ? index : 7-index)*POSEIDON_WAVE_MS/8;
+}
+
+export const ZEUS_HIT_MS = 155;
+export const MINOTAUR_HIT_MS = 310;
+
+// Allow visual feedback to finish before a local flip or an untimed AI reply.
+export function greekActionDuration(game:AbilityGame,ply:number){
+  const {before,action}=game.analysisStep(ply);
+  if(action.skill==="minotaur")return 1520;
+  if(action.kind!=="move")return 0;
+  const pieces=Object.values(before.pieces);
+  const target=pieces.find(p=>p.square===action.to);
+  if(target?.type==="p" && target.lives>game.state.pieces[target.id].lives)return 1450;
+  const mover=pieces.find(p=>p.square===action.from);
+  if(mover && game.state.pieces[mover.id].glory!==mover.glory)return mover.glory===2?1300:1000;
+  return 0;
 }

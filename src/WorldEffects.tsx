@@ -1,3 +1,4 @@
+import { GloryAward, GroundSlam, ThunderHit } from './GreekEffects';
 import type { CSSProperties } from 'react';
 import { boardPoint, type SkillEffect } from './skillEffectEvents';
 import { BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
@@ -47,7 +48,7 @@ function Lightning({points,blocked}:{points:Point[];blocked:boolean}){
             <path d={'M'+length*.7+' -6 l12 -16 2 6 22 -21'} stroke="#d3ffff" strokeWidth="3"/>
           </g>
         </g>
-        <g transform={at(p)}>{blocked?<g className="world-pop" style={delay(ms+70)}><path d="M-42 -12Q0 -53 42 -12V7Q29 36 0 42Q-29 36 -42 7Z" fill="#07536499" stroke={gold} strokeWidth="5"/><path d="M-19 4Q0 -14 19 4Q0 22 -19 4Z" fill={gold}/><circle cy="4" r="6" fill="#0c4653"/></g>:<Burst ms={ms+80} tint="#b9ffff"/>}</g>
+        <g transform={at(p)}>{!blocked&&<ThunderHit index={i}/>}{blocked?<g className="world-pop" style={delay(ms+70)}><path d="M-42 -12Q0 -53 42 -12V7Q29 36 0 42Q-29 36 -42 7Z" fill="#07536499" stroke={gold} strokeWidth="5"/><path d="M-19 4Q0 -14 19 4Q0 22 -19 4Z" fill={gold}/><circle cy="4" r="6" fill="#0c4653"/></g>:<Burst ms={ms+80} tint="#b9ffff"/>}</g>
       </g>;
     })}
   </g>;
@@ -71,13 +72,13 @@ function Embark({from,to,boarding,pawn}:{from:Point;to:Point;boarding:boolean;pa
   return <g>
     <g transform={at(from)}>
       <g transform={"rotate("+angle(from,to)+") scale("+Math.hypot(to.x-from.x,to.y-from.y)/100+" 1)"}><g className="world-ramp">
-        <path d="M18 -12H81V12H18Z" fill="#824022" stroke="#48251b" strokeWidth="3"/>
-        {count(6).map(i=><path key={i} d={'M'+(23+10*i)+' -11v22'} stroke="#edb471" strokeWidth="6"/>)}
+        <path d="M31 0H69" stroke="#744128" strokeWidth="8" strokeLinecap="round"/>
+        <path d="M31 0H69" stroke="#f1ca87" strokeWidth="3" strokeLinecap="round"/>
       </g></g>
     </g>
     <g transform={at(a)}><g className="world-cargo" style={{'--x':b.x-a.x+'px','--y':b.y-a.y+'px','--start':boarding?1:0,'--end':boarding?0:1} as CSSProperties}>
       {pawn&&<image href={pawn} x="-43" y="-43" width="86" height="86"/>}
-    </g></g><g transform={at(b)}><Burst ms={540} n={6}/></g>
+    </g></g>
   </g>;
 }
 function SandVortex({points,center}:{points:Point[];center:Point}){
@@ -106,22 +107,9 @@ function Seal({kind}:{kind:string}){
     <circle r="15" fill={gold}/><circle r="9" fill="#142b44"/>
   </g>;
   if(kind==='pyramid')return <g stroke={gold} strokeWidth="3"><path fill="#91522d" d="M0 -43L46 31H-46Z"/><path fill={gold} d="M0 -43L46 31H16Z"/><path d="M-13 -21H13" stroke="white"/></g>;
-  if(kind==='philosophy'||kind==='answer')return <g>
-    <path d="M-22 -33H22L32 -24V23L0 43L-32 23V-24Z" fill="#213456" stroke={gold} strokeWidth="3"/>
-    <path d={kind==='answer'?'M-17 0L-3 15L18 -16':'M-12 -10C-12 -28 16 -27 13 -10C12 -2 0 -3 0 8M0 19v1'} fill="none" stroke={ivory} strokeWidth="7" strokeLinecap="round"/>
-  </g>;
+  if(kind==="answer")return <path d="M-17 0L-3 15L18 -16" stroke="#ffed88" strokeWidth="8" fill="none"/>;
   return <><Laurel/><path fill={gold} stroke="#764524" strokeWidth="2" d="M-24 -13L-13 0L0 -20L13 0L24 -13L18 17H-18Z"/></>;
 }
-
-export function UnderworldDoors(){
-  return <>
-      {[-1,1].map(s=><g key={s} transform={'scale('+s+' 1)'}><g className="world-gate">
-        <path d="M0 -137Q74 -136 82 -62V107H0Z" fill="#201737" stroke="#c697fa" strokeWidth="4"/>
-        <path d="M12 -110L65 -49V87H12ZM0 25L32 -12L0 -50" stroke="#925fd2" fill="none" strokeWidth="4"/>
-      </g></g>)}<g transform="translate(0 10)"><Burst ms={1870} tint="#ceadff"/></g>
-  </>;
-}
-
 
 export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:boolean;pawn?:string}){
   const from=boardPoint(e.from,flipped),to=boardPoint(e.to,flipped);
@@ -147,13 +135,14 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
         <g transform={'translate('+l+' 0)'}><Burst ms={310} tint={skill==='nile'?'#afffff':gold}/></g>
       </g>;
     }
-    case 'pyramid':case 'legion':case 'democracy':case 'sphinx':case 'answer':case 'philosophy':case 'glory':case 'olympics':
+    case 'pyramid':case 'legion':case 'democracy':case 'sphinx':case 'answer':
       return <g>{skill==='democracy'&&here(<Burst/>)}{pts.map((p,i)=><g key={i} transform={at(p)}>
         {skill==='pyramid'&&e.squares[i]!==e.to?<path className="world-pop" style={delay(230)} d="M-45 -30V-45H-30M30 -45H45V-30M45 30V45H30M-30 45H-45V30" stroke={gold} strokeWidth="6" fill="none"/>:
         <g className="world-pop" style={delay(Math.min(5,i)*55)}>
-          <g transform={skill==='glory'||skill==='democracy'?'translate(0 -20) scale(.6)':''}><Seal kind={skill}/></g>
+          <g transform={skill==='democracy'?'translate(0 -20) scale(.6)':''}><Seal kind={skill}/></g>
         </g>}
-      </g>)}{skill==='olympics'&&here(<Burst n={16} ms={260}/>)}</g>;
+      </g>)}</g>;
+    case 'olympics':case 'glory':return here(<><GloryAward bonus={skill==='olympics'}/>{skill==='olympics'&&<Burst ms={515} n={16}/>}</>);
     case 'ballista':return <g>
       {here(<g className="world-sight" style={{animationDuration:BALLISTA_HIT_MS+"ms"}}><circle r="42" stroke={red} strokeWidth="4" fill="none"/><path d="M-51 0H-27M51 0H27M0 -51V-27M0 51V27" stroke={gold} strokeWidth="6"/></g>)}
       <g transform={at(from)+' rotate('+angle(from,to)+')'}>
@@ -161,8 +150,8 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
         <Burst ms={BALLISTA_LAUNCH_MS} n={6}/>
       </g>{here(<Burst ms={BALLISTA_HIT_MS} n={15}/>)}</g>;
     case 'guard-block':return here(<g className="world-pop" style={delay(240)}><Laurel/><path transform="translate(0 -38) scale(.5)" fill={gold} stroke={red} strokeWidth="3" d="M0 -9L-70 -30L-52 -7L-29 1L-48 4L-30 15L-9 10L0 28L9 10L30 15L48 4L29 1L52 -7L70 -30L4 -16L14 -23L0 -29L-8 -25Z"/></g>);
-    case 'shield':return here(<><Burst ms={240} tint={e.shieldStyle==='praetorian'?gold:'#aeedff'}/><g className="world-pop"><path d="M-55 43L55 -43L8 4Z" fill={ivory} stroke={gold} strokeWidth="4"/></g></>);
-    case 'minotaur':return <g>{here(<><Burst n={16} ms={95}/><g className="world-pop"><path d="M-9 13Q-57 17 -70 -51Q-46 -14 -8 -19L0 -6L8 -19Q46 -14 70 -51Q57 17 9 13L0 31Z" fill="#753221" stroke={gold} strokeWidth="4"/></g></>)}{e.stunned?.map(s=><g key={s} transform={at(boardPoint(s,flipped))}><Burst ms={780} n={6}/></g>)}</g>;
+    case 'shield':if(e.shieldStyle==='sparta')return null;return here(<><Burst ms={240} tint={e.shieldStyle==='praetorian'?gold:'#aeedff'}/><g className="world-pop"><path d="M-55 43L55 -43L8 4Z" fill={ivory} stroke={gold} strokeWidth="4"/></g></>);
+    case 'minotaur':return <g>{here(<GroundSlam/>)}{e.stunned?.map(s=><g key={s} transform={at(boardPoint(s,flipped))}><Burst ms={940} n={6}/></g>)}</g>;
     case 'osiris':case 'revive':case 'anubis':case 'judgment':case 'cleopatra':
       return <g>{pts.map((p,i)=><g key={i} transform={at(p)}>
         {skill==='revive'?count(5).map(j=><g key={j} transform={'translate(0 '+(28-j*14)+') rotate('+(j%2?7:-7)+')'}><path className="world-band" style={delay(100+j*120)} d="M-35 0H35" stroke={ivory} strokeWidth="12"/></g>):
