@@ -41,10 +41,8 @@
 .rules-arena .rule-time fieldset:disabled {opacity:.55}
 .rules-arena .rule-drafts {gap:1.1vw}
 .rules-arena .rule-drafts legend {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-.rules-arena .rule-drafts .ai-rank {flex:1; padding:0 1vw; min-width:0; border-radius:0}
-.rules-arena .ai-landscape {opacity:.86;height:68%;mask-image:linear-gradient(black 74%,transparent)}
-.rules-arena .ai-flag {inset:0 33% 49%}
-.rules-arena .rule-crest {width:9vh;height:9vh;color:var(--metal);margin-bottom:12vh}
+.rules-arena .rule-drafts .ai-rank {flex:1; justify-content:flex-end; padding:0 1vw 8vh; min-width:0; border-radius:0}
+.rules-arena .ai-landscape {opacity:.9;height:72%;mask-image:linear-gradient(black 74%,transparent)}
 .rules-arena .ai-rank small {margin-top:1.4vh;font-size:1.8vh;color:#f5ebda;line-height:1.4;text-wrap:balance;min-height:2.8em}
 .rules-arena .rule-summary {display:flex;align-items:center;font-size:var(--setup-text)}
 .rules-arena .rule-summary strong {color:var(--gold)}

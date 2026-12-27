@@ -1,12 +1,12 @@
-import { Check, Clock3, Dices, Hourglass, Landmark, ShieldBan } from 'lucide-react';
+import { Check, Clock3, Hourglass } from 'lucide-react';
 import { useLocale } from './i18n';
 import { banCounts, minutes, increments, type Rules } from './matchRules';
 import './rules.css';
 
 const modes = [
-  { id:'standard', icon:Landmark, theme:'settler', name:['자유 선택','Standard'], detail:['문명과 스킬을 차례로 선택합니다.','Take turns choosing civilizations and skills.'] },
-  { id:'ban', icon:ShieldBan, theme:'hard', name:['문명 밴','Ban'], detail:['상대가 고를 수 없는 문명을 지정합니다.','Ban civilizations for the opponent.'] },
-  { id:'random', icon:Dices, theme:'normal', name:['전체 랜덤','Random'], detail:['문명과 스킬 3개를 무작위로 배정합니다.','Both sides receive a random civilization and three skills.'] },
+  { id:'standard', theme:'settler', name:['자유 선택','Standard'], detail:['문명과 스킬을 차례로 선택합니다.','Take turns choosing civilizations and skills.'] },
+  { id:'ban', theme:'hard', name:['문명 밴','Ban'], detail:['상대가 고를 수 없는 문명을 지정합니다.','Ban civilizations for the opponent.'] },
+  { id:'random', theme:'normal', name:['전체 랜덤','Random'], detail:['문명과 스킬 3개를 무작위로 배정합니다.','Both sides receive a random civilization and three skills.'] },
 ] as const;
 
 export function BanOptions({value,onChange}:{value:Rules;onChange:(r:Rules)=>void}){
@@ -41,12 +41,10 @@ export default function RuleOptions({value,onChange,arena=false}:{value:Rules;on
       </fieldset>
     </div>
     <fieldset className="rule-drafts"><legend>{ko?'문명과 스킬':'Civilizations & skills'}</legend>
-      {modes.map(({id,icon:Icon,theme,name,detail})=>
+      {modes.map(({id,theme,name,detail})=>
         <button key={id} className={arena?'ai-rank ai-'+theme:undefined} aria-pressed={value.draft===id} onClick={()=>onChange({...value,draft:id})}>
           {arena?<>
             <img className="ai-landscape" src={`/media/match-rules/${id}.webp`} alt=""/>
-            <span className="ai-flag" aria-hidden/>
-            <Icon className="rule-crest" strokeWidth={1.6} aria-hidden/>
             <span className="ai-mark" aria-hidden>{value.draft===id&&<Check/>}</span>
             <strong>{name[lang]}</strong><small>{id==='ban'&&globalBan?globalDetail:detail[lang]}</small>
           </>:name[lang]}

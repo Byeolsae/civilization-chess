@@ -1,27 +1,9 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Sprout, Tent, Swords, Shield, Crown, Castle, Flame, Sun } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useLocale } from './i18n';
-import type { Difficulty, MatchSettings } from './matchSettings';
+import type { MatchSettings } from './matchSettings';
 import { isManualSpectatorDraft, aiDifficulty, difficulties, difficultyNames, difficultyEnglish } from './matchSettings';
 import './aiBattleMenu.css';
-
-const rankIcons = {
-  settler: Sprout, easy: Tent, warlord: Swords, normal: Shield,
-  king: Crown, hard: Castle, immortal: Flame, deity: Sun,
-} as const;
-
-function Crest({ rank }: { rank: Difficulty }) {
-  const Icon = rankIcons[rank];
-  return <svg className="ai-crest" viewBox="0 0 220 200" fill="currentColor" aria-hidden="true">
-    {[-1,1].map(side => <g key={side} transform={`translate(110 0) scale(${side} 1)`}>
-      <path d="M-7 178Q106 149 76 48" stroke="currentColor" strokeWidth="2.5" fill="none"/>
-      {Array.from({length:8},(_,i)=><g key={i} transform={`translate(0 94) rotate(${-28+i*14}) translate(82 0)`}>
-        <path d="M0 0 Q1 -18 15 -26 Q18 -11 0 0 M-1 0 Q-17 -6 -16 -22 Q-4 -18 -1 0"/>
-      </g>)}
-    </g>)}
-    <Icon x={53} y={35} width={114} height={114} strokeWidth={1.7}/>
-  </svg>;
-}
 
 type Props = {
   settings: MatchSettings;
@@ -51,9 +33,7 @@ export default function AiBattleMenu({settings,onChange,onBack,onPlay}: Props) {
         return <button key={id} className={`ai-rank ai-${id}`} aria-pressed={selected}
           onClick={()=>onChange({...settings,[watching && editing==='b'?'blackDifficulty':'difficulty']:id})}>
           <img className="ai-landscape" src={`/media/ai-ranks/${id}.webp`} alt=""/>
-          <span className="ai-flag" aria-hidden="true"/>
           <span className="ai-level">0{index+1}</span>
-          <Crest rank={id}/>
           <strong>{ko?difficultyNames[id]:difficultyEnglish[id]}</strong>
           <span className="ai-hint" aria-hidden="true">{Array.from({length:8},(_,i)=><i key={i} className={i<=index ? 'filled' : ''}/>)}</span>
           <span className="ai-mark" aria-hidden="true">{selected&&<Check/>}</span>
