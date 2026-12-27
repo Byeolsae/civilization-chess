@@ -102,6 +102,39 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     const motion=piece?.animate([{opacity:0},{opacity:0}],{duration:1200});
     return()=>motion?.cancel();
   },[guardBlock,flipped]);
+  const charge = [...playing].reverse().find(e => e.skill === 'geobukseon');
+  useLayoutEffect(() => {
+    const board = layer.current?.closest<HTMLElement>('.board');
+    if (!board || !charge || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const origin = boardPoint(charge.from, flipped), end = boardPoint(charge.to, flipped);
+    const length = Math.hypot(end.x-origin.x,end.y-origin.y);
+    const motions: Animation[] = [];
+    const moving: HTMLElement[] = [];
+    for (const move of charge.displacements ?? []) {
+      const start = boardPoint(move.from, flipped);
+      const ship = move.from === charge.from;
+      const delay = ship ? 0 : Math.max(0, (Math.hypot(start.x-origin.x,start.y-origin.y)-55)/length*620);
+      if (!move.to) {
+        const ghost = layer.current?.querySelector('.charge-victim');
+        if (ghost) motions.push(ghost.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.25)'}],{duration:165,delay,fill:'both'}));
+        continue;
+      }
+      const cell = board.querySelector<HTMLElement>('[data-square="'+move.to+'"]');
+      const piece = cell?.querySelector('.piece');
+      if (!piece || !cell) continue;
+      cell.classList.add('piece-in-motion');
+      moving.push(cell);
+      const finish = boardPoint(move.to,flipped);
+      const x = (start.x-finish.x)*board.clientWidth/800, y = (start.y-finish.y)*board.clientHeight/800;
+      motions.push(piece.animate([{translate:x+'px '+y+'px'},{translate:'0px 0px'}],
+        {duration:ship ? 620 : 230,delay,fill:'backwards',easing:ship ? 'linear' : 'cubic-bezier(.15,.82,.22,1.15)'}));
+      motions.push(cell.animate([{zIndex:ship?5:6},{zIndex:ship?5:6}],{duration:delay+(ship?620:230)}));
+    }
+    return () => {
+      motions.forEach(m => m.cancel());
+      moving.forEach(cell => cell.classList.remove('piece-in-motion'));
+    };
+  }, [charge, flipped]);
   const shot = [...playing].reverse().find(e => e.skill === 'ballista');
   useLayoutEffect(() => {
     if (!shot || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -162,7 +195,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     if (!effects.length) return;
     setPlaying(current => [...current, ...effects].slice(-8));
     setAnnouncement(effects.map(e => `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
-    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block') ? 1700 : effects.some(e => e.skill === 'judgment') ? 3600 : effects.some(e => ['osiris', 'revive', 'judgment', 'anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => e.skill === 'cleopatra') ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : 1250);
+    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block') ? 1700 : effects.some(e => e.skill === 'judgment') ? 3600 : effects.some(e => ['osiris', 'revive', 'judgment', 'anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => e.skill === 'cleopatra') ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : 1250);
     timers.current.add(timer);
   }, [game, count, flipped]);
   useLayoutEffect(() => () => { timers.current.forEach(clearTimeout); timers.current.clear(); }, []);
@@ -190,6 +223,14 @@ function screenDirection(direction: number | undefined, flipped: boolean) {
 function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffect; flipped: boolean; ghostSrc?: string; soulSrcs?: string[] }) {
   const from = boardPoint(e.from, flipped), to = boardPoint(e.to, flipped);
   const color = colors[e.skill] ?? '#f6d58d';
+  if (e.skill === 'geobukseon') {
+    const hit = e.displacements?.find(m => !m.to && m.from !== e.from);
+    const point = hit && boardPoint(hit.from, flipped);
+    return <g>
+      <line className="charge-wake" x1={from.x} y1={from.y} x2={to.x} y2={to.y} pathLength="1"/>
+      {ghostSrc && point && <image className="charge-victim" x={point.x-44} y={point.y-44} width="88" height="88" href={ghostSrc}/>}
+    </g>;
+  }
   if (e.skill === 'ballista') return <BallistaShot from={from} to={to} victim={ghostSrc}/>;
   if (e.skill === 'guard-block') return <GuardBlock effect={e} flipped={flipped} attacker={ghostSrc}/>;
   if (e.skill === 'shield') return <ShieldBreak x={to.x} y={to.y} dark={e.shieldOwner==='b'} roman={e.shieldStyle==='praetorian'}/>;

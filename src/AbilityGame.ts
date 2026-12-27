@@ -50,6 +50,7 @@ type State = AbilityState & {
   pieces: Record<string, ExtraPiece>;
   turn: Color;
   ply: number;
+  chargeSeed?: number;
   ep: Square | null;
   rights: string;
   stormUsed: Record<Color, boolean>;
@@ -60,6 +61,7 @@ type State = AbilityState & {
 };
 export type PassivePlacement = { square: Square; axis: "row" | "column"; law?: never } | { law: RomanLaw; square?: never; axis?: never };
 export type AbilitySave = {
+  chargeSeed?: number;
   placements?: Partial<Record<Color, PassivePlacement>>;
   version: 1;
   loadouts: Loadouts;
@@ -138,6 +140,7 @@ export class AbilityGame extends Chess {
       ...createAbilityState(super.board()),
       turn: super.turn(),
       ply: 0,
+      ...([loadouts.w, loadouts.b].some(l => l.piece === "geobukseon") && { chargeSeed: Math.floor(Math.random()*2**32) }),
       ep: null,
       rights: super.fen().split(" ")[2],
       stormUsed: { w: false, b: false },
@@ -206,7 +209,7 @@ export class AbilityGame extends Chess {
   }
   skillCooldown(c: Color, skill: string) {
     // Both law holders retain their Roman exemption.
-    const turns = skill === "minotaur" ? 5 : skill === "ballista" ? 4 : 0;
+    const turns = skill === "minotaur" || skill === "geobukseon" ? 5 : skill === "ballista" ? 4 : 0;
     return turns && this.lawApplies(c, "military-code") ? turns + 1 : turns;
   }
   has(c: Color, skill: string) {
@@ -265,6 +268,7 @@ export class AbilityGame extends Chess {
   save(): AbilitySave {
     return {
       version: 1,
+      ...(this.state.chargeSeed !== undefined && { chargeSeed: this.state.chargeSeed }),
       ...(this.placements ? { placements: structuredClone(this.placements) } : {}),
       loadouts: this.loadouts,
       actions: this.journal.map((j) => j.action),
@@ -283,6 +287,10 @@ export class AbilityGame extends Chess {
       throw Error("Invalid ability save");
     if(data.rules!==undefined && !validRules(data.rules)) throw Error("Invalid rules");
     const game = new AbilityGame(data.loadouts, undefined, data.rules);
+    if (data.chargeSeed !== undefined) {
+      if (!Number.isInteger(data.chargeSeed) || data.chargeSeed < 0 || data.chargeSeed >= 2**32) throw Error("Invalid charge seed");
+      game.state.chargeSeed = data.chargeSeed;
+    }
     if (data.placements !== undefined) {
       game.beginPlacement();
       for (const c of ["w", "b"] as Color[]) if (data.placements[c]) game.placePassive(c, data.placements[c]!);
@@ -663,6 +671,38 @@ export class AbilityGame extends Chess {
       p.legion = formed;
     }
   }
+  // One random stream per match. Probing legality, undo and replay use the same pushes.
+  private chargePlan(from: Square, dx: number, dy: number) {
+    const ship = this.unit(from)!;
+    const [x,y] = xy(from);
+    let to = from;
+    let victim: ExtraPiece | undefined;
+    const pushes: { piece: ExtraPiece; from: Square; to: Square }[] = [];
+    let random = ((this.state.chargeSeed ?? 0) ^ Math.imul(this.state.ply + 1, 0x9e3779b9)) >>> 0;
+    for (let n = 1; n <= 7; n++) {
+      const u = x + dx*n, v = y + dy*n;
+      const square = at(u,v);
+      if (!square || this.zoneBlocks(ship, from, square)) break;
+      const piece = this.unit(square);
+      if (piece) {
+        if (!victim && !pushes.length && piece.type !== "k") victim = piece;
+        else {
+          const sides = [at(u+dy,v-dx), at(u-dy,v+dx)].filter(
+            (s): s is Square => !!s && !this.unit(s) && !this.zoneBlocks(piece, square, s)
+          );
+          if (!sides.length) break;
+          random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
+          pushes.push({piece, from:square, to:sides.length === 1 ? sides[0] : sides[random >>> 31]});
+        }
+      }
+      to = square;
+    }
+    return { to, victim, pushes };
+  }
+  chargeFor(action: AbilityAction) {
+    const [x,y] = xy(action.from), [u,v] = xy(action.to);
+    return this.chargePlan(action.from, Math.sign(u-x), Math.sign(v-y));
+  }
   private skillCandidates(): AbilityAction[] {
     const c = this.turn(),
       out: AbilityAction[] = [];
@@ -751,6 +791,13 @@ export class AbilityGame extends Chess {
       )
         for (const m of this.geometries(p, true))
           if (this.unit(m.to)?.type === "p") add("cleopatra", from, m.to);
+      if (p.type === "r" && this.has(c, "geobukseon") &&
+          this.state.turns[c] >= p.cooldownUntil && !effectActive(this.state,p,"disarm")) {
+        for (const [dx,dy] of directions.slice(0,4)) {
+          const {to} = this.chargePlan(from,dx,dy);
+          if (to !== from) add("geobukseon",from,to);
+        }
+      }
       if (
         p.type === "r" &&
         this.has(c, "ballista") &&
@@ -866,11 +913,12 @@ export class AbilityGame extends Chess {
           (!this.state.extraAction || p.id === this.state.extraAction),
       )
       .flatMap((p) => this.geometries(p));
-    if (!exchangesOnly || this.has(c, "ballista")) candidates.push(...this.skillCandidates());
+    if (!exchangesOnly || this.has(c, "ballista") || this.has(c, "geobukseon")) candidates.push(...this.skillCandidates());
     const valid: AbilityAction[] = [];
     for (const action of candidates) {
       // Exchange extensions still validate king safety and terrain, but skip quiet actions.
       if (exchangesOnly && action.skill !== "ballista" &&
+          !(action.skill === "geobukseon" && this.chargeFor(action).victim) &&
           (action.kind !== "move" || !(action.promotion || this.unit(action.to) ||
             (action.to === this.state.ep && this.unit(action.from)?.type === "p")))) continue;
       const before = this.snapshot();
@@ -999,7 +1047,7 @@ export class AbilityGame extends Chess {
       const victim = Object.values(before.pieces).find(
         (p) => p.square === action.to && p.owner !== actor,
       );
-      if (victim && this.state.pieces[victim.id].square) {
+      if (action.skill !== "geobukseon" && victim && this.state.pieces[victim.id].square) {
         move.captured = undefined;
         if (action.kind === "move") move.flags = "s";
       }
@@ -1280,6 +1328,27 @@ export class AbilityGame extends Chess {
     if (skill === "cleopatra" && q) {
       q.charmed = { owner: q.owner, until: this.state.turns[q.owner] + 2 };
       q.owner = c;
+    }
+    if (skill === "geobukseon" && p) {
+      const { victim, pushes } = this.chargeFor(a);
+      if (record) {
+        record.captured = victim?.type;
+        record.targetSquares = [a.from, a.to, ...(victim ? [victim.square!] : []), ...pushes.flatMap(t => [t.from,t.to])];
+        record.san = [abilityNames.geobukseon + " " + a.from + "→" + a.to,
+          ...(victim ? ["×" + victim.type.toUpperCase() + victim.square] : []),
+          ...pushes.map(t => t.piece.type.toUpperCase() + t.from + "→" + t.to)].join(" · ");
+      }
+      if (victim) this.kill(victim);
+      for (const {piece,to} of pushes) {
+        piece.square = to;
+        if (piece.type === "p" && to[1] === (piece.owner === "w" ? "8" : "1"))
+          piece.type = this.lawApplies(piece.owner, "conscription-law") ? "r" : "q";
+        this.arrive(piece);
+      }
+      p.square = a.to;
+      p.cooldownUntil = this.state.turns[c] + this.skillCooldown(c, skill);
+      this.arrive(p);
+      if (victim && victim.owner !== c) this.creditKill(p, victim);
     }
     if (skill === "ballista" && p && q) {
       p.cooldownUntil = this.state.turns[c] + this.skillCooldown(c, skill);

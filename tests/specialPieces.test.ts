@@ -37,13 +37,14 @@ test('Joseon preview cards never grant a move or trigger a placement', () => {
 });
 
 test('Joseon special pieces capture with their base moves and retain appearance after undo', () => {
-  for (const [id,type,to] of [['geobukseon','r','d7'],['haetae','n','e6'],['hwacha','b','g7']] as const) {
+  for (const [id,type,to] of [['geobukseon','r','d5'],['haetae','n','e6'],['hwacha','b','g7']] as const) {
     const { game, steps } = createSkillScenario(id)!;
     assert.equal(specialPieceVariant(type,id), id);
     assert.equal(specialPieceVariant('p',id), null);
-    assert.equal(pieceSkillInfo(game,'d4')?.automatic, true);
+    assert.equal(pieceSkillInfo(game,'d4')?.automatic, id !== 'geobukseon');
     assert.equal(game.unit(to)?.owner,'b');
-    steps[0].run(game);
+    if (id === 'geobukseon') game.move({from:'d4',to});
+    else steps[0].run(game);
     assert.equal(game.unit(to)?.type,type);
     assert.equal(game.unit(to)?.owner,'w');
     game.undo();

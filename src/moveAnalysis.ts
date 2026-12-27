@@ -49,6 +49,10 @@ function priority(game: Chess, action: Option) {
   if (action.kind === 'duel' && game instanceof AbilityGame && game.state.duel) {
     return Object.values(game.state.duel.positions).includes(action.to) ? 1000 : 0;
   }
+  if (action.skill==='geobukseon' && game instanceof AbilityGame) {
+    const {victim} = game.chargeFor(action);
+    return victim ? (victim.owner === game.turn() ? -1 : 1)*material[victim.type] : 0;
+  }
   if (action.skill==='ballista') return target ? material[target.type] : 0;
   if (action.kind==='skill') return action.skill==='zeus' || action.skill==='set' ? 45 : 10;
   return 0;

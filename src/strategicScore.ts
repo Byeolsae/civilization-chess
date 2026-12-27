@@ -72,6 +72,10 @@ export function tacticalPriority(game: AbilityGame, action: AbilityAction) {
     const castle = p?.type==='k' && Math.abs(from.charCodeAt(0)-to.charCodeAt(0))===2;
     return capture + (action.promotion==='q'?12000:0) + (castle?85:0) + center*9 + develop;
   }
+  if (skill==='geobukseon') {
+    const {victim} = game.chargeFor(action);
+    return !victim ? 0 : victim.owner === game.turn() ? -worth[victim.type]*10 : 2000+worth[victim.type]*10;
+  }
   if (skill==='ballista' && target) return 3000+worth[target.type]*10;
   if (skill==='osiris' && action.id) return 800+worth[game.state.pieces[action.id].type];
   if (skill==='anubis') return action.id!.split(',').reduce((n,id)=>n+worth[game.state.pieces[id].type]/30,0);

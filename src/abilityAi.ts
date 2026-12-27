@@ -56,7 +56,7 @@ export function chooseAbilityAction(
       const edge=['a','h'].includes(a.to[0])||['1','8'].includes(a.to[1]);
       return (duel.positions[enemy]===a.to ? 10000 : 0) + (edge ? -200 : 20);
     }
-    if (expert) return tacticalPriority(game,a);
+    if (expert || a.skill === "geobukseon") return tacticalPriority(game,a);
     const p = game.unit(a.to);
     return (
       (p && p.owner !== game.turn() ? value[p.type] : 0) +

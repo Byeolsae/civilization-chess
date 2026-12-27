@@ -65,7 +65,7 @@ export const skills: Record<Civilization, Record<Category, Skill[]>> = {
       pendingSkill('jang-yeong-sil', '장영실', 'orbit'),
     ],
     piece: [
-      { id: 'geobukseon', name: '거북선', subtitle: '룩의 변신', description: '아군 룩이 모두 거북선으로 바뀝니다.', detail: '가로와 세로로 이동하고 포획합니다.', symbol: 'crosshair' },
+      { id: 'geobukseon', name: '거북선', subtitle: '룩의 변신', description: '가로·세로로 끝까지 돌진합니다. 처음 부딪힌 기물은 아군도 즉사하며, 킹은 밀리기만 합니다.', detail: '뒤의 기물은 옆으로 한 칸 밀립니다. 양쪽이 비면 무작위로 밀고, 양쪽이 막히면 바로 앞에 멈춥니다. 거북선마다 내 5번째 턴에 재사용합니다.', symbol: 'crosshair' },
       { id: 'haetae', name: '해태', subtitle: '나이트의 변신', description: '아군 나이트가 모두 해태로 바뀝니다.', detail: '다른 기물을 뛰어넘어 L자로 이동하고 포획합니다.', symbol: 'shield' },
       { id: 'hwacha', name: '화차', subtitle: '비숍의 변신', description: '아군 비숍이 모두 화차로 바뀝니다.', detail: '대각선으로 이동하고 포획합니다.', symbol: 'crosshair' },
     ],

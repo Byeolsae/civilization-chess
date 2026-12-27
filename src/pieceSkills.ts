@@ -4,9 +4,9 @@ import { adjacentSquares, effectActive } from './abilityState';
 import { specialPieceTypes } from './specialPieces';
 
 const types = specialPieceTypes;
-const automaticSkills = ['geobukseon', 'haetae', 'hwacha', 'sparta', 'mummy', 'sphinx', 'praetorian'];
+const automaticSkills = ['haetae', 'hwacha', 'sparta', 'mummy', 'sphinx', 'praetorian'];
 const timing: Record<string, string> = {
-  geobukseon: '가로와 세로로 이동하고 포획합니다.',
+  geobukseon: '끝 칸 선택 · 첫 기물은 피아 구분 없이 즉사 · 킹과 후속 기물은 옆으로 밀림 · 내 5번째 턴에 재사용',
   haetae: '다른 기물을 뛰어넘어 L자로 이동하고 포획합니다.',
   hwacha: '대각선으로 이동하고 포획합니다.',
   trojan: '탑승·하차마다 한 행동 · 주변 8칸 · 최대 폰 4개',
@@ -28,9 +28,9 @@ export function pieceSkillInfo(game: AbilityGame, square: Square) {
   const actions = game.actions().filter(a => a.kind === 'skill' && a.from === square && (a.skill === skill || (skill === 'trojan' && a.skill === 'deploy')));
   const cooldown = Math.max(0, p.cooldownUntil - game.state.turns[p.owner]);
   const blocked = ['stun', 'shock'].some(kind => effectActive(game.state, p, kind as 'stun' | 'shock'));
-  const status = automatic ? skill === 'sparta' ? `자동 발동 · 목숨 ${p.lives}개` : skill === 'mummy' && p.revived ? '부활 사용 완료' : '자동 발동' : p.owner !== game.turn() ? '상대 차례' : blocked ? '기절·감전 중' : cooldown ? `재사용까지 내 ${cooldown}턴` : skill === 'gladiator' && (p.duelUses ?? 0) >= 2 ? '결투 2회 사용 완료' : skill === 'ballista' && effectActive(game.state, p, 'disarm') ? '무장 해제 중' : game.state.extraAction ? '추가 이동 중에는 사용 불가' : actions.length ? '지금 사용 가능 · 한 행동 소모' : '현재 합법적인 대상 없음';
+  const status = automatic ? skill === 'sparta' ? `자동 발동 · 목숨 ${p.lives}개` : skill === 'mummy' && p.revived ? '부활 사용 완료' : '자동 발동' : p.owner !== game.turn() ? '상대 차례' : blocked ? '기절·감전 중' : cooldown ? `재사용까지 내 ${cooldown}턴` : skill === 'gladiator' && (p.duelUses ?? 0) >= 2 ? '결투 2회 사용 완료' : (skill === 'ballista' || skill === 'geobukseon') && effectActive(game.state, p, 'disarm') ? '무장 해제 중' : game.state.extraAction ? '추가 이동 중에는 사용 불가' : actions.length ? '지금 사용 가능 · 한 행동 소모' : '현재 합법적인 대상 없음';
   const penalized = game.lawApplies(p.owner, 'military-code');
-  const timingText = penalized && skill === 'minotaur' ? '주변 8칸 피아 모두 각자 3턴 기절 · 군율법으로 내 6번째 턴에 재사용' : penalized && skill === 'ballista' ? '8방향 최대 5칸 · 아군 관통, 첫 적에서 정지 · 군율법으로 내 4개 턴 동안 재장전' : timing[skill];
+  const timingText = penalized && skill === 'geobukseon' ? '끝 칸 선택 · 첫 기물은 피아 구분 없이 즉사 · 킹과 후속 기물은 옆으로 밀림 · 군율법으로 내 6번째 턴에 재사용' : penalized && skill === 'minotaur' ? '주변 8칸 피아 모두 각자 3턴 기절 · 군율법으로 내 6번째 턴에 재사용' : penalized && skill === 'ballista' ? '8방향 최대 5칸 · 아군 관통, 첫 적에서 정지 · 군율법으로 내 4개 턴 동안 재장전' : timing[skill];
   return { skill, automatic, actions, cooldown, status, timing: timingText + (skill === 'gladiator' ? ` · 남은 ${2 - (p.duelUses ?? 0)}회` : ''), cargo: p.cargo, area: skill === 'minotaur' ? adjacentSquares(square) : actions.map(a => a.to) };
 }
 

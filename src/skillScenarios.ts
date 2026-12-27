@@ -33,7 +33,7 @@ export function createSkillScenario(id: string): SkillScenario | null {
   const steps: Step[] = [];
   const add = (text: string, run: Step['run']) => steps.push({ text, run });
   switch (id) {
-    case 'geobukseon': pieces = { a1:'K', h7:'k', d4:'R', d7:'p' }; add('거북선이 d4에서 d7까지 전진해 적 폰을 잡습니다.',move('d4','d7')); break;
+    case 'geobukseon': pieces = { a1:'K', h7:'k', d4:'R', d5:'p', d6:'N', d8:'b' }; add('거북선이 d8까지 돌진해 d5의 폰을 제거하고 나이트와 비숍을 옆으로 밉니다.',cast(id,'d8')); break;
     case 'haetae': pieces = { a1:'K', h7:'k', d4:'N', d5:'P', e6:'p' }; add('해태가 아군 폰을 뛰어넘어 e6의 적 폰을 잡습니다.',move('d4','e6')); break;
     case 'hwacha': pieces = { a1:'K', h7:'k', d4:'B', g7:'p' }; add('화차가 대각선으로 이동해 g7의 적 폰을 잡습니다.',move('d4','g7')); break;
     case 'zeus': pieces = { a1:'K',h8:'k',d5:'r',e5:'p',e4:'P' }; add('번개가 전이되고 감전된 기물 주변에 전기가 남습니다.',cast(id,'d5')); break;
