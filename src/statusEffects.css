@@ -6,9 +6,7 @@
 .desert-terrain{position:absolute;inset:0;pointer-events:none;z-index:0;--sand-opacity:.82;background-color:var(--terrain-sand-tint,#d5c29a);background-blend-mode:luminosity;transition:background-color .16s;background-image:url('/terrain-sand.svg');background-size:800% 800%;animation:desert-settle 1.15s cubic-bezier(.22,.61,.36,1) both}
 
 @keyframes desert-settle{from{opacity:0}to{opacity:var(--sand-opacity)}}
-.skill-fx-set{filter:none}.set-dust{fill:#e6d1a6;stroke:none;filter:blur(13px);transform-box:fill-box;transform-origin:center;animation:set-dust-settle 1.2s ease-out both}
-@keyframes set-dust-settle{0%{opacity:0;transform:scale(.6)}35%{opacity:.3}100%{opacity:0;transform:scale(1.12)}}
-@media(prefers-reduced-motion:reduce){.desert-terrain{animation:none;opacity:var(--sand-opacity)}.set-dust{display:none}}
+@media(prefers-reduced-motion:reduce){.desert-terrain{animation:none;opacity:var(--sand-opacity)}}
 .judgment-status{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:2px 3px;border-radius:5px;background:#17241dcc;color:#ffdb75;font-size:clamp(7px,1.2vw,13px);line-height:1;font-variant-numeric:tabular-nums;z-index:5}
 .piece-status-effects .judgment-status svg{position:static;inset:auto;flex-shrink:0;width:clamp(7px,1.2vw,13px);height:clamp(7px,1.2vw,13px);stroke-width:2}
 .judgment-status b{display:flex;align-items:baseline;gap:1px;font-weight:800;animation:judgment-count-pop .3s ease-out}.judgment-status small{font-size:.8em}.judgment-status.is-heavy{background:#651d2bdd;color:#ffe1cf}

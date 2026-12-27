@@ -1,3 +1,5 @@
+import { WorldEffect, UnderworldDoors } from './WorldEffects';
+import { passiveVisuals } from './passiveVisuals';
 import { MarsStrike } from './MarsStrike';
 import { VestaEffect } from './VestaFlame';
 import SiegeWall from './SiegeWall';
@@ -76,10 +78,10 @@ function ChargeContacts({effect,flipped,victim}:{effect:SkillEffect; flipped:boo
 const CHARM_HIT_MS = 720;
 const MINOTAUR_JUMP_MS = 920;
 const MINOTAUR_DIZZY_DELAY_MS = MINOTAUR_JUMP_MS + 100;
-const colors: Record<string, string> = { zeus: '#c5eeff', poseidon: '#75d8ff', hades: '#be98ff', osiris: '#fbe3a0', set: '#e7bf7a', anubis: '#eac27b', judgment: '#f3c367', ballista: '#ffe1ac', minotaur: '#f3c98c', cleopatra: '#ffadd8', trojan: '#bcdfac', deploy: '#bcdfac', gladiator: '#efb2a3', shield: '#b7e8fc', revive: '#f5dfa7', sphinx: '#ceb9ff' };
-const labels: Record<string, string> = { 'pilum-end':'무장 해제 종료','vesta-out':'성화 소멸','siege-end':'포위망 해제', 'guard-block':'근위 방어', judgment: '심장의 심판', shield: '방패 파괴', revive: '미라 부활', sphinx: '수수께끼 방어' };
+const labels: Record<string, string> = { roads:'로마의 도로',legion:'군단','twelve-tables':'12표법',pyramid:'피라미드의 축복',nile:'나일강의 범람',democracy:'민주주의',philosophy:'철학',answer:'철학',olympics:'올림픽',glory:'영광', 'pilum-end':'무장 해제 종료','vesta-out':'성화 소멸','siege-end':'포위망 해제', 'guard-block':'근위 방어', judgment: '심장의 심판', shield: '방패 파괴', revive: '미라 부활', sphinx: '수수께끼 방어' };
 export default function SkillEffects({ game, flipped, players }: { game: Chess; flipped: boolean; players: Players }) {
   const count = game.history().length;
+  const placement = game instanceof AbilityGame ? game.placementOwner() : undefined;
   const previous = useRef({ game, count, flipped, state: game instanceof AbilityGame ? structuredClone(game.state) : null });
   const serial = useRef(0);
   const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
@@ -99,7 +101,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       const x = direction === 0 ? distance : direction === 1 ? -distance : 0;
       const y = direction === 2 ? -distance : direction === 3 ? distance : 0;
       const duration = POSEIDON_WAVE_MS + POSEIDON_RETURN_MS;
-      const wave = layer.current?.querySelector('.fx-wave');
+      const wave = Array.from(layer.current?.querySelectorAll('.fx-wave') ?? []).at(-1);
       const dx = direction === 0 ? 800 : direction === 1 ? -800 : 0;
       const dy = direction === 2 ? -800 : direction === 3 ? 800 : 0;
       // The board takes the initial push with the white crest, then holds until the wave exits.
@@ -112,7 +114,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       const sweep = wave?.animate([
         { transform: 'translate(0,0)' },
         { transform: `translate(${dx}px,${dy}px)` },
-      ], { duration: POSEIDON_WAVE_MS, easing: 'ease-out', fill: 'forwards' });
+      ], { duration: POSEIDON_WAVE_MS, easing: 'linear', fill: 'forwards' });
       const startTime = document.timeline.currentTime;
       motion.startTime = startTime;
       if (sweep) sweep.startTime = startTime;
@@ -273,6 +275,13 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     ],{duration:revealDuration,easing:'linear'});
     return () => { motion?.cancel(); shake?.cancel(); cooldownReveal?.cancel(); };
   }, [shot, flipped]);
+  const cargo = [...playing].reverse().find(e=>e.skill==='deploy');
+  useLayoutEffect(()=>{
+    if(!cargo || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const piece=layer.current?.closest('.board')?.querySelector('[data-square="'+cargo.to+'"] .piece');
+    const motion=piece?.animate([{opacity:0},{opacity:0}],{duration:640});
+    return ()=>motion?.cancel();
+  },[cargo]);
   const charm = [...playing].reverse().find(e => e.skill === 'cleopatra');
   useLayoutEffect(() => {
     if (!charm || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -288,18 +297,24 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     if (old.game !== game || count < old.count) {
       timers.current.forEach(clearTimeout); timers.current.clear(); setPlaying([]); setAnnouncement(''); return;
     }
-    if (!(game instanceof AbilityGame) || !old.state || count !== old.count + 1) return;
-    const action = JSON.parse(game.history().at(-1)!) as AbilityAction;
-    const effects = skillEffects(action, old.state, game.state).map(effect => ({ ...effect, id: ++serial.current }));
+    if (!(game instanceof AbilityGame) || !old.state) return;
+    const action = count===old.count+1 ? JSON.parse(game.history().at(-1)!) as AbilityAction : undefined;
+    if(!action && (count!==0 || old.count!==0))return;
+    const hits = action?.skill==='zeus' ? (game.history({verbose:true}).at(-1) as {targetSquares?: AbilityAction['to'][]})?.targetSquares : undefined;
+    const passives = passiveVisuals(old.state,game.state,game.loadouts,action);
+    const active = action ? skillEffects(action,old.state,game.state,hits) : [];
+    if(active[0]?.blocked && passives.some(e=>e.skill==='legion')) active[0].legionBlock=true;
+    const effects = [...active,...passives].map(effect => ({ ...effect, id: ++serial.current }));
     if (!effects.length) return;
+
     setPlaying(current => [
       ...current.filter(e=>e.skill!=='pilum' || !effects.some(next=>next.skill==='pilum-end' && next.from===e.to)),
       ...effects
     ].slice(-8));
     setAnnouncement(effects.map(e => e.skill === 'pilum-end' || e.skill === 'siege-end' || e.skill === 'vesta-out' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
-    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block') ? 1700 : effects.some(e => e.skill === 'judgment') ? 3600 : effects.some(e => ['osiris', 'revive', 'judgment', 'anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => e.skill === 'cleopatra') ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : 1250);
+    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block') ? 1700 : effects.some(e => e.skill === 'judgment') ? 3600 : effects.some(e => ['osiris', 'revive', 'judgment', 'anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => e.skill === 'cleopatra') ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads') ? 1850 : 1250);
     timers.current.add(timer);
-  }, [game, count, flipped]);
+  }, [game, count, flipped, placement]);
   useLayoutEffect(() => () => { timers.current.forEach(clearTimeout); timers.current.clear(); }, []);
   const sprite = (p: NonNullable<SkillEffect['victim']>) => {
     const special = specialPieceVariant(p.type,game instanceof AbilityGame ? game.loadouts[p.owner].piece : undefined,p.lives,p.revived);
@@ -316,7 +331,8 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       {game instanceof AbilityGame && game.state.zones.filter(z=>z.kind==='siege').map(zone=>
         <SiegeWall key={zone.id} squares={zone.squares} flipped={flipped}
           phase={playing.some(e=>e.siegeId===zone.id)?'building':'standing'}/>)}
-      {translateUi(playing.filter(effect => effect.skill !== 'minotaur' && effect.skill !== 'alesia').map(effect => <Effect key={effect.id} effect={effect} flipped={flipped} soulSrcs={effect.souls?.map(sprite)} ghostSrc={effect.victim ? (() => { const p=effect.victim; const special=specialPieceVariant(p.type,game instanceof AbilityGame ? game.loadouts[p.owner].piece : undefined,p.lives,p.revived); return special ? `/pieces/special/${p.owner}-${special}.svg` : `/pieces/${civilizationAppearance[players[p.owner]]}/${p.owner}${p.type.toUpperCase()}.svg`; })() : undefined} />))}
+      {playing.map(e=><WorldEffect key={'world'+e.id} effect={e} flipped={flipped} pawn={e.victim?sprite(e.victim):undefined}/>)}
+      {translateUi(playing.filter(effect => effect.skill !== 'minotaur' && effect.skill !== 'alesia').map(effect => <Effect key={effect.id} effect={effect} flipped={flipped} soulSrcs={effect.souls?.map(sprite)} ghostSrc={effect.victim?sprite(effect.victim):undefined} />))}
     </svg>
     {translateUi(playing.length > 0 && <div key={playing.at(-1)!.id} className="skill-fx-title" aria-hidden="true">{translateUi(abilityNames[playing.at(-1)!.skill] ?? labels[playing.at(-1)!.skill] ?? '스킬 발동')}</div>)}
   </div></>;
@@ -327,7 +343,6 @@ function screenDirection(direction: number | undefined, flipped: boolean) {
 }
 function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffect; flipped: boolean; ghostSrc?: string; soulSrcs?: string[] }) {
   const from = boardPoint(e.from, flipped), to = boardPoint(e.to, flipped);
-  const color = colors[e.skill] ?? '#f6d58d';
   if (e.skill === 'pilum' || e.skill === 'pilum-end') return <MarsStrike point={to} restore={e.skill==='pilum-end'}/>;
   if (['vesta','vesta-heir','vesta-out'].includes(e.skill)) return <VestaEffect effect={e} flipped={flipped}/>;
   if (e.skill === 'siege-end') return <SiegeWall squares={e.squares} flipped={flipped} phase="falling"/>;
@@ -360,28 +375,7 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
   if (e.skill === 'osiris' || e.skill === 'revive') return <ResurrectionBurst x={to.x} y={to.y}/>;
   if (e.skill === 'anubis' || e.skill === 'judgment') return <g>{e.squares.map(square => { const point = boardPoint(square, flipped); return <g key={square}>{e.skill === 'judgment'&&<JudgmentDeath x={point.x} y={point.y} src={ghostSrc}/>}<JudgmentScales x={point.x} y={point.y} sentence={e.skill === 'judgment'}/></g>; })}</g>;
   if (e.skill === 'cleopatra') return <CharmFlight from={from} to={to} originalSrc={ghostSrc}/>;
-  if (e.skill === 'minotaur') return <GroundFracture x={from.x} y={from.y}/>;
-  if (e.skill === 'set') return <g className="skill-fx skill-fx-set"><ellipse className="set-dust" cx={to.x} cy={to.y} rx="138" ry="118" /></g>;
-  const beam = ['cleopatra', 'trojan', 'deploy', 'gladiator'].includes(e.skill);
-  const portal = ['osiris', 'hades', 'anubis', 'trojan', 'deploy', 'gladiator', 'revive'].includes(e.skill);
-  const zone = e.skill==='set';
-  const direction = screenDirection(e.direction, flipped);
-  const waveStyle = { '--wave-duration': `${POSEIDON_WAVE_MS}ms`, '--wave-x': `${direction === 0 ? 800 : direction === 1 ? -800 : 0}px`, '--wave-y': `${direction === 2 ? -800 : direction === 3 ? 800 : 0}px` } as CSSProperties;
-  return <g style={{ color, '--wave-duration': `${POSEIDON_WAVE_MS}ms` } as CSSProperties} className={`skill-fx skill-fx-${e.skill}`}>
-    {translateUi(beam && <line className="fx-beam" x1={from.x} y1={from.y} x2={to.x} y2={to.y} pathLength="1" />)}
-    {translateUi(e.skill === 'poseidon' && <>
-      {translateUi(e.squares.map(square => { const p = boardPoint(square, flipped); return <rect key={square} className="fx-water" x={p.x-49} y={p.y-49} width="98" height="98" />; }))}
-      <g className="fx-wave" style={waveStyle}>{translateUi([0, 18, 36].map(offset => direction < 2 ? <path key={offset} d={`M ${direction === 0 ? -offset : 800+offset},${to.y-48} q 40,48 0,96`} /> : <path key={offset} d={`M ${to.x-48},${direction === 2 ? 800+offset : -offset} q 48,40 96,0`} />))}</g>
-    </>)}
-    {translateUi(e.skill === 'zeus' && e.squares.map((square, i) => { const p = boardPoint(square, flipped); const a = i ? boardPoint(e.squares[i-1], flipped) : { x: p.x-18, y: Math.max(0,p.y-140) }; return <path key={square} className="fx-lightning" style={{ animationDelay: `${i*85}ms` }} d={`M ${a.x},${a.y} L ${(a.x+p.x)/2-14},${(a.y+p.y)/2} l 28,-8 L ${p.x},${p.y}`} />; }))}
-    {translateUi(e.squares.map((square, i) => { const p = boardPoint(square, flipped); return <g key={square} style={{ animationDelay: `${Math.min(i,5)*45}ms` }} className="fx-impact">
-      {translateUi(zone ? <rect className="fx-zone" x={p.x-46} y={p.y-46} width="92" height="92" rx="8" /> : e.skill !== 'poseidon' && <circle className="fx-ring" cx={p.x} cy={p.y} r={portal ? 38 : 29} />)}
-      {translateUi(e.skill === 'cleopatra' && <path className="fx-heart" d={`M ${p.x},${p.y+20} C ${p.x-60},${p.y-16} ${p.x-18},${p.y-52} ${p.x},${p.y-22} C ${p.x+18},${p.y-52} ${p.x+60},${p.y-16} ${p.x},${p.y+20}`} />)}
-      {translateUi(portal && <path className="fx-rune" d={`M ${p.x},${p.y-40} L ${p.x+32},${p.y} ${p.x},${p.y+40} ${p.x-32},${p.y} Z`} />)}
-      {translateUi(['shield','sphinx'].includes(e.skill) && <path className="fx-shield" d={`M ${p.x},${p.y-36} l 30,12 v 25 q -4,25 -30,36 q -26,-11 -30,-36 v -25 Z`} />)}
-      {translateUi(['osiris','revive'].includes(e.skill) && <path className="fx-rays" d={`M ${p.x-20},${p.y+30} v -60 M ${p.x},${p.y+38} v -88 M ${p.x+20},${p.y+30} v -60`} />)}
-    </g>; }))}
-  </g>;
+  return null;
 }
 
 function ResurrectionBurst({x,y}:{x:number;y:number}) {
@@ -457,6 +451,7 @@ function HadesPortal({souls}:{souls:string[]}) {
         <path className="hades-runes" d="M-112 -55H-88 M-112 -17H-88 M-112 22H-88 M-112 62H-88 M88 -55H112 M88 -17H112 M88 22H112 M88 62H112 M-44 -161L-38 -141 M44 -161L38 -141 M0 -180V-151"/>
         <path className="hades-crown" d="M-30 -180L-45 -206 -12 -197 0 -223 12 -197 45 -206 30 -180Z"/>
       </g>
+      <UnderworldDoors/>
       {souls.map((src,i)=><g key={i} className="hades-soul" style={{'--soul-x':`${(i-1)*155}px`,'--soul-y':`${i===1?95:25}px`,animationDelay:`${260+i*160}ms`} as CSSProperties}><image href={src} x="-40" y="-40" width="80" height="80"/></g>)}
       {[0,1,2,3,4,5].map(i=><path key={i} className="hades-ember" d="M0 8Q-10 0 0 -15Q10 0 0 8" style={{'--ember-x':`${(i-2.5)*35}px`,animationDelay:`${i*120}ms`} as CSSProperties}/>)}
       <g className="hades-seal"><circle r="57"/><path d="M-22 -8V-23A22 22 0 0 1 22 -23V-8 M-30 -8H30V33H-30Z M0 4V20"/></g>
@@ -472,7 +467,7 @@ function ShieldBreak({x,y,dark,roman=false}:{x:number;y:number;dark:boolean;roma
     {d:'M-23 -2L-6 3 3 -2 -1 10 4 25H-23Z',x:-10,y:23,r:-20},
     {d:'M3 -2L8 5 23 -2V25H4L-1 10Z',x:12,y:25,r:28},
   ];
-  return <g transform={`translate(${x-12} ${y+15})`}>
+  return <g transform={"translate("+x+" "+y+") scale(1.75)"}>
     <defs>{shards.map((s,i)=><clipPath key={i} id={`${id}-shield-${i}`}><path d={s.d}/></clipPath>)}</defs>
     {shards.map((s,i)=><g key={i} className="sparta-shield-shard" style={{'--shield-x':`${s.x}px`,'--shield-y':`${s.y}px`,'--shield-r':`${s.r}deg`} as CSSProperties}><g clipPath={`url(#${id}-shield-${i})`}>{roman?<><path d="M-15 -18Q0 -23 15 -18V17Q0 23 -15 17Z" fill={dark?'#730F17':'#A11111'} stroke="#79302D" strokeWidth="2.1"/><path d="M0 -17V17M-11 0H11M-9 -12L9 12M9 -12L-9 12" stroke="#C8A758" strokeWidth="2.5"/></>:<><ellipse rx="17" ry="18.5" fill={dark?'#7fb6b0':'#2f6f7e'} stroke={dark?'#173f4a':'#2f6f7e'} strokeWidth="2.1"/><path d="M-9 8L0 -10 9 8" fill="none" stroke="#d9b98c" strokeWidth="3.5"/></>}</g></g>)}
     <path className="sparta-shield-crack" d="M1 -18L-4 -8 3 -2 -1 10 3 18 M3 -2L-6 3 -17 -1 M3 -2L8 5 17 0"/>
@@ -486,7 +481,7 @@ function GuardBlock({effect,flipped,attacker}:{effect:SkillEffect;flipped:boolea
   return <g className="guard-block-fx">
     <g transform={`translate(${k.x} ${k.y})`}><g className="guard-target"><circle r="39"/><path d="M-47 0H-29M29 0H47M0 -47V-29M0 29V47"/></g></g>
     {attacker&&<g transform={`translate(${a.x} ${a.y})`}><g className="guard-attacker" style={{'--lunge-x':`${hit.x-a.x}px`,'--lunge-y':`${hit.y-a.y}px`} as CSSProperties}><image href={attacker} x="-43" y="-43" width="86" height="86"/></g></g>}
-    <g transform={`translate(${hit.x} ${hit.y})`}><g className="guard-intercept" style={{'--guard-x':`${g.x-hit.x}px`,'--guard-y':`${g.y-hit.y}px`} as CSSProperties}><ShieldBreak x={12} y={-15} dark={effect.shieldOwner==='b'} roman/></g><circle className="guard-impact-ring" r="32"/>{Array.from({length:8},(_,i)=><g key={i} transform={`rotate(${i*45})`}><path className="guard-impact-spark" d="M0 -22L0 -57"/></g>)}</g>
+    <g transform={`translate(${hit.x} ${hit.y})`}><g className="guard-intercept" style={{'--guard-x':`${g.x-hit.x}px`,'--guard-y':`${g.y-hit.y}px`} as CSSProperties}><ShieldBreak x={0} y={0} dark={effect.shieldOwner==='b'} roman/></g><circle className="guard-impact-ring" r="32"/>{Array.from({length:8},(_,i)=><g key={i} transform={`rotate(${i*45})`}><path className="guard-impact-spark" d="M0 -22L0 -57"/></g>)}</g>
     <g transform={`translate(${k.x} ${Math.max(28,k.y-43)})`}><text className="guard-protected" textAnchor="middle">{translateUi('보호됨')}</text></g>
   </g>;
 }

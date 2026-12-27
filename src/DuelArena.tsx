@@ -22,7 +22,7 @@ export default function DuelArena({game,players,enabled,onAction,embedded=false,
     <div className="colosseum-scenery" aria-hidden="true"/><section className={`duel-arena ${motion.collapsing?'arena-collapse':''}`}>
       <header><Swords size={24}/><div><h2>{translateUi('콜로세움 결투')}</h2><p>{translateUi('본 게임 일시정지 · 두 기물의 생존 결투')}</p></div><b>{duel.actions+1} / 8</b></header>
       <div className="duel-phase">{translateUi(duel.actions<4?'8×8 · 4번째 행동 후 외곽 붕괴':'6×6 · 8번째 행동까지 생존')}<span>{translateUi(actor===duel.attacker?'글라디아토르의 차례':'생존자의 차례')}</span></div>
-      <div className="arena-floor"><div ref={root} className={`colosseum-board ${duel.actions>=4?'is-contracted':''}`}>
+      <div className="arena-floor">{duel.actions===0&&<svg className="world-arena" viewBox="-100 -100 200 200" aria-hidden="true">{[-1,1].map(s=><g key={s} transform={"scale("+s+" 1)"}><path fill="#fff3cd" stroke="#62261f" strokeWidth="3" d="M-59 70L-41 46L-56 31L-49 24L-34 34L43 -54L71 -67L60 -39L-28 40L-16 56L-24 63L-36 51L-52 76Z" /></g>)}</svg>}<div ref={root} className={`colosseum-board ${duel.actions>=4?'is-contracted':''}`}>
         {Array.from({length:64},(_,i)=>{
           const x=flipped?7-i%8:i%8,y=flipped?Math.floor(i/8):7-Math.floor(i/8);
           const square=`${'abcdefgh'[x]}${y+1}` as Square;

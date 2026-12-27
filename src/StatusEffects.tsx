@@ -50,5 +50,5 @@ export function PieceStatusEffects({game,square}:{game:AbilityGame;square:Square
 export function Sandstorm({game,viewer,flipped}:{game:AbilityGame;viewer:Color;flipped:boolean}) {
   if(game.state.stormUntil[viewer]<=0||game.state.stormUntil[viewer]<game.state.turns[viewer])return null;
   const top=(viewer==='w')!==flipped;
-  return <div className={`sandstorm-veil ${top?'top':'bottom'}`} aria-hidden="true"><div className="sand-cloud sand-cloud-back"/><div className="sand-cloud sand-cloud-front"/><div className="sand-grains"/></div>;
+  return <div className={`sandstorm-veil ${top?'top':'bottom'}`} aria-hidden="true"><div className="sand-cloud sand-cloud-back"/><div className="sand-cloud sand-cloud-front"/><div className="sand-grains"/><div className="world-storm">{Array.from({length:24},(_,i)=><i key={i} style={{top:(i*37%100)+"%",animationDelay:i*19+"ms"}}/>)}</div></div>;
 }

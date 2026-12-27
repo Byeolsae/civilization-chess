@@ -1,0 +1,56 @@
+import { wavePushDelay, POSEIDON_WAVE_MS } from '../src/skillTiming';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSkillScenario } from '../src/skillScenarios';
+import { passiveVisuals } from '../src/passiveVisuals';
+import { skillEffects } from '../src/skillEffectEvents';
+import type { AbilityAction } from '../src/AbilityGame';
+import type { Square } from 'chess.js';
+
+function step(id:string,index=1){
+  const {game,steps}=createSkillScenario(id)!;
+  for(const s of steps.slice(0,index-1))s.run(game);
+  const old=structuredClone(game.state);
+  const count=game.history().length;
+  steps[index-1].run(game);
+  const action:AbilityAction|undefined=game.history().length>count?JSON.parse(game.history().at(-1)!):undefined;
+  const last=game.history({verbose:true}).at(-1) as {targetSquares?:Square[]}|undefined;
+  return [...(action?skillEffects(action,old,game.state,last?.targetSquares):[]),...passiveVisuals(old,game.state,game.loadouts,action)];
+}
+test('lightning follows the journal including a diagonal hop and a blocked opening',()=>{
+  assert.deepEqual(step('zeus')[0].squares,['d5','e4','e5']);
+  assert.equal(step('pyramid',3)[0].blocked,true);
+  assert.deepEqual(step('legion').map(e=>e.skill),['zeus','legion']);
+});
+test('boarding and deployment preserve the original pawn sprite',()=>{
+  for(const index of [1,3]){
+    const [e]=step('trojan',index);
+    assert.equal(e.victim?.type,'p');
+    assert.equal(e.victim.owner,'w');
+    assert.equal(e.from,'d4');
+    assert.equal(e.to,index===1?'c3':'e5');
+  }
+});
+test('passive placement and later activation use different footprints',()=>{
+  assert.equal(step('roads')[0].squares.length,16);
+  assert.equal(step('roads',2)[0].from,'c2');
+  assert.equal(step('pyramid')[0].squares.length,9);
+  assert.equal(step('twelve-tables').length,0);
+  assert.equal(step('twelve-tables',2)[0].skill,'twelve-tables');
+});
+test('passive feedback follows the affected pieces and excludes ordinary moves',()=>{
+  assert.equal(step('nile')[0].skill,'nile');
+  assert.deepEqual(step('nile',3),[]);
+  assert.equal(step('olympics')[0].skill,'olympics');
+  assert.deepEqual(step('democracy')[0].squares,['b2']);
+  assert.equal(step('philosophy')[0].skill,'philosophy');
+  assert.equal(step('philosophy',2)[0].skill,'answer');
+});
+
+test('wave pushes in order from each edge regardless of board orientation',()=>{
+  const unit=POSEIDON_WAVE_MS/8;
+  assert.equal(wavePushDelay('c5','d5'),2*unit);
+  assert.equal(wavePushDelay('c5','b5'),5*unit);
+  assert.equal(wavePushDelay('d6','d7'),5*unit);
+  assert.equal(wavePushDelay('d6','d5'),2*unit);
+});
