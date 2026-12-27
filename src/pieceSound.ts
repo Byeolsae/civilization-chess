@@ -82,3 +82,26 @@ export async function playSounds(names: Sound[]) {
     }
   } catch { /* Missing audio must not interrupt a match. */ }
 }
+
+// Short wooden crack over a descending low-frequency impact.
+export function playChargeImpact() {
+  try {
+    const ctx = audioContext();
+    if (ctx.state !== 'running') return;
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate*.42), ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    let low = 0;
+    for (let i=0; i<samples.length; i++) {
+      const t = i/ctx.sampleRate;
+      const noise = Math.random()*2-1;
+      low += (noise-low)*.08;
+      const phase = 2*Math.PI*(54*t+3.4*(1-Math.exp(-45*t)));
+      samples[i] = .45*Math.sin(phase)*Math.exp(-13*t) + .29*noise*Math.exp(-93*t) + .6*low*Math.exp(-20*t);
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.onended = () => source.disconnect();
+    source.start();
+  } catch { /* Audio availability never affects gameplay. */ }
+}

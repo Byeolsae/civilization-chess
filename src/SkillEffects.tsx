@@ -1,3 +1,5 @@
+import { playChargeImpact } from './pieceSound';
+import { MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
 import BallistaShot from './BallistaShot';
 import { BALLISTA_EFFECT_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, BALLISTA_DESTRUCTION_MS, BALLISTA_COOLDOWN_FADE_MS, POSEIDON_WAVE_MS, POSEIDON_RETURN_MS, POSEIDON_EFFECT_MS } from './skillTiming';
 import { createPortal } from 'react-dom';
@@ -12,6 +14,11 @@ import { boardPoint, skillEffects, type SkillEffect } from './skillEffectEvents'
 import './skillEffects.css';
 
 type PlayingEffect = SkillEffect & { id: number };
+const CHARGE_WINDUP = 125;
+function chargeTiming(length: number) {
+  const run = 105 + length * .22;
+  return {run, impact:CHARGE_WINDUP + run};
+}
 const CHARM_HIT_MS = 720;
 const MINOTAUR_JUMP_MS = 920;
 const MINOTAUR_DIZZY_DELAY_MS = MINOTAUR_JUMP_MS + 100;
@@ -104,16 +111,36 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
   },[guardBlock,flipped]);
   const charge = [...playing].reverse().find(e => e.skill === 'geobukseon');
   useLayoutEffect(() => {
+    if (!charge || layer.current?.closest('.live-demo-stage')) return;
+    const a = boardPoint(charge.from,false), b = boardPoint(charge.to,false);
+    const {impact} = chargeTiming(Math.hypot(a.x-b.x,a.y-b.y));
+    const timer = setTimeout(() => {
+      try {
+        if (parseMediaPreferences(localStorage.getItem(MEDIA_SETTINGS_KEY)).moveSound) playChargeImpact();
+      } catch { /* Storage may be disabled. */ }
+    },impact);
+    return () => clearTimeout(timer);
+  },[charge]);
+  useLayoutEffect(() => {
     const board = layer.current?.closest<HTMLElement>('.board');
     if (!board || !charge || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const origin = boardPoint(charge.from, flipped), end = boardPoint(charge.to, flipped);
     const length = Math.hypot(end.x-origin.x,end.y-origin.y);
+    const ux = (end.x-origin.x)/length, uy = (end.y-origin.y)/length;
+    const { run, impact } = chargeTiming(length);
+    const scale = board.clientWidth/800;
+    const along = (distance: number) => ux*distance*scale+'px '+uy*distance*scale+'px';
     const motions: Animation[] = [];
+    // The initial kick follows the ship. Each rebound loses energy.
+    const frame = board.closest('.board-frame') ?? board;
+    motions.push(frame.animate([0,16,-11,8,-5,3,-1,0].map((d,i) => ({
+      translate:along(d), offset:[0,.06,.17,.3,.45,.61,.8,1][i]
+    })),{duration:330,delay:impact,easing:'linear'}));
     const moving: HTMLElement[] = [];
     for (const move of charge.displacements ?? []) {
       const start = boardPoint(move.from, flipped);
       const ship = move.from === charge.from;
-      const delay = ship ? 0 : Math.max(0, (Math.hypot(start.x-origin.x,start.y-origin.y)-55)/length*620);
+      const delay = ship ? 0 : CHARGE_WINDUP + (Math.hypot(start.x-origin.x,start.y-origin.y)-55)/length*run;
       if (!move.to) {
         const ghost = layer.current?.querySelector('.charge-victim');
         if (ghost) motions.push(ghost.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.25)'}],{duration:165,delay,fill:'both'}));
@@ -124,11 +151,23 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       if (!piece || !cell) continue;
       cell.classList.add('piece-in-motion');
       moving.push(cell);
-      const finish = boardPoint(move.to,flipped);
-      const x = (start.x-finish.x)*board.clientWidth/800, y = (start.y-finish.y)*board.clientHeight/800;
-      motions.push(piece.animate([{translate:x+'px '+y+'px'},{translate:'0px 0px'}],
-        {duration:ship ? 620 : 230,delay,fill:'backwards',easing:ship ? 'linear' : 'cubic-bezier(.15,.82,.22,1.15)'}));
-      motions.push(cell.animate([{zIndex:ship?5:6},{zIndex:ship?5:6}],{duration:delay+(ship?620:230)}));
+      if (ship) {
+        const duration = impact+210;
+        motions.push(piece.animate([
+          {translate:along(-length),offset:0,easing:'ease-out'},
+          {translate:along(-length-10),offset:CHARGE_WINDUP/duration},
+          {translate:along(9),offset:impact/duration},
+          {translate:along(9),offset:(impact+35)/duration,easing:'ease-out'},
+          {translate:along(-12),offset:(impact+100)/duration,easing:'ease-in-out'},
+          {translate:along(0),offset:1}
+        ],{duration}));
+      } else {
+        const finish = boardPoint(move.to,flipped);
+        const x = (start.x-finish.x)*scale, y = (start.y-finish.y)*scale;
+        motions.push(piece.animate([{translate:x+'px '+y+'px'},{translate:'0px 0px'}],
+          {duration:185,delay,fill:'backwards',easing:'cubic-bezier(.15,.82,.22,1.15)'}));
+      }
+      motions.push(cell.animate([{zIndex:ship?5:6},{zIndex:ship?5:6}],{duration:impact+210}));
     }
     return () => {
       motions.forEach(m => m.cancel());
@@ -226,8 +265,24 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
   if (e.skill === 'geobukseon') {
     const hit = e.displacements?.find(m => !m.to && m.from !== e.from);
     const point = hit && boardPoint(hit.from, flipped);
-    return <g>
-      <line className="charge-wake" x1={from.x} y1={from.y} x2={to.x} y2={to.y} pathLength="1"/>
+    const length = Math.hypot(to.x-from.x,to.y-from.y);
+    const angle = Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI;
+    const {run,impact} = chargeTiming(length);
+    return <g style={{'--run':run+'ms','--windup':CHARGE_WINDUP+'ms','--impact':impact+'ms'} as CSSProperties}>
+      <g transform={`translate(${to.x} ${to.y}) rotate(${angle})`}>
+        <g className="ram-trail">
+          {[-25,-15,0,15,25].map((y,i)=><line key={y} x1={-length*(i%2?.78:1)} y1={y} x2="-14" y2={y*.65}
+            stroke={i%2?'#fff':'#9aeaff'} strokeWidth={i===2?11:3} pathLength="1"/>)}
+        </g>
+        <g transform="translate(46 0)" className="ram-strike">
+          <ellipse className="ram-ring" rx="45" ry="80"/>
+          <path className="ram-flash" d="M4 -98 L-8 -36 -48 -68 -24 -20 -99 -26 -37 0 -89 36 -20 21 -49 79 -7 33 4 100Z"/>
+          {[-76,-54,-37,-20,-6,12,28,44,67,81].map((angle,i)=>
+            <g key={angle} transform={`rotate(${angle})`}>
+              <path className="ram-splinter" style={{'--reach':-(68+i%4*21)+'px'} as CSSProperties} d="M0 -3 L-26 0 0 3Z"/>
+            </g>)}
+        </g>
+      </g>
       {ghostSrc && point && <image className="charge-victim" x={point.x-44} y={point.y-44} width="88" height="88" href={ghostSrc}/>}
     </g>;
   }

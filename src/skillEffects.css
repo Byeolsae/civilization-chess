@@ -54,6 +54,15 @@
 @media(prefers-reduced-motion:reduce){.guard-attacker,.guard-target,.guard-impact-ring,.guard-impact-spark{display:none}.guard-intercept{opacity:1}.guard-protected{opacity:1}}
 
 .charge-victim{transform-box:fill-box;transform-origin:center;opacity:0}
-.charge-wake{stroke:#93e5ff;stroke-width:24;stroke-linecap:round;stroke-dasharray:1;opacity:0;animation:charge-wake 850ms linear both}
-@keyframes charge-wake{0%{stroke-dashoffset:1;opacity:.5}73%{stroke-dashoffset:0;opacity:.4}100%{stroke-dashoffset:0;opacity:0}}
-@media(prefers-reduced-motion:reduce){.charge-wake{animation:none}}
+.ram-trail line{stroke-dasharray:1;stroke-linecap:round;animation:ram-run var(--run) linear var(--windup) both,ram-fade 140ms ease-out var(--impact) forwards}
+@keyframes ram-run{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes ram-fade{to{opacity:0}}
+.ram-strike{filter:drop-shadow(0 0 5px #ffae47)}
+.ram-flash,.ram-ring,.ram-splinter{transform-origin:0 0;animation-delay:var(--impact);animation-fill-mode:both;animation-timing-function:ease-out}
+.ram-flash{fill:#fffadd;animation-name:ram-pop;animation-duration:155ms}
+.ram-ring{fill:none;stroke:#ffe09c;stroke-width:6;animation-name:ram-wave;animation-duration:280ms}
+.ram-splinter{fill:#fff3be;animation-name:ram-sparks;animation-duration:325ms}
+@keyframes ram-pop{0%{opacity:0;transform:scale(.3)}15%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.7)}}
+@keyframes ram-wave{0%{opacity:0;transform:scale(.2)}10%{opacity:1}100%{opacity:0;transform:scale(1.7)}}
+@keyframes ram-sparks{0%{opacity:0}10%{opacity:1}100%{opacity:0;transform:translateX(var(--reach)) scale(.35)}}
+@media(prefers-reduced-motion:reduce){.ram-trail,.ram-strike{display:none}}
