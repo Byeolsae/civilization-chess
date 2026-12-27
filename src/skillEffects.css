@@ -53,7 +53,23 @@
 @keyframes guard-protected{0%{opacity:0;transform:translateY(6px)}18%,70%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-8px)}}
 @media(prefers-reduced-motion:reduce){.guard-attacker,.guard-target,.guard-impact-ring,.guard-impact-spark{display:none}.guard-intercept{opacity:1}.guard-protected{opacity:1}}
 
-.charge-victim{transform-box:fill-box;transform-origin:center;opacity:0}
+.ram-intact{animation:ram-break 1ms var(--contact) both}
+.ram-chip{animation:ram-chip 385ms var(--contact) cubic-bezier(.15,.6,.35,1) both}
+.ram-crack{animation:ram-wave 250ms var(--contact) ease-out both}
+.ram-burst{animation:ram-pop 155ms var(--contact) ease-out both}
+.ram-skid{animation:ram-skid 225ms var(--contact) ease-out both}
+.ram-landing{animation:ram-wave 145ms var(--landing) ease-out both}
+@keyframes ram-break{from{opacity:1}to{opacity:0}}
+@keyframes ram-chip{
+  0%{opacity:0;transform:translate(0,0)}
+  3%,55%{opacity:1}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--spin)) scale(.42)}
+}
+@keyframes ram-skid{
+  0%{opacity:0;transform:scaleX(.1)}
+  44%{opacity:.9;transform:scaleX(.8)}
+  100%{opacity:0;transform:translateX(32px) scaleX(.85)}
+}
 .ram-trail line{stroke-dasharray:1;stroke-linecap:round;animation:ram-run var(--run) linear var(--windup) both,ram-fade 140ms ease-out var(--impact) forwards}
 @keyframes ram-run{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes ram-fade{to{opacity:0}}
@@ -65,4 +81,4 @@
 @keyframes ram-pop{0%{opacity:0;transform:scale(.3)}15%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.7)}}
 @keyframes ram-wave{0%{opacity:0;transform:scale(.2)}10%{opacity:1}100%{opacity:0;transform:scale(1.7)}}
 @keyframes ram-sparks{0%{opacity:0}10%{opacity:1}100%{opacity:0;transform:translateX(var(--reach)) scale(.35)}}
-@media(prefers-reduced-motion:reduce){.ram-trail,.ram-strike{display:none}}
+@media(prefers-reduced-motion:reduce){.ram-trail,.ram-strike,.ram-contacts{display:none}}

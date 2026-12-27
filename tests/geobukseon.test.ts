@@ -23,6 +23,7 @@ test('charge kills only the first piece, pushes both sides including the endpoin
   assert.match(g.state.pieces['w-d6'].square!,/^[ce]6$/);
   assert.match(g.state.pieces['b-d8'].square!,/^[ce]8$/);
   const event=skillEffects(g.save().actions[0],before,g.state)[0];
+  assert.equal(event.chargeVictim,'d5');
   assert.equal(event.victim?.type,'p');
   assert.equal(event.displacements?.length,4);
   const after=g.snapshot();
@@ -53,7 +54,12 @@ test('friendly fire, blocked pawn on the edge, independent ship meters and turn-
 
 test('first king is pushed into the sole open square and consumes the first collision',()=>{
   const g=game('8/8/8/8/R1k1n3/2p5/8/7K w - - 0 1');
+  const before=g.snapshot();
   charge(g,'a4','h4');
+  const event=skillEffects(g.save().actions[0],before,g.state)[0];
+  assert.equal(event.chargeVictim,undefined);
+  assert.equal(event.victim,undefined);
+  assert.equal(event.displacements?.find(m=>m.from==='c4')?.to,'c5');
   assert.equal(g.unit('c5')?.type,'k');
   assert.match(g.state.pieces['b-e4'].square!,/^e[35]$/);
   assert.equal(g.unit('h4')?.type,'r');

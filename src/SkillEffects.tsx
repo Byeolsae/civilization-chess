@@ -19,6 +19,57 @@ function chargeTiming(length: number) {
   const run = 105 + length * .22;
   return {run, impact:CHARGE_WINDUP + run};
 }
+type Point = { x:number; y:number };
+const BOUNCE_MS = 380;
+function contactDelay(origin:Point, start:Point, length:number) {
+  // Match the bow of the ship, including the pullback and the overshoot.
+  const distance = Math.hypot(start.x-origin.x,start.y-origin.y);
+  return CHARGE_WINDUP + (distance-45)/(length+19)*chargeTiming(length).run;
+}
+
+function ChargeContacts({effect,flipped,victim}:{effect:SkillEffect; flipped:boolean; victim?:string}) {
+  const id = useId();
+  const origin = boardPoint(effect.from,flipped), end = boardPoint(effect.to,flipped);
+  const length = Math.hypot(end.x-origin.x,end.y-origin.y);
+  return <g className="ram-contacts">{effect.displacements?.map(move=>{
+    if (move.from === effect.from) return null;
+    const start = boardPoint(move.from,flipped);
+    const delay = contactDelay(origin,start,length);
+    const style = {'--contact':delay+'ms','--landing':(delay+BOUNCE_MS*.61)+'ms'} as CSSProperties;
+    if (!move.to) {
+      if (!victim || move.from !== effect.chargeVictim) return null;
+      return <g key={move.from} transform={`translate(${start.x} ${start.y})`} style={style}>
+        <image className="ram-intact" href={victim} x="-44" y="-44" width="88" height="88"/>
+        {Array.from({length:8},(_,i)=>{
+          const a = i*Math.PI/4, b = a+Math.PI/4;
+          const radius = 65+i%3*13;
+          const clip = id+'-chip-'+i;
+          return <g key={i} className="ram-chip" style={{
+            '--dx':Math.cos(a+Math.PI/8)*radius+'px',
+            '--dy':Math.sin(a+Math.PI/8)*radius+'px',
+            '--spin':(i%2?95:-110)+'deg'
+          } as CSSProperties}>
+            <defs><clipPath id={clip}><polygon points={`0,0 ${80*Math.cos(a)},${80*Math.sin(a)} ${80*Math.cos(b)},${80*Math.sin(b)}`}/></clipPath></defs>
+            <image href={victim} x="-44" y="-44" width="88" height="88" clipPath={`url(#${clip})`}/>
+          </g>;
+        })}
+        <circle className="ram-crack" r="44" fill="none" stroke="#ffac59" strokeWidth="5"/>
+        <path className="ram-burst" fill="#fff5c8" stroke="#ff9442" strokeWidth="2" d="M-65 -43 -12 -24 9 -67 17 -18 66 -32 29 5 61 47 7 23 -16 65 -20 17 -68 26 -31 -5Z"/>
+      </g>;
+    }
+    const finish = boardPoint(move.to,flipped);
+    const angle = Math.atan2(finish.y-start.y,finish.x-start.x)*180/Math.PI;
+    return <g key={move.from} style={style}>
+      <g transform={`translate(${start.x} ${start.y}) rotate(${angle})`}>
+        <path className="ram-skid" d="M7 -12Q48 -25 81 -15 M0 0H63 M12 11Q43 18 74 14" stroke="#fff4cc" strokeWidth="4" strokeLinecap="round" fill="none"/>
+      </g>
+      <g transform={`translate(${finish.x} ${finish.y+29})`}>
+        <ellipse className="ram-landing" rx="37" ry="10" stroke="#ffe8ac" strokeWidth="4" fill="none"/>
+      </g>
+    </g>;
+  })}</g>;
+}
+
 const CHARM_HIT_MS = 720;
 const MINOTAUR_JUMP_MS = 920;
 const MINOTAUR_DIZZY_DELAY_MS = MINOTAUR_JUMP_MS + 100;
@@ -127,7 +178,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     const origin = boardPoint(charge.from, flipped), end = boardPoint(charge.to, flipped);
     const length = Math.hypot(end.x-origin.x,end.y-origin.y);
     const ux = (end.x-origin.x)/length, uy = (end.y-origin.y)/length;
-    const { run, impact } = chargeTiming(length);
+    const { impact } = chargeTiming(length);
     const scale = board.clientWidth/800;
     const along = (distance: number) => ux*distance*scale+'px '+uy*distance*scale+'px';
     const motions: Animation[] = [];
@@ -140,12 +191,8 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     for (const move of charge.displacements ?? []) {
       const start = boardPoint(move.from, flipped);
       const ship = move.from === charge.from;
-      const delay = ship ? 0 : CHARGE_WINDUP + (Math.hypot(start.x-origin.x,start.y-origin.y)-55)/length*run;
-      if (!move.to) {
-        const ghost = layer.current?.querySelector('.charge-victim');
-        if (ghost) motions.push(ghost.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.25)'}],{duration:165,delay,fill:'both'}));
-        continue;
-      }
+      const delay = ship ? 0 : contactDelay(origin,start,length);
+      if (!move.to) continue;
       const cell = board.querySelector<HTMLElement>('[data-square="'+move.to+'"]');
       const piece = cell?.querySelector('.piece');
       if (!piece || !cell) continue;
@@ -163,11 +210,21 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
         ],{duration}));
       } else {
         const finish = boardPoint(move.to,flipped);
-        const x = (start.x-finish.x)*scale, y = (start.y-finish.y)*scale;
-        motions.push(piece.animate([{translate:x+'px '+y+'px'},{translate:'0px 0px'}],
-          {duration:185,delay,fill:'backwards',easing:'cubic-bezier(.15,.82,.22,1.15)'}));
+        const dx = finish.x-start.x, dy = finish.y-start.y;
+        const tilt = Math.sign(dx || dy);
+        // Keep the arc inside the board when the ship runs along the top edge.
+        const lift = start.y === 50 && !dy ? -1 : 1;
+        const pose = (t:number, height:number, turn:number, size:number, offset:number) => ({
+          translate:((t-1)*dx*scale)+'px '+(((t-1)*dy-lift*height)*scale)+'px',
+          rotate:(tilt*turn)+'deg',scale:String(size),offset
+        });
+        motions.push(piece.animate([
+          pose(0,0,0,1,0), pose(.24,16,14,1.08,.12), pose(.65,25,26,1.17,.31),
+          pose(.96,12,16,1.1,.49), pose(1.09,0,-9,.93,.61),
+          pose(1.02,6,-5,1.04,.78), pose(1,0,0,1,1)
+        ],{duration:BOUNCE_MS,delay,fill:'backwards'}));
       }
-      motions.push(cell.animate([{zIndex:ship?5:6},{zIndex:ship?5:6}],{duration:impact+210}));
+      motions.push(cell.animate([{zIndex:ship?5:6},{zIndex:ship?5:6}],{duration:ship ? impact+210 : delay+BOUNCE_MS}));
     }
     return () => {
       motions.forEach(m => m.cancel());
@@ -263,8 +320,6 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
   const from = boardPoint(e.from, flipped), to = boardPoint(e.to, flipped);
   const color = colors[e.skill] ?? '#f6d58d';
   if (e.skill === 'geobukseon') {
-    const hit = e.displacements?.find(m => !m.to && m.from !== e.from);
-    const point = hit && boardPoint(hit.from, flipped);
     const length = Math.hypot(to.x-from.x,to.y-from.y);
     const angle = Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI;
     const {run,impact} = chargeTiming(length);
@@ -283,7 +338,7 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
             </g>)}
         </g>
       </g>
-      {ghostSrc && point && <image className="charge-victim" x={point.x-44} y={point.y-44} width="88" height="88" href={ghostSrc}/>}
+      <ChargeContacts effect={e} flipped={flipped} victim={ghostSrc}/>
     </g>;
   }
   if (e.skill === 'ballista') return <BallistaShot from={from} to={to} victim={ghostSrc}/>;
