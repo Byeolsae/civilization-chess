@@ -1,3 +1,4 @@
+import { MarsStrike } from './MarsStrike';
 import { VestaEffect } from './VestaFlame';
 import SiegeWall from './SiegeWall';
 import { playChargeImpact } from './pieceSound';
@@ -75,8 +76,8 @@ function ChargeContacts({effect,flipped,victim}:{effect:SkillEffect; flipped:boo
 const CHARM_HIT_MS = 720;
 const MINOTAUR_JUMP_MS = 920;
 const MINOTAUR_DIZZY_DELAY_MS = MINOTAUR_JUMP_MS + 100;
-const colors: Record<string, string> = { zeus: '#c5eeff', poseidon: '#75d8ff', hades: '#be98ff', osiris: '#fbe3a0', set: '#e7bf7a', anubis: '#eac27b', judgment: '#f3c367', pilum: '#ffce9c', ballista: '#ffe1ac', minotaur: '#f3c98c', cleopatra: '#ffadd8', trojan: '#bcdfac', deploy: '#bcdfac', gladiator: '#efb2a3', shield: '#b7e8fc', revive: '#f5dfa7', sphinx: '#ceb9ff' };
-const labels: Record<string, string> = { 'vesta-out':'성화 소멸','siege-end':'포위망 해제', 'guard-block':'근위 방어', judgment: '심장의 심판', shield: '방패 파괴', revive: '미라 부활', sphinx: '수수께끼 방어' };
+const colors: Record<string, string> = { zeus: '#c5eeff', poseidon: '#75d8ff', hades: '#be98ff', osiris: '#fbe3a0', set: '#e7bf7a', anubis: '#eac27b', judgment: '#f3c367', ballista: '#ffe1ac', minotaur: '#f3c98c', cleopatra: '#ffadd8', trojan: '#bcdfac', deploy: '#bcdfac', gladiator: '#efb2a3', shield: '#b7e8fc', revive: '#f5dfa7', sphinx: '#ceb9ff' };
+const labels: Record<string, string> = { 'pilum-end':'무장 해제 종료','vesta-out':'성화 소멸','siege-end':'포위망 해제', 'guard-block':'근위 방어', judgment: '심장의 심판', shield: '방패 파괴', revive: '미라 부활', sphinx: '수수께끼 방어' };
 export default function SkillEffects({ game, flipped, players }: { game: Chess; flipped: boolean; players: Players }) {
   const count = game.history().length;
   const previous = useRef({ game, count, flipped, state: game instanceof AbilityGame ? structuredClone(game.state) : null });
@@ -291,8 +292,11 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     const action = JSON.parse(game.history().at(-1)!) as AbilityAction;
     const effects = skillEffects(action, old.state, game.state).map(effect => ({ ...effect, id: ++serial.current }));
     if (!effects.length) return;
-    setPlaying(current => [...current, ...effects].slice(-8));
-    setAnnouncement(effects.map(e => e.skill === 'siege-end' || e.skill === 'vesta-out' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
+    setPlaying(current => [
+      ...current.filter(e=>e.skill!=='pilum' || !effects.some(next=>next.skill==='pilum-end' && next.from===e.to)),
+      ...effects
+    ].slice(-8));
+    setAnnouncement(effects.map(e => e.skill === 'pilum-end' || e.skill === 'siege-end' || e.skill === 'vesta-out' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
     const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block') ? 1700 : effects.some(e => e.skill === 'judgment') ? 3600 : effects.some(e => ['osiris', 'revive', 'judgment', 'anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => e.skill === 'cleopatra') ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : 1250);
     timers.current.add(timer);
   }, [game, count, flipped]);
@@ -324,6 +328,7 @@ function screenDirection(direction: number | undefined, flipped: boolean) {
 function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffect; flipped: boolean; ghostSrc?: string; soulSrcs?: string[] }) {
   const from = boardPoint(e.from, flipped), to = boardPoint(e.to, flipped);
   const color = colors[e.skill] ?? '#f6d58d';
+  if (e.skill === 'pilum' || e.skill === 'pilum-end') return <MarsStrike point={to} restore={e.skill==='pilum-end'}/>;
   if (['vesta','vesta-heir','vesta-out'].includes(e.skill)) return <VestaEffect effect={e} flipped={flipped}/>;
   if (e.skill === 'siege-end') return <SiegeWall squares={e.squares} flipped={flipped} phase="falling"/>;
   if (e.skill === 'geobukseon') {
@@ -357,7 +362,7 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
   if (e.skill === 'cleopatra') return <CharmFlight from={from} to={to} originalSrc={ghostSrc}/>;
   if (e.skill === 'minotaur') return <GroundFracture x={from.x} y={from.y}/>;
   if (e.skill === 'set') return <g className="skill-fx skill-fx-set"><ellipse className="set-dust" cx={to.x} cy={to.y} rx="138" ry="118" /></g>;
-  const beam = ['pilum', 'cleopatra', 'trojan', 'deploy', 'gladiator'].includes(e.skill);
+  const beam = ['cleopatra', 'trojan', 'deploy', 'gladiator'].includes(e.skill);
   const portal = ['osiris', 'hades', 'anubis', 'trojan', 'deploy', 'gladiator', 'revive'].includes(e.skill);
   const zone = e.skill==='set';
   const direction = screenDirection(e.direction, flipped);

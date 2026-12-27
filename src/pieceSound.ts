@@ -105,3 +105,26 @@ export function playChargeImpact() {
     source.start();
   } catch { /* Audio availability never affects gameplay. */ }
 }
+
+// Short impact with inharmonic metallic resonances and a sharp transient.
+export function playMarsImpact() {
+  try {
+    const ctx = audioContext();
+    if (ctx.state !== 'running') return;
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate*.55), ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for(let i=0;i<samples.length;i++){
+      const t=i/ctx.sampleRate, a=t*2*Math.PI;
+      samples[i]=.32*(Math.random()*2-1)*Math.exp(-79*t)
+        + .25*Math.sin(a*143)*Math.exp(-32*t)
+        + .14*Math.sin(a*819)*Math.exp(-10*t)
+        + .09*Math.sin(a*1631)*Math.exp(-14*t)
+        + .07*Math.sin(a*2676)*Math.exp(-19*t);
+    }
+    const source=ctx.createBufferSource();
+    source.buffer=buffer;
+    source.connect(ctx.destination);
+    source.onended=()=>source.disconnect();
+    source.start();
+  } catch { /* Audio availability never affects gameplay. */ }
+}

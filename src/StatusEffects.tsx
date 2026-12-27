@@ -1,3 +1,4 @@
+import { DisarmedMark } from './MarsStrike';
 import { VestaMark } from './VestaFlame';
 import { useEffect, useState, type ReactNode } from 'react';
 import { translateUi } from './i18n';
@@ -33,7 +34,7 @@ export function PieceStatusEffects({game,square}:{game:AbilityGame;square:Square
     {translateUi(shock&&<svg className="status-electric" viewBox="0 0 100 100"><path d="M18 25 L10 39 L20 37 L12 57 M83 38 L92 51 L82 49 L88 70 M29 79 L40 88 L43 78 L58 87"/></svg>)}
     {translateUi(stun&&<svg className="status-dizzy" viewBox="0 0 100 100"><g className="dizzy-orbit"><path d="M27 25 c-12,-10 -24,7 -12,13 c10,5 17,-8 8,-11 c-6,-2 -8,5 -3,6"/><path d="M81 19 c-12,-10 -24,7 -12,13 c10,5 17,-8 8,-11 c-6,-2 -8,5 -3,6"/><path d="M59 12 c-9,-7 -18,5 -9,9 c7,4 12,-6 6,-8"/></g></svg>)}
     {translateUi(p.charmed&&<span className="status-hearts"><i>♥</i><i>♥</i><i>♥</i></span>)}
-    {translateUi(disarm&&<svg className="status-disarm" viewBox="0 0 100 100"><path d="M72 67 L86 81 M86 67 L72 81"/><circle cx="79" cy="74" r="14"/></svg>)}
+    {translateUi(disarm&&<DisarmedMark/>)}
   </>;
   if(trojan){
     const cargo=<span className="trojan-passengers">{[0,1,2,3].map(i=><svg key={i} className={i<p.cargo.length?'filled':'empty'} viewBox="0 0 16 22"><circle cx="8" cy="5" r="3"/><path d="M5 9h6l-1 3 1 3 3 3v2H2v-2l3-3 1-3Z"/></svg>)}</span>;

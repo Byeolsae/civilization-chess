@@ -78,3 +78,20 @@ test('Caesar builds one perimeter, maintains it for two enemy turns and breaks i
   g.undo();
   assert.equal(g.state.zones[0].id,walls[0].siegeId);
 });
+
+test('Mars strike disarms the rook and restores the sword on the landing square',()=>{
+  const game=new AbilityGame({w:{...none,active:'pilum'},b:none},'7k/8/3r4/8/3P4/8/8/K7 w - - 0 1');
+  const before=game.snapshot();
+  const strike=game.actions().find(a=>a.skill==='pilum' && a.to==='d6')!;
+  game.perform(strike);
+  assert.deepEqual(skillEffects(strike,before,game.state).map(e=>e.skill),['pilum']);
+  const armed=game.snapshot();
+  assert.ok(!game.actions().some(a=>a.from==='d6' && a.to==='d4'));
+  const step=game.actions().find(a=>a.from==='d6' && a.to==='d5')!;
+  game.perform(step);
+  assert.deepEqual(skillEffects(step,armed,game.state),[{skill:'pilum-end',from:'d6',to:'d5',squares:['d5']}]);
+  game.undo();
+  const king=game.actions().find(a=>a.from==='h8' && a.to==='g8')!;
+  game.perform(king);
+  assert.equal(skillEffects(king,armed,game.state)[0].to,'d6');
+});

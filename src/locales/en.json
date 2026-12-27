@@ -1011,6 +1011,9 @@
   "같은 나이트가 한 번 더 움직여 d4의 룩을 잡습니다.": "The same knight moves again to capture the rook on d4.",
   "턴 종료": "End turn",
   "베스타": "Vesta",
+  "무장 해제 종료": "Disarm ended",
+  "마르스의 창이 적 룩의 무기를 부숩니다. 이번 턴에는 d4의 폰을 잡을 수 없습니다.": "The spear of Mars disarms the rook. It cannot capture the pawn on d4 this turn.",
+  "룩은 빈칸 d5로 이동할 수 있습니다. 턴이 끝나면 검이 다시 합쳐집니다.": "The rook can move to the empty d5 square. Its sword reforms at the end of the turn.",
   "마르스": "Mars",
   "꺼지지 않는 성화": "The undying sacred flame",
   "전쟁신의 창": "Spear of the war god"

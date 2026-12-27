@@ -57,7 +57,11 @@ export function createSkillScenario(id: string): SkillScenario | null {
       add('성화를 가진 나이트가 첫 수로 b5에 이동합니다.',move('c3','b5'));
       add('같은 나이트가 한 번 더 움직여 d4의 룩을 잡습니다.',move('b5','d4'));
       break;
-    case 'pilum': add('상대 기물에 인게임 무장 해제 표시가 나타납니다.',cast(id,'d6')); break;
+    case 'pilum':
+      pieces={a1:'K', h8:'k', d4:'P', d6:'r'};
+      add('마르스의 창이 적 룩의 무기를 부숩니다. 이번 턴에는 d4의 폰을 잡을 수 없습니다.',cast(id,'d6'));
+      add('룩은 빈칸 d5로 이동할 수 있습니다. 턴이 끝나면 검이 다시 합쳐집니다.',move('d6','d5'));
+      break;
     case 'trojan': pieces={a1:'K',h8:'k',d4:'N',c3:'P'}; add('인접한 폰을 목마에 태웁니다.',cast(id,'c3')); add('상대가 한 수를 둡니다.',move('h8','g8')); add('목마에서 폰을 인접한 빈 칸에 내립니다.',cast('deploy','e5')); break;
     case 'minotaur': pieces={a1:'K',h8:'k',d4:'N',d5:'r',e4:'P'}; add('땅이 갈라지고 주변 기물이 뛰어오른 뒤 착지하며 기절합니다. 피아 모두 각자 3턴 기절하며, 내 5번째 턴에 재사용할 수 있습니다.',cast(id)); break;
     case 'cleopatra': pieces={a1:'K',h8:'k',c3:'Q',e5:'p'}; add('폰의 진영이 바뀌고 실제 하트 효과가 나타납니다.',cast(id,'e5')); break;

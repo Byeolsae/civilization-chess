@@ -32,6 +32,9 @@ export function skillEffects(action: AbilityAction, before: AbilityState, after:
   for (const p of Object.values(after.pieces)) {
     const old = before.pieces[p.id];
     if (!old) continue;
+    if (old.effects.disarm !== undefined && p.effects.disarm === undefined && p.square) {
+      result.unshift({skill:"pilum-end",from:old.square ?? p.square,to:p.square,squares:[p.square]});
+    }
     const sentence = p.judgment?.executedAt;
     if (sentence && sentence !== old.judgment?.executedAt) result.push({ skill: 'judgment', from: sentence, to: sentence, squares: [sentence], victim: { type: p.type, owner: p.owner, lives: p.lives, revived: p.revived } });
     if (old.lives > p.lives && p.square) {
