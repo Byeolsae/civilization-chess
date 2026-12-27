@@ -26,6 +26,18 @@ function Laurel(){
     </g>)}
   </g>;
 }
+function DemocracyCrown(){
+  return <g transform="translate(0 -20) scale(.6)">
+    <Laurel/><path fill={gold} stroke="#764524" strokeWidth="2" d="M-24 -13L-13 0L0 -20L13 0L24 -13L18 17H-18Z"/>
+  </g>;
+}
+
+export function CitizenCrown({file}:{file:number}){
+  return <svg className="citizen-crown" viewBox="-50 -50 100 100" style={{animationDelay:file*67+"ms"}} aria-hidden="true">
+    <DemocracyCrown/>
+  </svg>;
+}
+
 function Wings(){
   return <g fill="#12596a" stroke={gold} strokeWidth="2">
     {[-1,1].map(s=><g key={s} transform={'scale('+s+' 1)'}>
@@ -108,7 +120,7 @@ function Seal({kind}:{kind:string}){
   </g>;
   if(kind==='pyramid')return <g stroke={gold} strokeWidth="3"><path fill="#91522d" d="M0 -43L46 31H-46Z"/><path fill={gold} d="M0 -43L46 31H16Z"/><path d="M-13 -21H13" stroke="white"/></g>;
   if(kind==="answer")return <path d="M-17 0L-3 15L18 -16" stroke="#ffed88" strokeWidth="8" fill="none"/>;
-  return <><Laurel/><path fill={gold} stroke="#764524" strokeWidth="2" d="M-24 -13L-13 0L0 -20L13 0L24 -13L18 17H-18Z"/></>;
+  return null;
 }
 
 export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:boolean;pawn?:string}){
@@ -139,7 +151,7 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
       return <g>{skill==='democracy'&&here(<Burst/>)}{pts.map((p,i)=><g key={i} transform={at(p)}>
         {skill==='pyramid'&&e.squares[i]!==e.to?<path className="world-pop" style={delay(230)} d="M-45 -30V-45H-30M30 -45H45V-30M45 30V45H30M-30 45H-45V30" stroke={gold} strokeWidth="6" fill="none"/>:
         <g className="world-pop" style={delay(Math.min(5,i)*55)}>
-          <g transform={skill==='democracy'?'translate(0 -20) scale(.6)':''}><Seal kind={skill}/></g>
+          {skill==='democracy'?<DemocracyCrown/>:<Seal kind={skill}/>}
         </g>}
       </g>)}</g>;
     case 'olympics':case 'glory':return here(<><GloryAward bonus={skill==='olympics'}/>{skill==='olympics'&&<Burst ms={515} n={16}/>}</>);

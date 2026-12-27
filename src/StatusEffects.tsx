@@ -1,4 +1,5 @@
-import { CitizenCrown, ShockMark } from './GreekEffects';
+import { CitizenCrown } from './WorldEffects';
+import { ShockMark } from './GreekEffects';
 import { DisarmedMark } from './MarsStrike';
 import { VestaMark } from './VestaFlame';
 import { useEffect, useState, type ReactNode } from 'react';

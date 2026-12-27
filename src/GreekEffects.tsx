@@ -39,13 +39,6 @@ export function ShockMark(){
   </svg>;
 }
 
-export function CitizenCrown({file}:{file:number}){
-  return <svg className="citizen-crown" viewBox="0 0 100 100" style={{animationDelay:file*67+'ms'}} aria-hidden="true">
-    <path d="M26 7L39 16L50 2L61 16L74 7L68 29H32ZM33 34H67" fill="#ffdb71" stroke="#68421e" strokeWidth="3" strokeLinejoin="round"/>
-    <path d="M50 12L55 19L50 25L45 19Z" fill="#18677c"/>
-  </svg>;
-}
-
 export function GroundSlam(){
   return <g style={{'--slam':MINOTAUR_HIT_MS+'ms'} as CSSProperties}>
     <g className="minotaur-fist" stroke="#502819" strokeLinejoin="round" strokeWidth="4" fill="#e3974f">
