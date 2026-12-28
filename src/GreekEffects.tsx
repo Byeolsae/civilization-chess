@@ -22,51 +22,36 @@ export function ShockMark(){
   </svg>;
 }
 
-// Fist contact in the same 100-unit square used by the board fracture layer.
-export function slamArm(x:number,y:number,side:number){
+// The two contact points also anchor the cracks beneath the pieces.
+export function slamContact(x:number,y:number,side:number){
   const edge=side<0 ? x===50 : x===750;
-  const scale=edge ? .35 : y===50 ? .69 : y===750 ? .88 : 1;
-  const shoulder=edge ? 17 : 22;
-  return {scale,shoulder,hitX:side*(shoulder+30*scale),hitY:7+45*scale};
+  const scale=edge ? .65 : y===50 ? .82 : 1;
+  return {scale,hitX:side*(edge?32:52),hitY:y===750?36:48};
 }
 
 export function GroundSlam({dark,x,y}:{dark:boolean;x:number;y:number}){
   const outline=dark?'#173f4a':'#215262';
   const skin=dark?'#347989':'#f3efe6';
   const shade=dark?'#205462':'#b0cecc';
-  // Keep the outside fist inside the board even on a corner square.
+  const lift=y===50 ? 40 : 71;
   return <g style={{'--slam':MINOTAUR_HIT_MS+'ms'} as CSSProperties}>
     {[-1,1].map(side=>{
-      const {scale,shoulder}=slamArm(x,y,side);
-      return <g key={side} transform={'scale('+side+' 1)'}>
-        <g transform={'translate('+shoulder+' 7) scale('+scale+')'} stroke={outline} strokeWidth="3" strokeLinejoin="round">
-          <g transform="translate(30 45)">
-            <g className="slam-burst">
-              <ellipse rx="39" ry="10" fill="none" stroke="#fff1ba" strokeWidth="4"/>
-              <path d="M-9 0L-42 -30L-30 -6L-48 -10L-27 4L-8 3M5 0L37 -36L30 -10L56 -20L35 2L15 5Z" fill="#ffda84" stroke="#9e5524"/>
-              <path d="M-18 2L-3 6L-11 20L5 12L15 33L12 12L29 17L17 4Z" fill="#523927" stroke="none"/>
-            </g>
-          </g>
-          <g className="slam-arms">
-            <g className="slam-shoulder">
-              <path d="M0 -7Q7 -18 21 -10Q40 -15 41 2Q40 15 24 11L7 12L0 8Z" fill={skin}/>
-              <path d="M5 5Q15 9 23 3L35 8L24 10L7 11Z" fill={shade} stroke="none"/>
-              <g transform="translate(30 0)">
-                <g className="slam-elbow">
-                  <path d="M-10 2Q-10 -10 1 -10Q15 -10 14 8L10 28H-10Z" fill={skin}/>
-                  <path d="M-13 9H14L12 23H-12Z" fill="#bc803e"/>
-                  <path d="M-13 10H14M-12 21H12" stroke="#ffe0a2" strokeWidth="4"/>
-                  <path d="M0 10L5 15L0 21L-5 15Z" fill="#ffde88" strokeWidth="1.5"/>
-                  <g transform="translate(0 31)">
-                    <g className="slam-knuckles" fill={skin}>
-                      <path d="M-16 -5L-9 -10H12L20 -3V9L14 14H-12L-17 8Z"/>
-                      {[-15,-6,3,12].map((left,i)=><rect key={left} x={left} y="0" width="9" height={i===3?12:15} rx="3.5" strokeWidth="2.3"/>)}
-                      <path d="M-14 -7L-5 -6Q2 -4 -3 2L-10 3L-13 8Q-21 10 -21 3L-20 -2Z" fill={shade} strokeWidth="2.5"/>
-                    </g>
-                  </g>
-                </g>
-              </g>
-            </g>
+      const {scale,hitX,hitY}=slamContact(x,y,side);
+      return <g key={side} transform={'translate('+hitX+' '+hitY+') scale('+side*scale+' '+scale+')'}
+        style={{'--lift':-lift/scale+'px'} as CSSProperties} stroke={outline} strokeWidth="3" strokeLinejoin="round">
+        <g className="slam-burst">
+          <ellipse rx="39" ry="10" fill="none" stroke="#fff1ba" strokeWidth="4"/>
+          <path d="M-9 0L-42 -30L-30 -6L-48 -10L-27 4L-8 3M5 0L37 -36L30 -10L56 -20L35 2L15 5Z" fill="#ffda84" stroke="#9e5524"/>
+          <path d="M-18 2L-3 6L-11 20L5 12L15 33L12 12L29 17L17 4Z" fill="#523927" stroke="none"/>
+        </g>
+        <g className="slam-knuckles" fill={skin}>
+          <path className="slam-streak" d="M-17 -59V-96M-3 -65V-116M13 -60V-88" stroke="#ffdf91" strokeLinecap="round"/>
+          <g strokeLinecap="round" strokeWidth="2.8">
+            <path fill={shade} d="M-13 -45Q-28 -44 -24 -34L-20 -28Q-23 -22 -17 -21L-9 -28Z"/>
+            <path d="M-19 -39Q-26 -50 -12 -54Q-7 -57 0 -55L10 -55Q16 -55 18 -48L22 -37Q26 -27 22 -17L17 -6Q14 0 6 0L-6 -2Q-22 -4 -16 -15Q-24 -19 -19 -28Q-24 -34 -19 -39Z"/>
+            <path fill={shade} stroke="none" d="M12 -51Q23 -34 17 -24L12 -13Q8 -4 -9 -4L6 -1Q14 0 17 -9L21 -19Q25 -32 18 -43Z"/>
+            <path fill="none" d="M-19 -39Q-10 -43 1 -42L7 -46M-19 -28Q-9 -26 0 -29L9 -32M-16 -15Q-7 -12 1 -16L10 -18"/>
+            <path fill="none" strokeWidth="2" d="M1 -42L3 -48M0 -29L5 -28M1 -16L5 -14"/>
           </g>
         </g>
       </g>;

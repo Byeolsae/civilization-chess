@@ -1,5 +1,5 @@
 import { UnderworldGate, UnderworldSeal } from './UnderworldGate';
-import { slamArm } from './GreekEffects';
+import { slamContact } from './GreekEffects';
 import { TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
 import { WorldEffect } from './WorldEffects';
 import { passiveVisuals } from './passiveVisuals';
@@ -509,7 +509,7 @@ function JudgmentDeath({x,y,src}:{x:number;y:number;src?:string}) {
 
 function GroundFracture({x,y}:{x:number;y:number}) {
   const cracks = [-1,1].flatMap(side=>{
-    const {hitX,hitY}=slamArm(x,y,side);
+    const {hitX,hitY}=slamContact(x,y,side);
     const start='M'+hitX+' '+hitY+'L';
     return side<0 ? [
       start+'-78 27 -69 12 -90 -3 -79 -40 -98 -76 -132 -100',
