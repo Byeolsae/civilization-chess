@@ -372,13 +372,12 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
   useLayoutEffect(() => {
     if (!osiris || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const square = layer.current?.closest('.board')?.querySelector(`[data-square="${osiris.to}"]`);
-    // Reveal the actual sprite in step with the rising light, including special pieces.
+    // Translation and bottom clipping cancel out at the portal lip.
     const reveal = square?.querySelector('.piece')?.animate([
-      {clipPath:'inset(100% 0 0)', filter:'brightness(2.2)'},
-      {clipPath:'inset(100% 0 0)', offset:.16},
-      {clipPath:'inset(0% 0 0)', filter:'brightness(1.7)', offset:.76},
-      {clipPath:'inset(0% 0 0)', filter:'brightness(1)'},
-    ], {duration:1000});
+      {transform:'translateY(90%)', clipPath:'inset(0 0 100%)'},
+      {transform:'translateY(0)', clipPath:'inset(0 0 10%)', offset:.92},
+      {transform:'translateY(0)', clipPath:'inset(0 0 0%)'},
+    ], {delay:210, duration:900, easing:'cubic-bezier(.36,0,.25,1)', fill:'backwards'});
     return () => reveal?.cancel();
   }, [osiris]);
   const charm = [...playing].reverse().find(e => e.skill === 'cleopatra');
@@ -426,9 +425,19 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     const special = specialPieceVariant(p.type,game instanceof AbilityGame ? game.loadouts[p.owner].piece : undefined,p.lives,p.revived);
     return special ? `/pieces/special/${p.owner}-${special}.svg` : `/pieces/${civilizationAppearance[players[p.owner]]}/${p.owner}${p.type.toUpperCase()}.svg`;
   };
-  return <>{playing.filter(effect => effect.skill === 'minotaur').flatMap(effect => effect.squares.map(square => {
+  return <>{playing.filter(effect => effect.skill === 'minotaur' || effect.skill === 'osiris').flatMap(effect => effect.squares.map(square => {
     const cell = layer.current?.closest('.board')?.querySelector(`[data-square="${square}"]`);
     if (!cell) return null;
+    if (effect.skill === 'osiris') {
+      return createPortal(<svg className="ground-fx-layer" viewBox="-50 -50 100 100" aria-hidden="true">
+        <g transform="translate(0 34)">
+          <g className="osiris-altar" stroke="#ffe096" strokeWidth="2">
+            <ellipse rx="46" ry="12" fill="#134949"/>
+            <ellipse rx="35" ry="7" fill="#102c39" stroke="#73ffe1"/>
+          </g>
+        </g>
+      </svg>, cell, effect.id);
+    }
     const point = boardPoint(square, flipped), origin = boardPoint(effect.from, flipped);
     return createPortal(<svg className="ground-fx-layer" viewBox={`${point.x-50} ${point.y-50} 100 100`} aria-hidden="true"><GroundFracture x={origin.x} y={origin.y}/></svg>, cell, `${effect.id}-${square}`);
   }))}<div ref={layer} className="skill-effects" aria-live="polite" aria-atomic="true">
@@ -498,14 +507,10 @@ function OsirisReturn({x,y}:{x:number;y:number}) {
   return <g transform={`translate(${x} ${y})`} className="osiris-return">
     <g transform="translate(0 34)">
       <g className="osiris-altar" stroke="#ffe096" strokeWidth="2">
-        <ellipse rx="46" ry="12" fill="#134949" fillOpacity=".85"/>
-        <ellipse rx="35" ry="7" fill="none" stroke="#73ffe1"/>
+        <path d="M-46 0A46 12 0 0 0 46 0H35A35 7 0 0 1 -35 0Z" fill="#134949"/>
+        <path d="M-35 0A35 7 0 0 0 35 0" fill="none" stroke="#73ffe1"/>
         <path d="M-45 0H-32M32 0H45M0 5L5 10 0 15 -5 10Z" fill="#ffda71"/>
       </g>
-    </g>
-    <g className="osiris-light">
-      <path d="M-42 0Q0 -7 42 0Q0 7 -42 0" fill="#ffffcd"/>
-      <path d="M-37 0L-34 -8 -31 0 -34 8ZM31 0L34 -8 37 0 34 8Z" fill="#99ffe6"/>
     </g>
     {Array.from({length:16},(_,i)=>
       <g key={i} transform={`translate(${(i%2?1:-1)*(20+i*7%25)} 32)`}>
