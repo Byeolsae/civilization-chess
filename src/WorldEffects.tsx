@@ -191,11 +191,6 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
     case 'guard-block':return here(<g className="world-pop" style={delay(240)}><Laurel/><path transform="translate(0 -38) scale(.5)" fill={gold} stroke={red} strokeWidth="3" d="M0 -9L-70 -30L-52 -7L-29 1L-48 4L-30 15L-9 10L0 28L9 10L30 15L48 4L29 1L52 -7L70 -30L4 -16L14 -23L0 -29L-8 -25Z"/></g>);
     case 'shield':if(e.shieldStyle==='sparta')return null;return here(<><Burst ms={240} tint={e.shieldStyle==='praetorian'?gold:'#aeedff'}/><g className="world-pop"><path d="M-55 43L55 -43L8 4Z" fill={ivory} stroke={gold} strokeWidth="4"/></g></>);
     case 'minotaur':return <g>{here(<GroundSlam dark={e.minotaurOwner==="b"} x={to.x} y={to.y}/>)}{e.stunned?.map(s=><g key={s} transform={at(boardPoint(s,flipped))}><Burst ms={MINOTAUR_HIT_MS+650} n={6}/></g>)}</g>;
-    case 'cleopatra':
-      return <g>{pts.map((p,i)=><g key={i} transform={at(p)}>
-        <g transform={'translate(0 '+(p.y<100?39:-39)+') scale(.68)'}><g className="world-pop" style={delay(720)}><g fill="#aa3673" stroke={gold} strokeWidth="2">{[-62,-31,0,31,62].map(a=><path key={a} transform={'rotate('+a+')'} d="M0 4Q-24 -21 0 -49Q24 -21 0 4Z"/>)}</g></g></g>
-        <Burst ms={720} tint="#ffadc9"/>
-      </g>)}</g>;
     default:return null;
   }
 }

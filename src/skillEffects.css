@@ -80,13 +80,45 @@
 
 @keyframes fx-water-opacity{0%{opacity:0}15%,70%{opacity:1}100%{opacity:0}}
 
-.charm-cast{fill:#fa7fbe;stroke:#ffe0f4;stroke-width:2;filter:drop-shadow(0 0 7px #f254aa)}.charm-projectile{animation:charm-flight var(--charm-hit) cubic-bezier(.25,.55,.45,1) both}.charm-heart{fill:#ff91ce;stroke-width:3}.charm-echo{fill:#d980ed;stroke:none}.charm-bloom{animation:charm-bloom .8s var(--charm-hit) both;transform-origin:0 0}.charm-petal{animation:charm-petals 1s ease-out both}.charm-petal path{transform:scale(.24)}
-@keyframes charm-flight{0%{opacity:0;transform:translate(0,0) scale(.4)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--charm-x),var(--charm-y)) scale(1.1)}}@keyframes charm-bloom{0%{opacity:0;transform:scale(.5)}25%{opacity:1;transform:scale(1.65)}100%{opacity:0;transform:scale(2.2)}}@keyframes charm-petals{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(var(--petal-x),var(--petal-y)) rotate(15deg)}}
-@media(prefers-reduced-motion:reduce){.charm-projectile,.charm-petal{display:none}.charm-bloom{opacity:.8;transform:scale(1)}}
-
-.charm-original{filter:none;animation:charm-original var(--charm-hit) steps(1,end) both}@keyframes charm-original{from{opacity:1}to{opacity:0}}@media(prefers-reduced-motion:reduce){.charm-original{display:none}}
-
-.charm-cast{filter:none}.charm-projectile,.charm-bloom,.charm-petal{filter:drop-shadow(0 0 7px #f254aa)}
+.charm-original{animation:charm-swap var(--charm-hit) steps(1,end) both}
+.charm-lotus{animation:charm-lotus .67s both}
+.charm-flight{--travel:calc(var(--charm-hit) - 160ms);filter:drop-shadow(0 1px 3px #8c1446a8)}
+.charm-trail{fill:none;stroke-linecap:round;stroke-dasharray:29 130;animation:charm-trail var(--travel) 160ms linear both}
+.charm-gem{offset-anchor:0 0;offset-rotate:0deg;animation:charm-flight var(--travel) 160ms linear both}
+.charm-heart{animation:charm-pulse var(--charm-hit) both}
+.charm-bloom{animation:charm-bloom .62s var(--charm-hit) ease-out both;filter:drop-shadow(0 0 2px #c11656)}
+.charm-petal{animation:charm-petals .77s ease-out both}
+@keyframes charm-swap{from{opacity:1}to{opacity:0}}
+@keyframes charm-lotus{
+  0%,100%{opacity:0;transform:scale(.3)}
+  32%,63%{opacity:1;transform:scale(1)}
+}
+@keyframes charm-flight{from{offset-distance:0%}to{offset-distance:100%}}
+@keyframes charm-trail{
+  0%{stroke-dashoffset:29;opacity:0}
+  24%,78%{opacity:.9}
+  100%{stroke-dashoffset:-71;opacity:0}
+}
+@keyframes charm-pulse{
+  0%,12%{opacity:0;transform:scale(.2)}
+  31%{opacity:1;transform:scale(1.13)}
+  65%,98%{opacity:1;transform:scale(.9)}
+  100%{opacity:0;transform:scale(.48)}
+}
+@keyframes charm-bloom{
+  0%{opacity:0;transform:scale(.6)}
+  22%{opacity:1;transform:scale(1.8)}
+  100%{opacity:0;transform:scale(2.65)}
+}
+@keyframes charm-petals{
+  0%{opacity:0;transform:translateY(-21px) scale(.25)}
+  24%{opacity:1;transform:translateY(-37px) rotate(15deg)}
+  100%{opacity:0;transform:translateY(-57px) rotate(108deg) scale(.4)}
+}
+@media(prefers-reduced-motion:reduce){
+  .charm-flight,.charm-petal,.charm-original,.charm-lotus{display:none}
+  .charm-bloom{opacity:.8;transform:scale(1.95)}
+}
 
 .ground-fx-layer{position:absolute;inset:0;width:100%;height:100%;z-index:0;overflow:hidden;pointer-events:none}@media(prefers-reduced-motion:reduce){.ground-fx-layer *{animation:none!important}}
 

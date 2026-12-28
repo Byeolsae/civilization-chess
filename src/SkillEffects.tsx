@@ -658,15 +658,43 @@ function GroundFracture({x,y}:Point) {
 }
 
 function CharmFlight({from,to,originalSrc}:{from:{x:number;y:number};to:{x:number;y:number};originalSrc?:string}) {
-  const heart='M0 17C-36 -5 -23 -31 0 -13C23 -31 36 -5 0 17Z';
-  return <g className="charm-cast" style={{'--charm-hit':`${CHARM_HIT_MS}ms`,'--charm-x':`${to.x-from.x}px`,'--charm-y':`${to.y-from.y}px`} as CSSProperties}>
-    <g transform={`translate(${from.x} ${from.y})`}>
-      {[3,2,1,0].map(i=><g key={i} className="charm-projectile" style={{animationDelay:`${i*65}ms`}}><path d={heart} className={i?'charm-echo':'charm-heart'} style={{opacity:i? .38-i*.07:1}}/></g>)}
+  const dx = to.x-from.x, dy = to.y-from.y;
+  const bend = Math.min(96, Math.hypot(dx,dy)*.32);
+  const midX = (from.x+to.x)/2, midY = (from.y+to.y)/2;
+  const cx = dx === 0 ? midX + (midX>400 ? -bend : bend) : midX;
+  const cy = dx === 0 ? midY : midY + (midY<130 ? bend : -bend);
+  const route = `M${from.x} ${from.y} Q${cx} ${cy} ${to.x} ${to.y}`;
+  const heart = 'M0 19C-9 12 -23 3 -21 -9C-19 -21 -6 -21 0 -12C6 -21 19 -21 21 -9C23 3 9 12 0 19Z';
+  return <g className="charm-cast" style={{'--charm-hit':CHARM_HIT_MS+'ms'} as CSSProperties}>
+    <g transform={`translate(${from.x} ${from.y+29})`}>
+      <g className="charm-lotus" stroke="#ffdf91" strokeWidth="1.8">
+        {[-68,68,-36,36,0].map(angle=>
+          <g key={angle} transform={`rotate(${angle})`}>
+            <path fill={angle===0?'#ff8baf':'#b62163'} d="M0 3Q-18 -9 0 -36Q18 -9 0 3Z"/>
+            <path fill="#ffe2aa" stroke="none" d="M0 1L-2 -8 0 -21 2 -8Z"/>
+          </g>)}
+        <path fill="#17615f" d="M-25 -5Q0 3 25 -5Q0 17 -25 -5Z"/>
+      </g>
     </g>
     <g transform={`translate(${to.x} ${to.y})`}>
-      {originalSrc&&<image className="charm-original" href={originalSrc} x="-43" y="-43" width="86" height="86"/>}
-      <path className="charm-bloom" d={heart}/>
-      {Array.from({length:9},(_,i)=><g key={i} className="charm-petal" style={{'--petal-x':`${Math.cos(i*2.4)*55}px`,'--petal-y':`${-40-Math.sin(i*2.4)*30}px`,animationDelay:`${CHARM_HIT_MS+i*40}ms`} as CSSProperties}><path d={heart}/></g>)}
+      {originalSrc&&<image className="charm-original" href={originalSrc} x="-44" y="-44" width="88" height="88"/>}
+      <path d={heart} className="charm-bloom" fill="none" stroke="#ffe0a2" strokeWidth="2"/>
+      {Array.from({length:10},(_,i)=>
+        <g key={i} transform={`rotate(${i*36+18})`}>
+          <path className="charm-petal" fill={i%2?'#ff9bb9':'#bd2665'} stroke="#ffdda0" strokeWidth="1.4"
+            d="M0 0Q-12 -9 1 -21Q10 -7 0 0Z" style={{animationDelay:(CHARM_HIT_MS+i%3*36)+'ms'}}/>
+        </g>)}
+    </g>
+    <g className="charm-flight">
+      <path d={route} className="charm-trail" pathLength="100" stroke="#c72c69" strokeWidth="7"/>
+      <path d={route} className="charm-trail" pathLength="100" stroke="#ffde9e" strokeWidth="2"/>
+      <g className="charm-gem" style={{offsetPath:`path('${route}')`}}>
+        <g className="charm-heart">
+          <path d={heart} fill="#b41b55" stroke="#ffdd89" strokeWidth="3"/>
+          <path fill="#ff679c" d="M0 13L-14 -7 -8 -13 0 -7 8 -13 14 -7Z"/>
+          <path fill="#fff3cd" d="M-10 -17L-8 -11 -3 -9 -8 -7 -10 -1 -12 -7 -18 -9 -12 -11Z"/>
+        </g>
+      </g>
     </g>
   </g>;
 }
