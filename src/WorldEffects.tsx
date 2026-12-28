@@ -26,8 +26,9 @@ function Laurel(){
     </g>)}
   </g>;
 }
+const awardTransform="translate(0 -20) scale(.6)";
 function DemocracyCrown(){
-  return <g transform="translate(0 -20) scale(.6)">
+  return <g transform={awardTransform}>
     <Laurel/><path fill={gold} stroke="#764524" strokeWidth="2" d="M-24 -13L-13 0L0 -20L13 0L24 -13L18 17H-18Z"/>
   </g>;
 }
@@ -157,7 +158,11 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
           {skill==='democracy'?<DemocracyCrown/>:<Seal kind={skill}/>}
         </g>
       </g>)}</g>;
-    case 'olympics':case 'glory':return here(<><GloryAward bonus={skill==='olympics'}/>{skill==='olympics'&&<Burst ms={515} n={16}/>}</>);
+    case 'glory':return here(<GloryAward/>);
+    case 'olympics':return here(<g transform={awardTransform}>
+      <GloryAward wreath={<Laurel/>}/>
+      <Burst ms={515} n={12}/>
+    </g>);
     case 'ballista':return <g>
       {here(<g className="world-sight" style={{animationDuration:BALLISTA_HIT_MS+"ms"}}><circle r="42" stroke={red} strokeWidth="4" fill="none"/><path d="M-51 0H-27M51 0H27M0 -51V-27M0 51V27" stroke={gold} strokeWidth="6"/></g>)}
       <g transform={at(from)+' rotate('+angle(from,to)+')'}>

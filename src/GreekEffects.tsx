@@ -59,13 +59,10 @@ export function GroundSlam({dark,x,y}:{dark:boolean;x:number;y:number}){
   </g>;
 }
 
-export function GloryAward({bonus}:{bonus:boolean}){
-  return <g className={bonus?'olympic-award bonus':'olympic-award'}>
-    {bonus&&[-1,1].map(s=><g key={s} transform={'scale('+s+' 1)'} fill="#ffdf84" stroke="#825024" strokeWidth="1.5">
-      <path d="M5 45Q55 27 36 -20" fill="none" stroke="#825024" strokeWidth="4"/>
-      {[0,1,2,3,4,5].map(i=><path key={i} transform={'rotate('+(-21+i*18)+')'} d="M39 4Q29 -10 42 -17Q48 -8 39 4Z"/>)}
-    </g>)}
-    <g transform={bonus?'translate(0 -8)':'translate(0 -25) scale(.65)'} fill="#ffcf54" stroke="#603618" strokeWidth="3">
+export function GloryAward({wreath}:{wreath?:React.ReactNode}){
+  return <g className={wreath?'olympic-award bonus':'olympic-award'}>
+    {wreath}
+    <g transform={wreath?'translate(0 -8)':'translate(0 -25) scale(.65)'} fill="#ffcf54" stroke="#603618" strokeWidth="3">
       <path d="M-15 -15H-27Q-26 5 -10 4M15 -15H27Q26 5 10 4" fill="none" strokeWidth="5"/>
       <path d="M-17 -21H17Q17 5 4 9V16L14 20V24H-14V20L-4 16V9Q-17 5 -17 -21Z"/>
       <path d="M-10 -15Q-10 -3 -5 0" fill="none" stroke="#fff9cd" strokeWidth="4"/>

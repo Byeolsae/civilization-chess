@@ -38,7 +38,7 @@
 .guard-attacker{animation:guard-lunge 1200ms linear both;filter:drop-shadow(0 5px 4px #0008)}
 .guard-intercept{animation:guard-intercept 450ms cubic-bezier(.12,.75,.3,1) both}
 .guard-intercept .sparta-shield-shard{animation-delay:450ms}.guard-intercept .sparta-shield-crack{animation-delay:450ms}
-.guard-impact-ring{fill:#fff3ce;fill-opacity:.25;stroke:#ffe6a2;stroke-width:5;transform-box:fill-box;transform-origin:center;animation:guard-ring 550ms 450ms both}
+.guard-impact-ring{opacity:0;fill:#fff3ce;fill-opacity:.25;stroke:#ffe6a2;stroke-width:5;transform-box:fill-box;transform-origin:center;animation:guard-ring 550ms 450ms forwards}
 .guard-impact-spark{fill:none;stroke:#ffdb89;stroke-width:4;stroke-linecap:round;animation:guard-spark 420ms 450ms both}
 .guard-protected{fill:#fff1be;stroke:#382915;stroke-width:4px;paint-order:stroke;font-size:23px;font-weight:800;animation:guard-protected 1000ms 500ms both}
 @keyframes guard-target{0%{opacity:0;transform:scale(1.25)}25%,60%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.95)}}

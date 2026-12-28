@@ -10,6 +10,17 @@ import { effectActive } from './abilityState';
 import { Trophy, Scale } from 'lucide-react';
 import './statusEffects.css';
 
+function StunStars(){
+  return <svg className="status-dizzy" viewBox="0 0 100 100" aria-hidden="true">
+    <ellipse cx="50" cy="18" rx="32" ry="7" stroke="#674412" strokeWidth="4"/>
+    <ellipse cx="50" cy="18" rx="32" ry="7" stroke="#ffe597" strokeWidth="2"/>
+    {[0,1,2].map(i=><path key={i} className="stun-star"
+      style={{animationDelay:-i*.6+"s",offsetDistance:i*100/3+"%"}}
+      d="M0 -10L3 -3L10 -3L5 2L6 9L0 5L-6 9L-5 2L-10 -3L-3 -3Z"
+      fill="#ffdd58" stroke="#593915" strokeWidth="2"/>)}
+  </svg>;
+}
+
 export function PieceStatusEffects({game,square}:{game:AbilityGame;square:Square}) {
   const p=game.unit(square);
   const fire=p && game.state.vesta?.[p.owner];
@@ -36,7 +47,7 @@ export function PieceStatusEffects({game,square}:{game:AbilityGame;square:Square
   const effects = <>
     {p.question&&<svg className="philosophy-question" viewBox="0 0 100 100"><g transform="translate(67 20) rotate(14)">{["#152638","#fff193"].map((color,i)=><path key={color} d="M-9 -6C-9 -18 11 -18 10 -7Q10 -3 4 0Q0 2 0 5M0 13v.2" stroke={color} strokeWidth={i?6:11}/>)}</g></svg>}
     {shock&&<ShockMark/>}
-    {translateUi(stun&&<svg className="status-dizzy" viewBox="0 0 100 100"><g className="dizzy-orbit"><path d="M27 25 c-12,-10 -24,7 -12,13 c10,5 17,-8 8,-11 c-6,-2 -8,5 -3,6"/><path d="M81 19 c-12,-10 -24,7 -12,13 c10,5 17,-8 8,-11 c-6,-2 -8,5 -3,6"/><path d="M59 12 c-9,-7 -18,5 -9,9 c7,4 12,-6 6,-8"/></g></svg>)}
+    {stun&&<StunStars/>}
     {translateUi(p.charmed&&<span className="status-hearts"><i>♥</i><i>♥</i><i>♥</i></span>)}
     {translateUi(disarm&&<DisarmedMark/>)}
   </>;
