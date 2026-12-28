@@ -13,6 +13,24 @@ export function chargeTiming(length: number) {
   const run = 105 + length * .22;
   return {run, impact:CHARGE_WINDUP + run};
 }
+// Board units. Spend part of the run breaking through the first victim,
+// keeping the final wall impact aligned with the normal move sound.
+export function chargeMotion(length:number, victimDistance?:number){
+  const {run,impact}=chargeTiming(length);
+  const pause=victimDistance===undefined?0:42;
+  const travel=run-pause;
+  const contact=(distance:number)=>CHARGE_WINDUP+(distance-51+14)/(length+23)*travel
+    +(victimDistance!==undefined && distance>victimDistance ? pause : 0);
+  const path=[
+    {ms:0,x:0}, {ms:CHARGE_WINDUP,x:-14},
+    ...(victimDistance===undefined?[]:[
+      {ms:contact(victimDistance),x:victimDistance-51},
+      {ms:contact(victimDistance)+pause,x:victimDistance-51}
+    ]),
+    {ms:impact,x:length+9}
+  ];
+  return {path,contact,impact};
+}
 export const ROAD_TILE_MS = 150;
 export const roadDelayMs = (step:number) => step*104;
 export const roadHitMs = (step:number) => roadDelayMs(step)+ROAD_TILE_MS*.4;
@@ -55,6 +73,7 @@ export function greekActionDuration(game:AbilityGame,ply:number){
   if(action.skill==="poseidon")return POSEIDON_EFFECT_MS+120;
   if(action.skill==="zeus")return ZEUS_EFFECT_MS;
   if(action.skill==="minotaur")return 1520;
+  if(action.skill==="geobukseon")return 920;
   if(action.skill==="vesta-heir")return 990;
   if(action.kind!=="move")return 0;
   const pieces=Object.values(before.pieces);

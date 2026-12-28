@@ -142,10 +142,10 @@
 @media(prefers-reduced-motion:reduce){.guard-attacker,.guard-impact-ring,.guard-impact-spark{display:none}.guard-protected{opacity:1}}
 
 .ram-intact{animation:ram-break 1ms var(--contact) both}
-.ram-chip{animation:ram-chip 385ms var(--contact) cubic-bezier(.15,.6,.35,1) both}
+.ram-chip{animation:ram-chip 320ms var(--contact) cubic-bezier(.15,.6,.35,1) both}
 .ram-crack{animation:ram-wave 250ms var(--contact) ease-out both}
 .ram-burst{animation:ram-pop 155ms var(--contact) ease-out both}
-.ram-skid{animation:ram-skid 225ms var(--contact) ease-out both}
+.ram-skid{animation:ram-skid 180ms var(--contact) ease-out both}
 .ram-landing{animation:ram-wave 145ms var(--landing) ease-out both}
 @keyframes ram-break{from{opacity:1}to{opacity:0}}
 @keyframes ram-chip{
@@ -158,9 +158,6 @@
   44%{opacity:.9;transform:scaleX(.8)}
   100%{opacity:0;transform:translateX(32px) scaleX(.85)}
 }
-.ram-trail line{stroke-dasharray:1;stroke-linecap:round;animation:ram-run var(--run) linear var(--windup) both,ram-fade 140ms ease-out var(--impact) forwards}
-@keyframes ram-run{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@keyframes ram-fade{to{opacity:0}}
 .ram-strike{filter:drop-shadow(0 0 5px #ffae47)}
 .ram-flash,.ram-ring,.ram-splinter{transform-origin:0 0;animation-delay:var(--impact);animation-fill-mode:both;animation-timing-function:ease-out}
 .ram-flash{fill:#fffadd;animation-name:ram-pop;animation-duration:155ms}
@@ -169,7 +166,7 @@
 @keyframes ram-pop{0%{opacity:0;transform:scale(.3)}15%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.7)}}
 @keyframes ram-wave{0%{opacity:0;transform:scale(.2)}10%{opacity:1}100%{opacity:0;transform:scale(1.7)}}
 @keyframes ram-sparks{0%{opacity:0}10%{opacity:1}100%{opacity:0;transform:translateX(var(--reach)) scale(.35)}}
-@media(prefers-reduced-motion:reduce){.ram-trail,.ram-strike,.ram-contacts{display:none}}
+@media(prefers-reduced-motion:reduce){.ram-strike,.ram-contacts{display:none}}
 
 .osiris-altar{animation:osiris-seal 1.55s both}
 .osiris-mote{animation:osiris-drift .82s ease-out both}

@@ -1,0 +1,18 @@
+.ram-deflect{animation:ram-deflect .25s var(--contact) ease-out both}
+@keyframes ram-deflect{from{opacity:0;transform:scale(.3)}24%{opacity:1}to{opacity:0;transform:translateX(26px) scale(1.16)}}
+.ship-tension{animation:ship-tension var(--windup) ease-in both}
+@keyframes ship-tension{from{opacity:0;transform:scale(1.34)}65%{opacity:.92}to{opacity:0;transform:scale(.7)}}
+.ship-wash{animation:ship-release 55ms var(--windup) backwards,ship-drain .27s var(--impact) ease-out forwards}
+@keyframes ship-release{from{opacity:0;transform:scaleY(.28)}}
+@keyframes ship-drain{to{opacity:0;transform:scale(.6,.4)}}
+.ship-streak{stroke-dasharray:71 12 6 16;animation:ship-streak .16s linear infinite}
+@keyframes ship-streak{to{stroke-dashoffset:-105}}
+.ship-froth{animation:ship-froth .19s ease-out infinite}
+@keyframes ship-froth{to{opacity:0;transform:translate(-57px,16px) scale(.5)}}
+.ship-split{animation:ship-split .47s var(--impact) ease-out both}
+@keyframes ship-split{from{opacity:0;transform:scale(.22)}20%,56%{opacity:.94;transform:scale(1)}to{opacity:0}}
+.ship-surf{animation:ship-surf .34s var(--impact) ease-out both}
+@keyframes ship-surf{from{opacity:0;transform:scale(.1)}24%{opacity:1}to{opacity:0;transform:scale(1.23)}}
+.ship-debris{animation:ship-debris .41s var(--impact) cubic-bezier(.15,.55,.31,1) both}
+@keyframes ship-debris{from{opacity:0}13%,50%{opacity:1}to{opacity:0;transform:translateX(var(--throw)) rotate(var(--twist)) scale(.35)}}
+@media(prefers-reduced-motion:reduce){.ship-water{display:none}}

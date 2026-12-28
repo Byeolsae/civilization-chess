@@ -1,10 +1,11 @@
+import { ShipWake, HullImpact } from './ShipWake';
 import { boardMoments, type Moment } from './boardMomentEvents';
 import { BoardMoment } from './BoardMoments';
 import Praetorian from './Praetorian';
 import { CharmHeart, charmHeartPath } from './CharmHeart';
 import { HadesPortal } from './UnderworldGate';
 import { slamContact } from './GreekEffects';
-import { CHARGE_WINDUP, chargeTiming, roadHitMs, TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, zeusHitMs, ZEUS_EFFECT_MS, MINOTAUR_HIT_MS } from './skillTiming';
+import { CHARGE_WINDUP, chargeMotion, roadHitMs, TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, zeusHitMs, ZEUS_EFFECT_MS, MINOTAUR_HIT_MS } from './skillTiming';
 import { PyramidBorders, WorldEffect } from './WorldEffects';
 import { passiveVisuals } from './passiveVisuals';
 import { MarsStrike } from './MarsStrike';
@@ -28,20 +29,29 @@ import './skillEffects.css';
 type PlayingEffect = SkillEffect & { id: number };
 type Point = { x:number; y:number };
 const BOUNCE_MS = 380;
-function contactDelay(origin:Point, start:Point, length:number) {
-  // Match the bow of the ship, including the pullback and the overshoot.
-  const distance = Math.hypot(start.x-origin.x,start.y-origin.y);
-  return CHARGE_WINDUP + (distance-45)/(length+19)*chargeTiming(length).run;
+function ramMotion(effect:SkillEffect,flipped:boolean){
+  const origin=boardPoint(effect.from,flipped);
+  const distance=(p:Point)=>Math.hypot(p.x-origin.x,p.y-origin.y);
+  const length=distance(boardPoint(effect.to,flipped));
+  const victim=effect.chargeVictim?distance(boardPoint(effect.chargeVictim,flipped)):undefined;
+  const motion=chargeMotion(length,victim);
+  return {...motion,length,delayAt:(p:Point)=>motion.contact(distance(p))};
+}
+
+function chargeTitle(effect:SkillEffect,flipped:boolean):CSSProperties|undefined{
+  const a=boardPoint(effect.from,flipped), b=boardPoint(effect.to,flipped);
+  if(Math.min(a.y,b.y)>150)return;
+  if(Math.max(a.y,b.y)<650)return {top:'auto',bottom:'3%'};
+  return {left:a.x<400?'80%':'20%'};
 }
 
 function ChargeContacts({effect,flipped,victim}:{effect:SkillEffect; flipped:boolean; victim?:string}) {
   const id = useId();
-  const origin = boardPoint(effect.from,flipped), end = boardPoint(effect.to,flipped);
-  const length = Math.hypot(end.x-origin.x,end.y-origin.y);
+  const {delayAt}=ramMotion(effect,flipped);
   return <g className="ram-contacts">{effect.displacements?.map(move=>{
     if (move.from === effect.from) return null;
     const start = boardPoint(move.from,flipped);
-    const delay = contactDelay(origin,start,length);
+    const delay = delayAt(start);
     const style = {'--contact':delay+'ms','--landing':(delay+BOUNCE_MS*.61)+'ms'} as CSSProperties;
     if (!move.to) {
       if (!victim || move.from !== effect.chargeVictim) return null;
@@ -68,6 +78,9 @@ function ChargeContacts({effect,flipped,victim}:{effect:SkillEffect; flipped:boo
     const angle = Math.atan2(finish.y-start.y,finish.x-start.x)*180/Math.PI;
     return <g key={move.from} style={style}>
       <g transform={`translate(${start.x} ${start.y}) rotate(${angle})`}>
+        {[-1,1].map(s=><g key={s} transform={`scale(1 ${s})`}>
+          <path className="ram-deflect" d="M-9 4Q13 37 53 24Q24 25 14 14L21 23Q8 19 -9 4" fill="#c6faff"/>
+        </g>)}
         <path className="ram-skid" d="M7 -12Q48 -25 81 -15 M0 0H63 M12 11Q43 18 74 14" stroke="#fff4cc" strokeWidth="4" strokeLinecap="round" fill="none"/>
       </g>
       <g transform={`translate(${finish.x} ${finish.y+29})`}>
@@ -251,22 +264,26 @@ export default function SkillEffects({ game, flipped, players,viewer=flipped?'b'
     const board = layer.current?.closest<HTMLElement>('.board');
     if (!board || !charge || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const origin = boardPoint(charge.from, flipped), end = boardPoint(charge.to, flipped);
-    const length = Math.hypot(end.x-origin.x,end.y-origin.y);
+    const {length,impact,path,delayAt}=ramMotion(charge,flipped);
     const ux = (end.x-origin.x)/length, uy = (end.y-origin.y)/length;
-    const { impact } = chargeTiming(length);
     const scale = board.clientWidth/800;
     const along = (distance: number) => ux*distance*scale+'px '+uy*distance*scale+'px';
     const motions: Animation[] = [];
     // The initial kick follows the ship. Each rebound loses energy.
     const frame = board.closest('.board-frame') ?? board;
-    motions.push(frame.animate([0,16,-11,8,-5,3,-1,0].map((d,i) => ({
+    motions.push(frame.animate([0,22,-14,9,-6,3,-1,0].map((d,i) => ({
       translate:along(d), offset:[0,.06,.17,.3,.45,.61,.8,1][i]
     })),{duration:330,delay:impact,easing:'linear'}));
+    const wake=layer.current?.querySelectorAll('.ram-wake');
+    const crest=wake?.[wake.length-1];
+    if(crest)motions.push(crest.animate(path.map(({ms,x})=>({
+      transform:`translateX(${x}px)`,offset:ms/impact
+    })),{duration:impact,fill:'forwards'}));
     const moving: HTMLElement[] = [];
     for (const move of charge.displacements ?? []) {
       const start = boardPoint(move.from, flipped);
       const ship = move.from === charge.from;
-      const delay = ship ? 0 : contactDelay(origin,start,length);
+      const delay = ship ? 0 : delayAt(start);
       if (!move.to) continue;
       const cell = board.querySelector<HTMLElement>('[data-square="'+move.to+'"]');
       const piece = cell?.querySelector('.piece');
@@ -274,23 +291,25 @@ export default function SkillEffects({ game, flipped, players,viewer=flipped?'b'
       cell.classList.add('piece-in-motion');
       moving.push(cell);
       if (ship) {
-        const duration = impact+210;
+        const duration = impact+255;
+        const badge=cell.querySelector('.board-cooldown');
+        if(badge)motions.push(badge.animate([{opacity:0},{opacity:1}],{delay:impact+85,duration:135,fill:'backwards'}));
         motions.push(piece.animate([
-          {translate:along(-length),offset:0,easing:'ease-out'},
-          {translate:along(-length-10),offset:CHARGE_WINDUP/duration},
-          {translate:along(9),offset:impact/duration},
-          {translate:along(9),offset:(impact+35)/duration,easing:'ease-out'},
-          {translate:along(-12),offset:(impact+100)/duration,easing:'ease-in-out'},
+          ...path.map(({ms,x})=>({translate:along(x-length),offset:ms/duration})),
+          {translate:along(9),offset:(impact+39)/duration,easing:'ease-out'},
+          {translate:along(-15),offset:(impact+119)/duration,easing:'ease-in-out'},
+          {translate:along(3),offset:(impact+198)/duration,easing:'ease-out'},
           {translate:along(0),offset:1}
         ],{duration}));
       } else {
         const finish = boardPoint(move.to,flipped);
         const dx = finish.x-start.x, dy = finish.y-start.y;
         const tilt = Math.sign(dx || dy);
-        // Keep the arc inside the board when the ship runs along the top edge.
-        const lift = start.y === 50 && !dy ? -1 : 1;
+        // Bow the flight perpendicular to the shove, away from the board edge.
+        const lift = dy ? 0 : start.y === 50 ? -1 : 1;
+        const bend = !dy ? 0 : start.x<400 ? .52 : -.52;
         const pose = (t:number, height:number, turn:number, size:number, offset:number) => ({
-          translate:((t-1)*dx*scale)+'px '+(((t-1)*dy-lift*height)*scale)+'px',
+          translate:(((t-1)*dx+bend*height)*scale)+'px '+(((t-1)*dy-lift*height)*scale)+'px',
           rotate:(tilt*turn)+'deg',scale:String(size),offset
         });
         motions.push(piece.animate([
@@ -299,7 +318,7 @@ export default function SkillEffects({ game, flipped, players,viewer=flipped?'b'
           pose(1.02,6,-5,1.04,.78), pose(1,0,0,1,1)
         ],{duration:BOUNCE_MS,delay,fill:'backwards'}));
       }
-      motions.push(cell.animate([{zIndex:ship?5:6},{zIndex:ship?5:6}],{duration:ship ? impact+210 : delay+BOUNCE_MS}));
+      motions.push(cell.animate([{zIndex:ship?5:6},{zIndex:ship?5:6}],{duration:ship ? impact+255 : delay+BOUNCE_MS}));
     }
     return () => {
       motions.forEach(m => m.cancel());
@@ -451,7 +470,7 @@ export default function SkillEffects({ game, flipped, players,viewer=flipped?'b'
       ...effects
     ].slice(-8));
     setAnnouncement(effects.map(e => e.skill === 'duel-timeout' || e.skill === 'pilum-end' || e.skill === 'siege-end' || e.skill === 'vesta-out' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
-    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'judgment') ? 1700 : effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='legion'||e.skill==='shield'||e.skill==='olympics'||e.skill==='democracy'||e.skill==='minotaur') ? 1700 : effects.some(e => e.skill === 'hades') ? HADES_EFFECT_MS : effects.some(e => e.skill === 'anubis') ? 2600 : effects.some(e => ['cleopatra', 'osiris', 'revive'].includes(e.skill)) ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads'||e.skill==='twelve-tables') ? 1850 : effects.some(e=>e.skill==='zeus') ? ZEUS_EFFECT_MS : 1250);
+    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'judgment') ? 1700 : effects.some(e => e.skill === 'geobukseon') ? 920 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='legion'||e.skill==='shield'||e.skill==='olympics'||e.skill==='democracy'||e.skill==='minotaur') ? 1700 : effects.some(e => e.skill === 'hades') ? HADES_EFFECT_MS : effects.some(e => e.skill === 'anubis') ? 2600 : effects.some(e => ['cleopatra', 'osiris', 'revive'].includes(e.skill)) ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads'||e.skill==='twelve-tables') ? 1850 : effects.some(e=>e.skill==='zeus') ? ZEUS_EFFECT_MS : 1250);
     timers.current.add(timer);
   }, [game, count, flipped, placement]);
   useLayoutEffect(() => () => { timers.current.forEach(clearTimeout); timers.current.clear(); }, []);
@@ -459,6 +478,7 @@ export default function SkillEffects({ game, flipped, players,viewer=flipped?'b'
     const special = specialPieceVariant(p.type,game instanceof AbilityGame ? game.loadouts[p.owner].piece : undefined,p.lives,p.revived);
     return special ? `/pieces/special/${p.owner}-${special}.svg` : `/pieces/${civilizationAppearance[players[p.owner]]}/${p.owner}${p.type.toUpperCase()}.svg`;
   };
+  const titlePosition=charge && playing.at(-1)===charge ? chargeTitle(charge,flipped) : undefined;
   return <>{playing.filter(effect => effect.skill === 'minotaur' || effect.skill === 'osiris').flatMap(effect => effect.squares.map(square => {
     const cell = layer.current?.closest('.board')?.querySelector(`[data-square="${square}"]`);
     if (!cell) return null;
@@ -486,7 +506,7 @@ export default function SkillEffects({ game, flipped, players,viewer=flipped?'b'
       {playing.map(e=><WorldEffect key={'world'+e.id} effect={e} flipped={flipped} pawn={e.victim?sprite(e.victim):undefined}/>)}
       {translateUi(playing.filter(effect => effect.skill !== 'minotaur' && effect.skill !== 'alesia').map(effect => <Effect key={effect.id} effect={effect} flipped={flipped} soulSrcs={effect.souls?.map(sprite)} ghostSrc={effect.victim?sprite(effect.victim):undefined} />))}
     </svg>
-    {translateUi(playing.length > 0 && <div key={playing.at(-1)!.id} className="skill-fx-title" aria-hidden="true">{translateUi(abilityNames[playing.at(-1)!.skill] ?? labels[playing.at(-1)!.skill] ?? '스킬 발동')}</div>)}
+    {translateUi(playing.length > 0 && <div key={playing.at(-1)!.id} className="skill-fx-title" style={titlePosition} aria-hidden="true">{translateUi(abilityNames[playing.at(-1)!.skill] ?? labels[playing.at(-1)!.skill] ?? '스킬 발동')}</div>)}
   </div></>;
 }
 // Keep board recoil and the wave in the same screen-space direction.
@@ -499,16 +519,13 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
   if (['vesta','vesta-heir','vesta-out'].includes(e.skill)) return <VestaEffect effect={e} flipped={flipped}/>;
   if (e.skill === 'siege-end') return <SiegeWall squares={e.squares} flipped={flipped} phase="falling"/>;
   if (e.skill === 'geobukseon') {
-    const length = Math.hypot(to.x-from.x,to.y-from.y);
     const angle = Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI;
-    const {run,impact} = chargeTiming(length);
-    return <g style={{'--run':run+'ms','--windup':CHARGE_WINDUP+'ms','--impact':impact+'ms'} as CSSProperties}>
+    const {impact,length} = ramMotion(e,flipped);
+    return <g style={{'--windup':CHARGE_WINDUP+'ms','--impact':impact+'ms'} as CSSProperties}>
       <g transform={`translate(${to.x} ${to.y}) rotate(${angle})`}>
-        <g className="ram-trail">
-          {[-25,-15,0,15,25].map((y,i)=><line key={y} x1={-length*(i%2?.78:1)} y1={y} x2="-14" y2={y*.65}
-            stroke={i%2?'#fff':'#9aeaff'} strokeWidth={i===2?11:3} pathLength="1"/>)}
-        </g>
+        <g transform={`translate(${-length} 0)`}><ShipWake length={length}/></g>
         <g transform="translate(46 0)" className="ram-strike">
+          <HullImpact/>
           <ellipse className="ram-ring" rx="45" ry="80"/>
           <path className="ram-flash" d="M4 -98 L-8 -36 -48 -68 -24 -20 -99 -26 -37 0 -89 36 -20 21 -49 79 -7 33 4 100Z"/>
           {[-76,-54,-37,-20,-6,12,28,44,67,81].map((angle,i)=>

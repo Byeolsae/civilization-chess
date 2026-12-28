@@ -1,3 +1,4 @@
+import { chargeMotion, chargeTiming, CHARGE_WINDUP } from '../src/skillTiming';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AbilityGame, highlightsSquare } from '../src/AbilityGame';
@@ -106,4 +107,25 @@ test('saved games and review positions reproduce random horizontal pushes',()=>{
   const review=copy.reviewPosition(8);
   charge(review,'a3','h3');
   assert.deepEqual(review.snapshot(),g.snapshot());
+});
+
+test('The bow pauses on the first kill without moving the wall sound or delaying a king push',()=>{
+  for(const length of [100,400,700]){
+    const direct=chargeMotion(length);
+    assert.equal(direct.path.length,3);
+    for(let victim=100;victim<=length;victim+=100){
+      const motion=chargeMotion(length,victim);
+      const [hit,release]=motion.path.slice(2,4);
+      assert.equal(hit.ms,motion.contact(victim));
+      assert.equal(hit.x,release.x);
+      assert.ok(hit.ms>CHARGE_WINDUP && release.ms>hit.ms);
+      assert.equal(motion.impact,chargeTiming(length).impact);
+      let previous=release.ms;
+      for(let d=victim+100;d<=length;d+=100){
+        assert.ok(motion.contact(d)>previous);
+        previous=motion.contact(d);
+      }
+      assert.ok(previous<motion.impact);
+    }
+  }
 });
