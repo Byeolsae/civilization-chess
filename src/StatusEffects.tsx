@@ -1,3 +1,4 @@
+import { CharmHeart } from './CharmHeart';
 import { CitizenCrown } from './WorldEffects';
 import { ShockMark } from './GreekEffects';
 import { DisarmedMark } from './MarsStrike';
@@ -9,6 +10,20 @@ import { AbilityGame } from './AbilityGame';
 import { effectActive } from './abilityState';
 import { Trophy, Scale } from 'lucide-react';
 import './statusEffects.css';
+
+function CharmHearts(){
+  return <svg className="status-hearts" viewBox="0 0 100 100" aria-hidden="true">
+    {[-1,1].map(side=>
+      <g key={side} transform={`translate(${50+side*27} 54) scale(${side} 1)`}>
+        <g className="status-heart-pop">
+          <CharmHeart/>
+          <g transform="translate(-22 -23)">
+            <path className="heart-glint" d="M0 -12L3 -3 10 0 3 3 0 12 -3 3 -10 0 -3 -3Z"/>
+          </g>
+        </g>
+      </g>)}
+  </svg>;
+}
 
 function StunStars(){
   return <svg className="status-dizzy" viewBox="0 0 100 100" aria-hidden="true">
@@ -48,7 +63,7 @@ export function PieceStatusEffects({game,square}:{game:AbilityGame;square:Square
     {p.question&&<svg className="philosophy-question" viewBox="0 0 100 100"><g transform="translate(67 20) rotate(14)">{["#152638","#fff193"].map((color,i)=><path key={color} d="M-9 -6C-9 -18 11 -18 10 -7Q10 -3 4 0Q0 2 0 5M0 13v.2" stroke={color} strokeWidth={i?6:11}/>)}</g></svg>}
     {shock&&<ShockMark/>}
     {stun&&<StunStars/>}
-    {translateUi(p.charmed&&<span className="status-hearts"><i>♥</i><i>♥</i><i>♥</i></span>)}
+    {translateUi(p.charmed&&<CharmHearts/>)}
     {translateUi(disarm&&<DisarmedMark/>)}
   </>;
   if(trojan){

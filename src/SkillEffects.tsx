@@ -1,3 +1,4 @@
+import { CharmHeart, charmHeartPath } from './CharmHeart';
 import { UnderworldGate, UnderworldSeal } from './UnderworldGate';
 import { slamContact } from './GreekEffects';
 import { TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
@@ -385,9 +386,11 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     if (!charm || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     // The engine commits immediately; only delay the new appearance until impact.
     const square = layer.current?.closest('.board')?.querySelector(`[data-square="${charm.to}"]`);
-    const motions = [...(square?.querySelectorAll('.piece, .status-hearts') ?? [])].map(element =>
-      element.animate([{ opacity: 0 }, { opacity: 0 }], { duration: CHARM_HIT_MS }));
-    return () => motions.forEach(motion => motion.cancel());
+    const swap = square?.querySelector('.piece')?.animate([{opacity:0},{opacity:0}], {duration:CHARM_HIT_MS});
+    const hearts = square?.querySelector('.status-hearts')?.animate([{opacity:0},{opacity:1}], {
+      delay:CHARM_HIT_MS+230, duration:300, fill:'backwards',
+    });
+    return () => { swap?.cancel(); hearts?.cancel(); };
   }, [charm]);
   useLayoutEffect(() => {
     const old = previous.current;
@@ -664,7 +667,6 @@ function CharmFlight({from,to,originalSrc}:{from:{x:number;y:number};to:{x:numbe
   const cx = dx === 0 ? midX + (midX>400 ? -bend : bend) : midX;
   const cy = dx === 0 ? midY : midY + (midY<130 ? bend : -bend);
   const route = `M${from.x} ${from.y} Q${cx} ${cy} ${to.x} ${to.y}`;
-  const heart = 'M0 19C-9 12 -23 3 -21 -9C-19 -21 -6 -21 0 -12C6 -21 19 -21 21 -9C23 3 9 12 0 19Z';
   return <g className="charm-cast" style={{'--charm-hit':CHARM_HIT_MS+'ms'} as CSSProperties}>
     <g transform={`translate(${from.x} ${from.y+29})`}>
       <g className="charm-lotus" stroke="#ffdf91" strokeWidth="1.8">
@@ -678,7 +680,7 @@ function CharmFlight({from,to,originalSrc}:{from:{x:number;y:number};to:{x:numbe
     </g>
     <g transform={`translate(${to.x} ${to.y})`}>
       {originalSrc&&<image className="charm-original" href={originalSrc} x="-44" y="-44" width="88" height="88"/>}
-      <path d={heart} className="charm-bloom" fill="none" stroke="#ffe0a2" strokeWidth="2"/>
+      <path d={charmHeartPath} className="charm-bloom" fill="none" stroke="#ffe0a2" strokeWidth="2"/>
       {Array.from({length:10},(_,i)=>
         <g key={i} transform={`rotate(${i*36+18})`}>
           <path className="charm-petal" fill={i%2?'#ff9bb9':'#bd2665'} stroke="#ffdda0" strokeWidth="1.4"
@@ -689,11 +691,7 @@ function CharmFlight({from,to,originalSrc}:{from:{x:number;y:number};to:{x:numbe
       <path d={route} className="charm-trail" pathLength="100" stroke="#c72c69" strokeWidth="7"/>
       <path d={route} className="charm-trail" pathLength="100" stroke="#ffde9e" strokeWidth="2"/>
       <g className="charm-gem" style={{offsetPath:`path('${route}')`}}>
-        <g className="charm-heart">
-          <path d={heart} fill="#b41b55" stroke="#ffdd89" strokeWidth="3"/>
-          <path fill="#ff679c" d="M0 13L-14 -7 -8 -13 0 -7 8 -13 14 -7Z"/>
-          <path fill="#fff3cd" d="M-10 -17L-8 -11 -3 -9 -8 -7 -10 -1 -12 -7 -18 -9 -12 -11Z"/>
-        </g>
+        <g className="charm-heart"><CharmHeart/></g>
       </g>
     </g>
   </g>;

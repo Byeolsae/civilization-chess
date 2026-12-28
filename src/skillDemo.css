@@ -37,8 +37,8 @@
 .live-demo-stage .piece-status-effects .trojan-passengers svg{width:13cqw;height:19cqw;flex-shrink:0}
 .live-demo-stage .philosophy-question{font-size:18cqw;border-width:1cqw}
 .live-demo-stage .board-cooldown .cooldown-badge{width:32cqw;height:auto;aspect-ratio:1}
-.live-demo-stage .status-hearts i{font-size:27cqw;animation-name:demo-status-heart}
-@keyframes demo-status-heart{0%{opacity:0;transform:translateY(10cqw) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-30cqw) scale(1.05)}}
+
+
 .live-demo-stage .judgment-chosen::after{inset:5cqw;border-width:4cqw;border-radius:10cqw;box-shadow:inset 0 0 18cqw #f8bb4a66,0 0 16cqw #ffd98e}
 .live-demo-stage .skill-fx-title{font-size:3cqw;padding:1cqw 2.5cqw}
 
