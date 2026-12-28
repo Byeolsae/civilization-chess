@@ -3,8 +3,31 @@
 .world-wing{animation:world-wing .7s ease-out both}
 .world-bolt{animation:world-bolt .5s linear both}
 .world-foam{animation:world-foam .48s linear infinite}
-.world-dune{animation:world-dune .85s both}
-.world-whirl{animation:world-whirl 1s ease-out both}
+.set-column{animation:set-funnel 1.18s both;transform-origin:0 30px}
+.set-drift{animation:set-spread 1.18s both}
+.set-sweep{animation:set-swirl 1.18s ease-out both}
+.set-gust{stroke-dasharray:.28 .72;animation:set-gust .55s linear infinite}
+.set-grain{animation:set-spray .79s ease-out both}
+@keyframes set-funnel{
+  0%{opacity:0;transform:scale(.22,.04)}
+  22%{opacity:1;transform:skewX(-7deg) scale(1.05,1.08)}
+  45%{transform:skewX(6deg) scale(.93,.95)}
+  63%{opacity:1;transform:skewX(-4deg) scale(1,1.03)}
+  100%{opacity:0;transform:scale(1.48,.06)}
+}
+@keyframes set-spread{
+  0%{opacity:0;transform:scale(.1,.05)}
+  24%{opacity:.9;transform:scale(.57,.34)}
+  65%{opacity:.72;transform:scale(1,.9)}
+  100%{opacity:0;transform:scale(1.3,1.2)}
+}
+@keyframes set-swirl{to{transform:rotate(285deg)}}
+@keyframes set-gust{to{stroke-dashoffset:-1}}
+@keyframes set-spray{
+  0%{opacity:0;transform:rotate(0) translateX(14px)}
+  24%{opacity:1}
+  100%{opacity:0;transform:rotate(128deg) translateX(var(--reach)) scale(.4)}
+}
 .world-ramp{transform-origin:31px 0;animation:open-ramp var(--ramp) ease-out backwards,open-ramp var(--ramp) calc(var(--ramp) + var(--travel)) ease-in reverse forwards}
 .world-cargo{opacity:0;animation:board-pawn var(--travel) var(--ramp) linear backwards}
 @keyframes open-ramp{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -25,15 +48,13 @@
 @keyframes world-wing{from{transform:scaleX(.12) rotate(39deg)}to{transform:scaleX(1)}}
 @keyframes world-bolt{0%,100%{opacity:0}7%,32%,60%{opacity:1}48%{opacity:.42}}
 @keyframes world-foam{0%{opacity:0;transform:translateX(-20px)}38%{opacity:1;transform:translateX(19px)}100%{opacity:0;transform:translateX(43px) scale(.3)}}
-@keyframes world-dune{0%{opacity:0;transform:translateY(25px)}32%,60%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
-@keyframes world-whirl{0%{opacity:0;transform:scale(.3)}18%,65%{opacity:1}100%{opacity:0;transform:rotate(440deg) scale(1.32)}}
 @keyframes world-route{0%{stroke-dashoffset:1}46%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
 @keyframes world-band{0%{transform:scaleX(0)}32%,66%{transform:scaleX(1);opacity:.93}100%{transform:translateX(49px) rotate(20deg);opacity:0}}
 @keyframes world-sword{0%{transform:translate(-50px,-30px) rotate(-35deg)}48%{transform:rotate(5deg)}100%{transform:rotate(0)}}
 @keyframes world-wind{0%{transform:translateX(-105%);opacity:0}43%{opacity:.8}100%{transform:translateX(180%);opacity:0}}
 @media(prefers-reduced-motion:reduce){
   .world-pop,.world-wing,.world-arena,.world-arena path{animation:none}
-  .world-arena,.world-shard,.world-foam,.world-ramp,.world-cargo,.world-whirl,.world-band,.world-storm,.world-dune{display:none}
+  .world-arena,.world-shard,.world-foam,.world-ramp,.world-cargo,.set-summon,.world-band,.world-storm{display:none}
   .world-bolt,.world-route{animation:none;opacity:.65}
 }
 

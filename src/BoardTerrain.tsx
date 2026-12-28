@@ -44,12 +44,22 @@ export default function BoardTerrain({game,square,row,column,flipped}:{game:Abil
     return !!neighbor?.legion && neighbor.type==='p' && neighbor.owner===unit?.owner;
   };
   const pyramid = game.state.zones.some(z => z.kind === 'pyramid' && z.squares.includes(square));
-  const mask = desertTerrainMask(square,game.state.zones.filter(z=>z.kind==='desert').flatMap(z=>z.squares),flipped);
+  const deserts = game.state.zones.filter(z=>z.kind==='desert');
+  const mask = desertTerrainMask(square,deserts.flatMap(z=>z.squares),flipped);
+  // Each tile sees the same expanding circle, measured from the cast square.
+  const source = mask && deserts.reverse().find(({center})=>
+    Math.abs(center.charCodeAt(0)-square.charCodeAt(0))<=2 && Math.abs(Number(center[1])-Number(square[1]))<=2
+  )?.center;
+  const direction = flipped ? -1 : 1;
+  const origin = source ? [
+    50+100*direction*(source.charCodeAt(0)-square.charCodeAt(0)),
+    50+100*direction*(Number(square[1])-Number(source[1]))
+  ].join('% ')+'%' : '50% 50%';
   return <>
     {translateUi(roadMask && <span className={`passive-road ${road ? '' : 'road-shoulder'} ${roadConstruction?`is-paving paving-${roadConstruction.axis}`:''}`} style={{backgroundPosition:`${column%2*100}% ${row%2*100}%`,maskImage:roadMask,WebkitMaskImage:roadMask,'--paving-delay':`${roadConstruction?.delay??0}ms`} as CSSProperties} aria-hidden="true">{roadConstruction&&<>{[0,1,2].map(i=><span key={i} className="road-build-course" style={{clipPath:roadConstruction.axis==='row'?`inset(0 ${100-(i+1)*33.333}% 0 ${i*33.333}%)`:`inset(${i*33.333}% 0 ${100-(i+1)*33.333}% 0)`,'--course-delay':`${i*70}ms`} as CSSProperties}/>)}<i className="road-build-dust"/></>}</span>)}
     {translateUi(pyramid && <span className="pyramid-blessing" style={{'--blessing-delay':`${-((row*3+column*5)%11)/3}s`} as CSSProperties} aria-hidden="true"><i/><i/><i/></span>)}
     {translateUi(center && <span className={`passive-pyramid ${building?'is-building':''}`} aria-hidden="true"><img src="/terrain/pyramid.svg" alt="" draggable={false}/><i className="pyramid-build-dust"/></span>)}
-    {translateUi(mask && <span className="desert-terrain" style={{backgroundPosition:`${column/7*100}% ${row/7*100}%`,maskImage:mask,WebkitMaskImage:mask}} aria-hidden="true"/>)}
+    {translateUi(mask && <span className="desert-terrain" style={{backgroundPosition:`${column/7*100}% ${row/7*100}%`,maskImage:mask,WebkitMaskImage:mask,'--sand-origin':origin} as CSSProperties} aria-hidden="true"/>)}
     {legion && <span className={`legion-formation ${linked(-1)?'linked-left':''} ${linked(1)?'linked-right':''} ${unit?.legionSpent?'is-spent':''}`} aria-label={translateUi(unit?.legionSpent?'군단 · 보호 소모':'군단 · 보호 가능')}><i/><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M3 3Q12 0 21 3V15Q20 22 12 26Q4 22 3 15Z"/><path className="legion-insignia" d="M12 6V19M8 10L12 6 16 10M8 15L12 19 16 15"/></svg></span>}
     {translateUi((pyramid||mask||roadMask) && <span className="terrain-square-state" aria-hidden="true"/>)}
   </>;

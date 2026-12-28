@@ -94,19 +94,46 @@ function Embark({from,to,boarding,pawn}:{from:Point;to:Point;boarding:boolean;pa
     </g></g>
   </g>;
 }
-function SandVortex({points,center}:{points:Point[];center:Point}){
-  return <g>
-    {points.map((p,i)=><g key={i} transform={at(p)}>
-      <g className="world-dune" style={delay(Math.hypot(center.x-p.x,center.y-p.y)*1.8)}>
-        <path d="M-50 10C-18 -35 18 55 50 10V50H-50Z" fill="#db853899"/>
-        <path d="M-50 10C-18 -35 18 55 50 10M-50 23C-18 -22 18 68 50 23" fill="none" stroke="#ffe2a5" strokeWidth="4"/>
+function SandVortex({center}:{center:Point}){
+  const lean = center.x === 50 ? -19 : center.x === 750 ? 19 : 0;
+  const column = center.y === 50 ? "translate(0 28) scale(.73 .61)" : "translate(0 9) scale(.88 .72)";
+  return <g transform={at(center)} className="set-summon">
+    <g className="set-drift">
+      <g className="set-sweep">
+        {[0,120,240].map(angle=><g key={angle} transform={'rotate('+angle+')'}>
+          <path fill="#b46b2a" opacity=".5" d="M-5 -118C82 -137 155 -47 116 49Q84 98 32 102C115 67 140 -59 -5 -118Z"/>
+          <path fill="#ffe2a0" d="M-21 -121C53 -141 135 -85 124 22C118 -71 57 -123 -21 -121Z"/>
+        </g>)}
       </g>
-    </g>)}
-    <g transform={at(center)}>
-      {count(5).map(i=><g key={i} transform={'translate(0 '+(43-i*21)+') scale('+(0.43+i*.2)+' .28)'}>
-        <circle className="world-whirl" style={delay(i*48)} r="92" stroke={i%2?'#b3682c':'#ffdf90'} strokeWidth="14" strokeDasharray="230 30 50 23" fill="none"/>
-      </g>)}
     </g>
+    <g transform={column + " translate(0 34) skewX(" + lean + ") translate(0 -34)"}>
+    <g className="set-column">
+      <path d="M-78 -85Q-60 -54 -36 -46C-20 -20 -6 -21 -14 11Q-14 25 0 34Q13 19 12 4Q13 -16 39 -30Q65 -48 80 -85Z" fill="#b26930" opacity=".78"/>
+      <path d="M-80 -84C-67 -112 64 -114 80 -84C55 -59 -55 -56 -80 -84Z" fill="#9c5625"/>
+      <path d="M-53 -86C-36 -102 43 -100 54 -83C25 -93 -28 -93 -53 -86Z" fill="#f3bd69"/>
+      <path d="M-87 -91C-76 -55 68 -68 83 -92C75 -45 -58 -16 -87 -91Z" fill="#f6c575"/>
+      <path d="M-81 -82C-53 -59 47 -64 81 -89C59 -61 -56 -50 -81 -82Z" fill="#fff0b1"/>
+      <path d="M67 -63C36 -29 -56 -55 -53 -65C-47 -28 40 -22 67 -63Z" fill="#d88437"/>
+      <path d="M-59 -56C-20 -31 62 -66 62 -60C54 -33 -7 -12 -36 -29Z" fill="#ffda88"/>
+      <path d="M-45 -38Q-23 -29 34 -43C4 -29 -26 -24 -45 -38Z" fill="#ffeab0"/>
+      <path d="M43 -34C24 -13 -14 -29 -35 -17Q-24 0 23 0Z" fill="#cd7934"/>
+      <path d="M-31 -23Q18 -21 42 -37C35 -18 13 -17 0 -7Q-12 3 6 24Q-20 11 -16 -6Z" fill="#f6be67"/>
+      <path d="M-34 -21Q-13 -6 21 -20Q9 -9 -18 -6Z" fill="#fff1ba"/>
+      <path d="M22 -6Q-15 0 0 33L-12 28Q-30 4 22 -6Z" fill="#ffe09a"/>
+      {[
+        'M94 -101C99 -67 -80 -43 -94 -84',
+        'M77 -64C46 -37 -39 -16 -64 -41',
+        'M40 -29Q11 -5 -36 2',
+        'M27 -4Q-20 12 -2 31'
+      ].map((d,i)=><path key={i} className="set-gust" d={d} pathLength="1" style={delay(-i*135)}
+        stroke="#fff1bb" strokeWidth={4-i*.6} fill="none" strokeLinecap="round"/>)}
+    </g>
+    </g>
+    {count(30).map(i=><g key={i} transform={'rotate('+i*137.5+')'}>
+      <path className="set-grain" style={{animationDelay:100+(i%7)*54+'ms','--reach':(94+i*17%65)+'px'} as CSSProperties}
+        d={i%3?'M-3 -2L3 -3L5 1L0 3Z':'M-6 0L0 -4L5 1L-2 5Z'}
+        fill={i%2?'#ffde91':'#bc7335'}/>
+    </g>)}
   </g>;
 }
 function Seal({kind}:{kind:string}){
@@ -132,7 +159,7 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
     case 'zeus':return <Lightning points={pts} blocked={!!e.blocked && !e.legionBlock}/>;
     case 'poseidon':return <Tide direction={(e.direction??0)^(flipped?1:0)} to={to}/>;
     case 'trojan':case 'deploy':return <Embark from={from} to={to} boarding={skill==='trojan'} pawn={pawn}/>;
-    case 'set':return <SandVortex center={to} points={pts}/>;
+    case 'set':return <SandVortex center={to}/>;
     case 'twelve-tables':return <g transform="translate(400 400)"><g className="world-pop">
       {count(12).map(i=><g key={i} transform={'translate('+((i%6-2.5)*39)+' '+(i<6?-31:31)+')'}>
         <path d="M-17 -28H17V28H-17Z" fill={red} stroke={gold} strokeWidth="2"/>
