@@ -84,7 +84,7 @@ body:has(.live-colosseum){overflow:hidden}
 body>.duel-drag-piece{z-index:2100}
 .live-colosseum.is-arriving .colosseum-scenery{animation:arena-arrival var(--entry-time) var(--entry-offset) both}
 .live-colosseum.is-arriving .duel-arena{animation:arena-board-in var(--entry-time) var(--entry-offset) both}
-@keyframes arena-arrival{0%,30%{transform:scale(1.14)}100%{transform:none}}
+@keyframes arena-arrival{0%,19%{opacity:0;transform:scale(1.14)}24%,30%{opacity:1;transform:scale(1.14)}100%{transform:none}}
 @keyframes arena-board-in{0%,48%{opacity:0;transform:translateY(3%) scale(.91)}76%,100%{opacity:1;transform:none}}
 @media(max-width:850px) and (min-height:541px){
   .live-colosseum.duel-overlay{--hud:122px;--foot:106px}
@@ -111,3 +111,82 @@ body>.duel-drag-piece{z-index:2100}
 @media(prefers-reduced-motion:reduce){
   .live-colosseum.is-arriving .colosseum-scenery,.live-colosseum.is-arriving .duel-arena{animation:none}
 }
+/* Cut sandstone blocks with bronze corner inlays. */
+.colosseum-board{
+  container-type:inline-size;
+  background:#372118;
+}
+.colosseum-board .duel-square:not(.collapsed) {
+  border:1px solid #57351d80;
+  box-shadow:inset 0 2px 0 #fff1bd85,inset 2px 0 #ffeab555,
+    inset -2px -3px #4f271d55,inset 0 0 12px #47251025;
+}
+.colosseum-board .duel-square.light:not(.collapsed){background-color:#dec38f}
+.colosseum-board .duel-square.dark:not(.collapsed){background-color:#a67550}
+.colosseum-board .duel-square:not(.collapsed)::before{
+  content:"";position:absolute;inset:7%;pointer-events:none;
+  background:center/100% 100% no-repeat url('/media/rome/arena-inlay.svg');
+  opacity:.46;
+}
+.colosseum-board .duel-square small {
+  left:9%;top:8%;font:600 clamp(8px,1.56cqi,15px)/1 Georgia,serif;
+  color:#462816;z-index:1;
+}
+.colosseum-board .duel-square.dark small{color:#fff1ca;text-shadow:0 1px 2px #4c240d}
+.duel-overlay:not(.is-departing) .colosseum-board .duel-square.acting:not(.collapsed){
+  box-shadow:inset 0 0 0 3px #823724,inset 0 0 22px #ffc756;
+}
+.colosseum-board .duel-square.acting::after{inset:3px;border:2px solid #ffe494}
+.colosseum-board .duel-square .piece{position:relative;filter:drop-shadow(0 3px 2px #38180755)}
+.colosseum-board .duel-dot{
+  width:20%;height:20%;transform:rotate(45deg);border-radius:16%;
+  background:#65391f;border:1px solid #ffe1a0;
+  box-shadow:inset 0 0 0 2px #482a19,1px 1px 2px #3e210b5c;
+}
+.colosseum-board .duel-capture{inset:5%;border:3px solid #be301e;box-shadow:0 0 0 1px #ffcf7e,inset 0 0 8px #ae240f88}
+.colosseum-board .duel-square:enabled:hover:has(.duel-dot,.duel-capture),
+.colosseum-board .duel-square:focus-visible{
+  box-shadow:inset 0 0 0 3px #ffe091,inset 0 0 24px #fff3a2;
+}
+.colosseum-board .duel-square.danger::before{opacity:1;outline:2px dashed #982719}
+.colosseum-board .duel-square.collapsed{
+  background:linear-gradient(130deg,#170e0a,#342519);
+  border:1px solid #170f0b;
+}
+.live-colosseum .arena-floor::after{
+  content:"";position:absolute;inset:-5px;pointer-events:none;z-index:4;
+  --trim:linear-gradient(#f7ca78,#f7ca78);
+  background:var(--trim) top left,var(--trim) top right,var(--trim) bottom left,var(--trim) bottom right,
+    var(--trim) top left,var(--trim) top right,var(--trim) bottom left,var(--trim) bottom right;
+  background-size:7% 5px,7% 5px,7% 5px,7% 5px,5px 7%,5px 7%,5px 7%,5px 7%;
+  background-repeat:no-repeat;
+}
+
+/* The match remains mounted underneath the arena. */
+.live-colosseum.is-arriving{background:transparent}
+.live-colosseum.is-arriving::before{animation:arena-close var(--entry-time) var(--entry-offset) both}
+@keyframes arena-close{0%,19%{opacity:0}24%,100%{opacity:1}}
+.live-colosseum.is-departing{
+  animation:arena-leave var(--departure) linear both;
+  pointer-events:none;
+}
+.is-departing .duel-arena>header,.is-departing .duel-phase,
+.is-departing .duel-instructions,.is-departing .duel-square.acting::after{visibility:hidden}
+.is-departing .duel-result{
+  grid-area:1/1/2/-1;justify-self:center;align-self:center;
+  text-align:center;font-size:clamp(20px,3.8dvh,44px);
+  color:#ffe19b;letter-spacing:.08em;text-shadow:0 2px 6px #160800;
+  animation:duel-verdict var(--departure) both;
+}
+.is-departing .duel-result::before,.is-departing .duel-result::after{
+  content:"";display:inline-block;width:clamp(40px,10vw,170px);height:2px;
+  margin:0 16px;vertical-align:middle;background:linear-gradient(90deg,transparent,#ffda88);
+}
+.is-departing .duel-result::after{transform:rotate(180deg)}
+.is-departing .arena-floor{animation:arena-retreat var(--departure) both}
+.is-departing .colosseum-scenery{animation:arena-recede var(--departure) both}
+@keyframes arena-leave{0%,43%{opacity:1;pointer-events:auto}78%,100%{opacity:0;pointer-events:none}}
+@keyframes arena-retreat{0%,42%{opacity:1}74%,100%{opacity:0}}
+@keyframes arena-recede{0%,38%{transform:none}100%{transform:scale(1.13)}}
+@keyframes duel-verdict{0%{opacity:0;transform:translateY(12px)}20%,100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.live-colosseum.is-arriving::before{animation:none}}

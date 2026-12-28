@@ -1,3 +1,4 @@
+import { useDuelDeparture } from './useDuelDeparture';
 import { previewActives } from './draft';
 import DuelArena from './DuelArena';
 import { SphinxRiddle } from './SphinxRiddle';
@@ -25,6 +26,7 @@ export function AbilityPanel({
   undoEnabled?: boolean;
   undoLabel?: string;
 }) {
+  const departure=useDuelDeparture(game);
   const [category, setCategory] = useState("");
   const [choice, setChoice] = useState("");
   const actions = enabled
@@ -52,6 +54,7 @@ export function AbilityPanel({
   };
   const clock = (n: number) =>
     `${Math.floor(Math.ceil(n / 1000) / 60)}:${String(Math.ceil(n / 1000) % 60).padStart(2, "0")}`;
+  if(!duel && departure)return <DuelArena game={departure.arena} players={players} enabled={false} onAction={onAction} departure={departure}/>;
   if(duel)return <DuelArena game={game} players={players} enabled={enabled} onAction={onAction} onUndo={onUndo} undoEnabled={undoEnabled} undoLabel={undoLabel}/>;
   return (
     <section className="ability-panel" aria-label={translateUi("문명 능력")}>

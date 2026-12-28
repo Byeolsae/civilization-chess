@@ -11,12 +11,13 @@
 }
 .arena-entrance i+i{clip-path:inset(0 0 0 49.96%);--open:51%}
 @keyframes gate-slide{
-  0%,24%{transform:none}
+  0%{transform:translateX(var(--open));animation-timing-function:cubic-bezier(.45,0,.7,1)}
+  19%,24%{transform:none}
   29%{transform:translateX(calc(var(--open)*.015))}
   33%{transform:translateX(calc(var(--open)*.01));animation-timing-function:cubic-bezier(.58,0,.24,1)}
   78%,100%{transform:translateX(var(--open))}
 }
-@keyframes gate-reveal{0%,30%{background:#ffdf92}54%,100%{background:transparent}}
+@keyframes gate-reveal{0%,18%{background:transparent}21%,30%{background:#ffdf92}54%,100%{background:transparent}}
 .entering-arena .duel-square:has(.piece) {overflow:visible;z-index:3}
 .entering-arena .duel-square .piece {
   animation:arena-land var(--entry-time) var(--entry-offset) both;
