@@ -405,7 +405,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       ...effects
     ].slice(-8));
     setAnnouncement(effects.map(e => e.skill === 'pilum-end' || e.skill === 'siege-end' || e.skill === 'vesta-out' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
-    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='shield'||e.skill==='olympics'||e.skill==='minotaur') ? 1700 : effects.some(e => e.skill === 'judgment') ? 3600 : effects.some(e => ['osiris', 'revive', 'judgment', 'anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => e.skill === 'cleopatra') ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads') ? 1850 : 1250);
+    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'judgment') ? 1700 : effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='shield'||e.skill==='olympics'||e.skill==='minotaur') ? 1700 : effects.some(e => ['osiris', 'revive', 'anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => e.skill === 'cleopatra') ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads') ? 1850 : 1250);
     timers.current.add(timer);
   }, [game, count, flipped, placement]);
   useLayoutEffect(() => () => { timers.current.forEach(clearTimeout); timers.current.clear(); }, []);
@@ -467,7 +467,13 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
   if (e.skill === 'shield') return <ShieldBreak x={to.x} y={to.y} dark={e.shieldOwner==='b'} roman={e.shieldStyle==='praetorian'}/>;
   if (e.skill === 'hades') return <HadesPortal souls={soulSrcs ?? []}/>;
   if (e.skill === 'osiris' || e.skill === 'revive') return <ResurrectionBurst x={to.x} y={to.y}/>;
-  if (e.skill === 'anubis' || e.skill === 'judgment') return <g>{e.squares.map(square => { const point = boardPoint(square, flipped); return <g key={square}>{e.skill === 'judgment'&&<JudgmentDeath x={point.x} y={point.y} src={ghostSrc}/>}<JudgmentScales x={point.x} y={point.y} sentence={e.skill === 'judgment'}/></g>; })}</g>;
+  if (e.skill === 'anubis' || e.skill === 'judgment') return <>{e.squares.map(square => {
+    const point = boardPoint(square, flipped);
+    if (e.skill === 'judgment') return <JudgmentDeath key={square} {...point} src={ghostSrc}/>;
+    return <g key={square} className="judgment-mark" transform={'translate('+point.x+' '+Math.max(20,point.y-52)+') scale(.73)'}>
+      <JudgmentScales/>
+    </g>;
+  })}</>;
   if (e.skill === 'cleopatra') return <CharmFlight from={from} to={to} originalSrc={ghostSrc}/>;
   return null;
 }
@@ -484,26 +490,52 @@ function ResurrectionBurst({x,y}:{x:number;y:number}) {
     {Array.from({length:18},(_,i)=>{const angle=i*2.399;return <circle key={i} className="resurrection-spark" cx={Math.cos(angle)*42} cy={18+Math.sin(angle)*13} r={i%3===0?3:1.8} style={{'--spark-x':`${Math.cos(angle)*28}px`,'--spark-y':`${-85-(i%5)*22}px`,animationDelay:`${i*65}ms`} as CSSProperties}/>;})}
   </g>;
 }
-function JudgmentScales({x,y,sentence}:{x:number;y:number;sentence:boolean}) {
-  return <g transform={`translate(${x} ${y})`} className={`judgment-effect ${sentence?'is-sentence':''}`}>
-    <circle className="judgment-ring" r="68"/><circle className="judgment-ring inner" r="55"/>
-    <g className="judgment-scales"><path className="scales-pillar" d="M0 -51V36 M-25 37H25 M-12 31L0 18 12 31"/>
-      <g className="scales-balance"><path d="M-49 -32H49 M-39 -32L-54 3H-24Z M39 -32L24 3H54Z"/>
-        <path className="judgment-feather" d="M-40 -2L-29 -28 Q-50 -31 -47 -9Z M-40 -2L-35 -22 M-45 -12L-36 -14"/>
-        <path className="judgment-heart" d="M39 -5C15 -20 26 -36 39 -25C52 -36 63 -20 39 -5Z"/>
-      </g>
+function JudgmentScales() {
+  return <g className="sentence-scale" stroke="#ffda87" strokeWidth="3" strokeLinejoin="round" fill="#291932">
+    <path d="M-9 24L0 -16 9 24Z M-18 25H18"/>
+    <g className="sentence-arm">
+      <path d="M-57 -6L-48 -1Q0 -11 48 -1L57 -6 50 4H-50Z"/>
+      {[-1,1].map(side=><g key={side} transform={'translate('+side*45+' 2)'}>
+        <g className="sentence-pan">
+          <path d="M-18 23L0 0 18 23Q0 45 -18 23Z" strokeWidth="2"/>
+          {side===1 ? <path fill="#ed364d" stroke="#ffad86" strokeWidth="1.5" d="M0 23C-24 7 -8 0 0 9C8 0 24 7 0 23Z"/> :
+            <path fill="#baffee" stroke="none" d="M-10 24L-7 18Q-9 6 10 3L6 11 1 13 5 13Q1 20 -5 19Z"/>}
+          <path d="M-19 23H19" strokeLinecap="round"/>
+        </g>
+      </g>)}
     </g>
-    {sentence&&<>{[0,1,2].map(i=><circle key={i} className="judgment-verdict" r="78" style={{animationDelay:`${900+i*120}ms`}}/>)}<path className="judgment-fall" d="M-24 -76L0 -47 24 -76 M0 -47V55"/></>}
+    <path fill="#b52242" d="M0 -10L9 0 0 10 -9 0Z"/>
   </g>;
 }
 
 function JudgmentDeath({x,y,src}:{x:number;y:number;src?:string}) {
-  return <g transform={`translate(${x} ${y})`} className="judgment-death">
-    {src&&<image className="judgment-victim" href={src} x="-43" y="-43" width="86" height="86"/>}
-    <circle className="judgment-death-flash" r="57"/>
-    <path className="judgment-fracture" d="M-12 -45L8 -18 -10 -1 13 16 2 44 M-10 -1L-34 14 M8 -18L30 -30"/>
-    {Array.from({length:16},(_,i)=>{const angle=i*Math.PI/8;return <path key={i} className="judgment-ash" d="M-4 -5L5 -2 2 6-4 2Z" style={{'--ash-x':`${Math.cos(angle)*(50+i%3*18)}px`,'--ash-y':`${Math.sin(angle)*55+35}px`,'--ash-rotate':`${i*47}deg`,animationDelay:`${1050+i%4*65}ms`} as CSSProperties}/>;})}
-    <g className="judgment-final-stack"><rect x="-27" y="-62" width="54" height="25" rx="8"/><text x="0" y="-44" textAnchor="middle">2 / 2</text></g>
+  const below = y === 50;
+  const offset = x === 50 ? 18 : x === 750 ? -18 : 0;
+  return <g transform={'translate('+x+' '+y+')'} className="judgment-death">
+    <circle className="sentence-shadow" r="48" fill="#260e24" fillOpacity=".42"/>
+    {src && [-1,1].map(side => <image key={side} className="sentence-half" href={src}
+      x="-43" y="-43" width="86" height="86" style={{'--side':side,
+        clipPath:side===1?'inset(0 0 0 49.8%) fill-box':'inset(0 50% 0 0) fill-box'} as CSSProperties}/>)}
+    <g transform={'translate('+offset+' '+(below?80:-79)+')'}>
+      <JudgmentScales/>
+    </g>
+    <g transform={'translate(0 '+(below?-31:32)+')'}><g className="sentence-count">
+      <rect x="-24" y="-12" width="48" height="24" rx="6" fill="#721b32" stroke="#ffcf83" strokeWidth="2"/>
+      <text y="6" textAnchor="middle" fill="#fff3cf" fontSize="18" fontWeight="900">2/2</text>
+    </g></g>
+    <g transform={below?'rotate(180)':undefined}>
+      <g className="sentence-strike">
+        <path fill="#d32237" d="M0 -94L12 -8 0 58 -12 -8Z"/>
+        <path fill="#fff6bb" d="M0 -96L4 -5 32 0 4 4 0 57 -4 4 -32 0 -4 -5Z"/>
+      </g>
+    </g>
+    {Array.from({length:28},(_,i)=>{
+      const side = i%2 ? 1 : -1;
+      return <g key={i} transform={'translate('+side*(5+i%13)+' '+(i*17%58-29)+')'}>
+        <path className="sentence-dust" fill={['#ffd681','#81223c','#ffab42','#392334'][i%4]}
+          d="M-3 -5L4 -2 2 5 -4 2Z" style={{'--dx':side*(17+i*13%43)+'px','--dy':(i*19%68-43)+'px',animationDelay:(815+i%7*24)+'ms'} as CSSProperties}/>
+      </g>;
+    })}
   </g>;
 }
 
