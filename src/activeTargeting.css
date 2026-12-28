@@ -27,15 +27,15 @@
 .square.placement-preview>.terrain-square-state{display:block;background:#ffe1a0;opacity:.45}
 .square.drop-target>.terrain-square-state{display:block;box-shadow:inset 0 0 0 4px #f4eeb7}
 
-.passive-pyramid.is-building img,.pyramid-border{animation:pyramid-appear 300ms cubic-bezier(.2,.65,.3,1) both}
-.pyramid-border{animation-name:pyramid-appear,pyramid-fade;animation-duration:300ms,420ms;animation-delay:0ms,720ms;animation-fill-mode:both,forwards}
-@keyframes pyramid-appear{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
-@keyframes pyramid-fade{from{opacity:1}to{opacity:0}}
-.pyramid-build-dust{position:absolute;inset:58% -12% -5%;pointer-events:none;background:radial-gradient(ellipse at 30% 55%,#e2c18590,transparent 58%),radial-gradient(ellipse at 75% 60%,#e8d1a580,transparent 60%);filter:blur(3px);transform-origin:center bottom;animation:pyramid-build-dust 1.4s ease-out both}
-@keyframes pyramid-build-dust{0%{opacity:0;transform:scale(.55)}25%,55%{opacity:.65}100%{opacity:0;transform:translateY(-12%) scale(1.45)}}
-@media(prefers-reduced-motion:reduce){.passive-pyramid.is-building img,.pyramid-border{animation:none}.pyramid-build-dust{display:none}}
-
-.passive-pyramid:not(.is-building) .pyramid-build-dust{display:none}
+.passive-pyramid.is-building img{
+  transform-origin:50% 82%;
+  animation:pyramid-appear .4s cubic-bezier(.15,.7,.25,1) both;
+}
+@keyframes pyramid-appear{
+  from{opacity:0;transform:scaleY(.12);filter:brightness(1.7)}
+  to{opacity:1;transform:scaleY(1);filter:brightness(1)}
+}
+@media(prefers-reduced-motion:reduce){.passive-pyramid.is-building img{animation:none}}
 
 .legion-formation{position:absolute;inset:0;z-index:2;pointer-events:none;--legion-gold:#e4bf69;--legion-red:#8f2834}.legion-formation i{position:absolute;bottom:10%;height:5%;left:25%;right:25%;border-radius:8px;background:var(--legion-gold);box-shadow:0 0 6px #dfb65470,0 1px 2px #281c13}.legion-formation.linked-left i{left:0;border-top-left-radius:0;border-bottom-left-radius:0}.legion-formation.linked-right i{right:0;border-top-right-radius:0;border-bottom-right-radius:0}.legion-formation svg{position:absolute;width:18%;height:22%;left:41%;bottom:3%;fill:var(--legion-red);stroke:var(--legion-gold);stroke-width:1.8;filter:drop-shadow(0 1px 2px #0008)}.legion-formation .legion-insignia{fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.legion-formation.is-spent{--legion-gold:#a29b88;--legion-red:#595650;opacity:.6}.legion-formation.is-spent i{background:repeating-linear-gradient(90deg,#a29b88 0 5px,transparent 5px 8px);box-shadow:none}
 

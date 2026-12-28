@@ -1,5 +1,5 @@
 import { GloryAward, GroundSlam, ThunderHit } from './GreekEffects';
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { boardPoint, impactPoint, type SkillEffect } from './skillEffectEvents';
 import { NILE_TRAVEL_MS, SPHINX_HIT_MS, MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
 import './worldEffects.css';
@@ -18,6 +18,39 @@ function Burst({ms=0,tint=gold,n=10}:{ms?:number;tint?:string;n?:number}){
     </g>)}
   </g>;
 }
+function PyramidBlessing({center,tiles}:{center:Point;tiles:Point[]}) {
+  const clip = useId();
+  // Placement at an edge can protect a 2×2 or 2×3 area.
+  const xs = tiles.map(p=>p.x), ys = tiles.map(p=>p.y);
+  const left = Math.min(...xs)-45, right = Math.max(...xs)+45;
+  const top = Math.min(...ys)-45, bottom = Math.max(...ys)+45;
+  const bounds = {x:left,y:top,width:right-left,height:bottom-top,rx:9};
+  return <g className="pyramid-rite">
+    <defs><clipPath id={clip}><rect {...bounds}/></clipPath></defs>
+    <g clipPath={`url(#${clip})`}>
+      <g transform={at(center)}>
+        <g className="pyramid-rays">
+          {count(16).map(i=><path key={i} transform={`rotate(${i*22.5})`}
+            fill={i%2?'#fff5b4':'#ffc844'} d="M0 0L-13 -255H13Z"/>)}
+        </g>
+      </g>
+      <rect {...bounds} className="pyramid-wave" fill="#ffd24a" fillOpacity=".14" stroke="#fff4b1"
+        strokeWidth="4" style={{transformOrigin:`${center.x}px ${center.y}px`}}/>
+    </g>
+    <g className="pyramid-rim" fill="none">
+      <rect {...bounds} stroke="#8a5726" strokeWidth="5"/>
+      <rect {...bounds} stroke={gold} strokeWidth="3"/>
+      <rect x={left+6} y={top+6} width={right-left-12} height={bottom-top-12} rx="5" stroke="#fff2b0" strokeWidth="1.5"/>
+      {[left,right].flatMap((x,i)=>[top,bottom].map((y,j)=>
+        <g key={i*2+j} transform={`translate(${x} ${y}) scale(${i?-1:1} ${j?-1:1})`}>
+          <path fill="#15494a" stroke={gold} strokeWidth="2" d="M0 38V0H38L19 8 8 19Z"/>
+          <path fill="#ffd76e" d="M6 6L23 10 10 23Z"/>
+          <path fill="#147679" stroke="#fff4ae" strokeWidth="2" d="M11 11L24 15 28 28 15 24Z"/>
+        </g>))}
+    </g>
+  </g>;
+}
+
 function NileFlow({from,to}:{from:Point;to:Point}){
   const direction = Math.sign(to.x-from.x);
   return <g transform={`translate(${from.x} ${from.y+32}) scale(${direction} 1)`}
@@ -218,11 +251,7 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
         <g transform={'translate('+l+' 0)'}><Burst ms={310} tint={gold}/></g>
       </g>;
     }
-    case 'pyramid':
-      // BoardTerrain draws the center. Light the perimeter on the same frame.
-      return <g>{pts.map((p,i)=>e.squares[i]!==e.to&&<g key={i} transform={at(p)}>
-        <path className="pyramid-border" d="M-45 -30V-45H-30M30 -45H45V-30M45 30V45H30M-30 45H-45V30" stroke={gold} strokeWidth="6" fill="none"/>
-      </g>)}</g>;
+    case 'pyramid':return <PyramidBlessing center={to} tiles={pts}/>;
     case 'sphinx':return <SphinxWard from={from} to={to} ranged={!!e.ranged}/>;
     case 'legion':case 'democracy':case 'answer':
       return <g>{skill==='democracy'&&here(<Burst/>)}{pts.map((p,i)=><g key={i} transform={at(p)}>
