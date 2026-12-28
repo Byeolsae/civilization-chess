@@ -1,0 +1,31 @@
+.law-rite {
+  filter: drop-shadow(0 5px 5px #190c10aa);
+  animation: law-dismiss 1850ms both;
+}
+.law-leaf { animation: law-unfold 320ms ease-out both; }
+.law-stamp { animation: law-stamp 530ms cubic-bezier(.36,0,.7,1) both; }
+.law-inscription { animation: law-engrave 300ms 380ms ease-out both; }
+.law-glint { opacity: 0; animation: law-glint 330ms 370ms ease-out both; }
+@keyframes law-unfold {
+  from { opacity: 0; transform: scaleX(.12) translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes law-stamp {
+  0% { opacity: 0; transform: translateY(-82px) scale(1.28); }
+  45% { opacity: 1; }
+  72% { transform: translateY(5px) scale(.94); }
+  88% { transform: translateY(-2px) scale(1.02); }
+  100% { transform: none; }
+}
+@keyframes law-engrave {
+  from { opacity: 0; transform: scale(.8); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes law-glint {
+  0%,100% { opacity: 0; }
+  12% { opacity: .76; }
+}
+@keyframes law-dismiss {
+  0%,78% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-12px); }
+}

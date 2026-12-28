@@ -1,3 +1,4 @@
+import { TwelveTables } from './TwelveTables';
 import { LegionEffect } from './Legion';
 import { roadArc } from './passiveVisuals';
 import type { AbilityGame } from './AbilityGame';
@@ -281,11 +282,6 @@ function SandVortex({center}:{center:Point}){
   </g>;
 }
 function Seal({kind}:{kind:string}){
-  if(kind==='legion')return <g stroke={gold} strokeWidth="3" fill={red}>
-    <path d="M-25 -33Q0 -42 25 -33V29L0 40L-25 29Z"/>
-    <path fill={gold} stroke="none" d="M0 -33L5 -6L22 -22L15 -4L22 -1L4 6L0 34L-4 6L-22 -1L-15 -4L-22 -22L-5 -6Z"/>
-    <circle r="8" fill="#773033"/>
-  </g>;
   if(kind==="answer")return <path d="M-17 0L-3 15L18 -16" stroke="#ffed88" strokeWidth="8" fill="none"/>;
   return null;
 }
@@ -303,11 +299,7 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
     case 'poseidon':return <Tide direction={(e.direction??0)^(flipped?1:0)} to={to}/>;
     case 'trojan':case 'deploy':return <Embark from={from} to={to} boarding={skill==='trojan'} pawn={pawn}/>;
     case 'set':return <SandVortex center={to}/>;
-    case 'twelve-tables':return <g transform="translate(400 400)"><g className="world-pop">
-      {count(12).map(i=><g key={i} transform={'translate('+((i%6-2.5)*39)+' '+(i<6?-31:31)+')'}>
-        <path d="M-17 -28H17V28H-17Z" fill={red} stroke={gold} strokeWidth="2"/>
-        <path d="M-10 -14H10M-10 -5H10M-10 4H5" stroke={gold} strokeWidth="3"/>
-      </g>)}<Seal kind="legion"/></g><Burst ms={280}/></g>;
+    case 'twelve-tables':return <TwelveTables law={e.law}/>;
     case 'nile':return <NileFlow from={from} to={to}/>;
     case 'roads':return pts.length>1 ? <RoadConstruction tiles={pts}/> : <RoadLeap from={from} to={to}/>;
     case 'pyramid':return <PyramidBlessing center={to} tiles={pts}/>;

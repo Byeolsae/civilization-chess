@@ -20,7 +20,8 @@ export function passiveVisuals(before:State, after:State, loadouts:AbilityGame['
     events.push({skill,from,to,squares});
   }
   for(const side of ['w','b'] as const){
-    if(after.laws?.[side] && !before.laws?.[side]) emit('twelve-tables','d4');
+    const law = after.laws?.[side];
+    if(law && !before.laws?.[side]) events.push({skill:'twelve-tables',law,from:'d4',to:'d4',squares:['d4']});
   }
   for(const zone of after.zones){
     if((zone.kind==='pyramid'||zone.kind==='road')&&!before.zones.some(z=>z.id===zone.id))

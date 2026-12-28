@@ -36,6 +36,7 @@ test('passive placement and later activation use different footprints',()=>{
   assert.equal(step('roads',2)[0].from,'c2');
   assert.equal(step('pyramid')[0].squares.length,9);
   assert.equal(step('twelve-tables').length,0);
+  assert.equal(step('twelve-tables',2)[0].law,'military-code');
   assert.equal(step('twelve-tables',2)[0].skill,'twelve-tables');
 });
 test('passive feedback follows the affected pieces and excludes ordinary moves',()=>{
