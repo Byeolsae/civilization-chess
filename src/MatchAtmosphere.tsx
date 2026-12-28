@@ -1,4 +1,4 @@
-import { matchSounds, playSounds, preloadSounds, type MatchAudioState } from './pieceSound';
+import { scheduleMoveTaps, skillTapOffset, matchSounds, playSounds, preloadSounds, type MatchAudioState } from './pieceSound';
 import { getLocale, translateUi } from './i18n';
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
@@ -39,13 +39,19 @@ export default function MatchAtmosphere({ civilization, entering=false, audioSta
   const [backgroundRetry, setBackgroundRetry] = useState(0);
   const [viewing, setViewing] = useState<{ src: string; name: string } | null>(null);
   const previous = useRef<MatchAudioState | undefined>(undefined);
+  const cancelTap=useRef<(() => void) | undefined>(undefined);
+  useEffect(()=>()=>cancelTap.current?.(),[audioState.round,audioState.reviewing,preferences.moveSound]);
   useEffect(() => {
     if (preferences.moveSound) preloadSounds();
   }, [preferences.moveSound]);
   useEffect(() => {
     const sounds = matchSounds(previous.current, audioState);
     previous.current = audioState;
-    if (preferences.moveSound) void playSounds(sounds);
+    if (!preferences.moveSound || !sounds.length) return;
+    const sound=sounds[0];
+    if(audioState.skillAction && (sound==='move-self'||sound==='move-opponent')){
+      cancelTap.current=scheduleMoveTaps(sound,[skillTapOffset(audioState.skillAction)]);
+    } else void playSounds(sounds);
   }, [audioState, preferences.moveSound]);
   const music = useBackgroundMusic(media.bgm, preferences.music, preferences.volume);
   useEffect(() => {

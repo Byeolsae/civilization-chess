@@ -2,13 +2,13 @@ import Praetorian from './Praetorian';
 import { CharmHeart, charmHeartPath } from './CharmHeart';
 import { UnderworldGate, UnderworldSeal } from './UnderworldGate';
 import { slamContact } from './GreekEffects';
-import { TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
+import { CHARGE_WINDUP, chargeTiming, roadHitMs, TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
 import { PyramidBorders, WorldEffect } from './WorldEffects';
 import { passiveVisuals } from './passiveVisuals';
 import { MarsStrike } from './MarsStrike';
 import { VestaEffect } from './VestaFlame';
 import SiegeWall from './SiegeWall';
-import { playThunder, playChargeImpact, playRoadPaving } from './pieceSound';
+import { scheduleMoveTaps } from './pieceSound';
 import { MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
 import BallistaShot from './BallistaShot';
 import { SPHINX_HIT_MS, BALLISTA_EFFECT_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, BALLISTA_DESTRUCTION_MS, BALLISTA_COOLDOWN_FADE_MS, POSEIDON_WAVE_MS, POSEIDON_RETURN_MS, POSEIDON_EFFECT_MS } from './skillTiming';
@@ -24,11 +24,6 @@ import { boardPoint, impactPoint, skillEffects, type SkillEffect } from './skill
 import './skillEffects.css';
 
 type PlayingEffect = SkillEffect & { id: number };
-const CHARGE_WINDUP = 125;
-function chargeTiming(length: number) {
-  const run = 105 + length * .22;
-  return {run, impact:CHARGE_WINDUP + run};
-}
 type Point = { x:number; y:number };
 const BOUNCE_MS = 380;
 function contactDelay(origin:Point, start:Point, length:number) {
@@ -166,21 +161,16 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     const fill=trophy?.animate([{opacity:.25,transform:'scale(.7)'},{opacity:1,transform:'scale(1.5)'},{opacity:1,transform:'scale(1)'}],{duration:320,delay:345,fill:'backwards'});
     return ()=>{appear?.cancel();fill?.cancel()};
   },[award]);
-  const paving=[...playing].reverse().find(e=>e.skill==='roads' && e.squares.length>1);
+  const placementEffect=[...playing].reverse().find(e=>
+    (e.skill==='roads' && e.squares.length>1) || e.skill==='pyramid' || e.skill==='twelve-tables');
   useLayoutEffect(()=>{
-    if(!paving || layer.current?.closest('.live-demo-stage'))return;
-    if(parseMediaPreferences(localStorage.getItem(MEDIA_SETTINGS_KEY)).moveSound) return playRoadPaving();
-  },[paving]);
-  const strike=[...playing].reverse().find(e=>e.skill==='guard-block'||e.skill==='zeus'||e.skill==='minotaur'||(e.skill==='shield'&&e.victim));
-  useLayoutEffect(()=>{
-    if(!strike || layer.current?.closest('.live-demo-stage'))return;
-    const timer=setTimeout(()=>{
+    if(!placementEffect || layer.current?.closest('.live-demo-stage'))return;
+    try {
       if(!parseMediaPreferences(localStorage.getItem(MEDIA_SETTINGS_KEY)).moveSound)return;
-      if(strike.skill==='zeus')playThunder();
-      else playChargeImpact();
-    },strike.skill==='zeus'?ZEUS_HIT_MS:strike.skill==='minotaur'?MINOTAUR_HIT_MS:450);
-    return ()=>clearTimeout(timer);
-  },[strike]);
+      const offsets=placementEffect.skill==='roads'?Array.from({length:8},(_,i)=>roadHitMs(i)):[0];
+      return scheduleMoveTaps('move-self',offsets);
+    } catch { /* Settings storage may be unavailable. */ }
+  },[placementEffect]);
 
   const stomp = [...playing].reverse().find(e => e.skill === 'minotaur');
   useLayoutEffect(() => {
@@ -262,17 +252,6 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     return()=>motion?.cancel();
   },[guardBlock,flipped]);
   const charge = [...playing].reverse().find(e => e.skill === 'geobukseon');
-  useLayoutEffect(() => {
-    if (!charge || layer.current?.closest('.live-demo-stage')) return;
-    const a = boardPoint(charge.from,false), b = boardPoint(charge.to,false);
-    const {impact} = chargeTiming(Math.hypot(a.x-b.x,a.y-b.y));
-    const timer = setTimeout(() => {
-      try {
-        if (parseMediaPreferences(localStorage.getItem(MEDIA_SETTINGS_KEY)).moveSound) playChargeImpact();
-      } catch { /* Storage may be disabled. */ }
-    },impact);
-    return () => clearTimeout(timer);
-  },[charge]);
   useLayoutEffect(() => {
     const board = layer.current?.closest<HTMLElement>('.board');
     if (!board || !charge || matchMedia('(prefers-reduced-motion: reduce)').matches) return;

@@ -1,5 +1,10 @@
 import type { AbilityGame } from './AbilityGame';
 export const POSEIDON_WAVE_MS = 570;
+export const CHARGE_WINDUP = 125;
+export function chargeTiming(length: number) {
+  const run = 105 + length * .22;
+  return {run, impact:CHARGE_WINDUP + run};
+}
 export const ROAD_TILE_MS = 150;
 export const roadDelayMs = (step:number) => step*104;
 export const roadHitMs = (step:number) => roadDelayMs(step)+ROAD_TILE_MS*.4;

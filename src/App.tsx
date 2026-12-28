@@ -536,7 +536,8 @@ function GameSession({online,practice,onReset,onExit}: {
       <div className="header-right"><LanguageSwitch /><FullscreenButton/><span className="mode-label"><Swords size={15} /> {translateUi(setupReady || started ? modeLabel : '대전 준비')}</span><span className="version">ALPHA 0.3</span>{started && <MatchTools practice={!!practice} mode={settings.mode} abilities={game instanceof AbilityGame} />}
         {started&&<MatchAtmosphere entering={entering} audioState={{
           round: game, fresh: !practice && game !== restored?.game, ply: history.length,
-          move: !(game instanceof AbilityGame) || game.lastActionKind === 'move' || game.lastActionKind === 'duel' || lastMove?.captured ? lastMove : undefined,
+          move: !(game instanceof AbilityGame) || game.lastActionKind === 'move' || game.lastActionKind === 'duel' || game.lastActionKind === 'skill' || lastMove?.captured ? lastMove : undefined,
+          skillAction: game instanceof AbilityGame && game.lastActionKind === 'skill' ? game.analysisStep(history.length-1).action : undefined,
           player: watching || settings.mode === 'local' ? undefined : settings.humanColor,
           check: status.kind === 'check', over: status.over,
           mate: status.over && !resigned && !(game instanceof AbilityGame && game.winner()) && game.isCheckmate(),

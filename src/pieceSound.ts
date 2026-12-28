@@ -1,4 +1,5 @@
-import { roadHitMs } from './skillTiming';
+import { BALLISTA_HIT_MS, MARS_HIT_MS, MINOTAUR_HIT_MS, ZEUS_HIT_MS, chargeTiming } from './skillTiming';
+import type { AbilityAction } from './AbilityGame';
 import type { Color, Move } from 'chess.js';
 import { audioContext } from './musicOutput';
 
@@ -12,6 +13,7 @@ export type MatchAudioState = {
   ply: number;
   move?: Pick<Move, 'color' | 'flags' | 'promotion' | 'captured'>;
   player?: Color;
+  skillAction?: AbilityAction;
   check: boolean;
   over: boolean;
   mate: boolean;
@@ -34,11 +36,13 @@ export function matchSounds(previous: MatchAudioState | undefined, state: MatchA
   }
   if (state.illegal !== previous.illegal) return ['illegal'];
   if (ply === previous.ply + 1) {
+    const tap = player && move && move.color !== player ? 'move-opponent' : 'move-self';
+    if (state.skillAction) return [tap];
     if (state.check) return ['move-check'];
     if (move?.promotion) return ['promote'];
     if (move && /[kq]/.test(move.flags)) return ['castle'];
     if (move && (move.captured || /[ce]/.test(move.flags))) return ['capture'];
-    if (move) return [player && move.color !== player ? 'move-opponent' : 'move-self'];
+    if (move) return [tap];
   }
   for (const color of ['w','b'] as const) {
     if (player && color !== player) continue;
@@ -84,99 +88,45 @@ export async function playSounds(names: Sound[]) {
   } catch { /* Missing audio must not interrupt a match. */ }
 }
 
-// Short, dry stone contacts. Schedule all eight taps on the audio clock.
-export function playRoadPaving() {
+// Reuse the preloaded match samples. Scheduling against the audio clock keeps
+// paving in sync even if a frame is late.
+export function scheduleMoveTaps(sound: 'move-self'|'move-opponent', offsets: number[]) {
+  let cancelled=false;
+  const sources: AudioBufferSourceNode[]=[];
   try {
     const ctx=audioContext();
-    if(ctx.state!=='running') return;
-    const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.095),ctx.sampleRate);
-    const samples=buffer.getChannelData(0);
-    let low=0;
-    for(let i=0;i<samples.length;i++){
-      const t=i/ctx.sampleRate;
-      const noise=Math.random()*2-1;
-      low+=(noise-low)*.34;
-      const body=Math.sin(2*Math.PI*318*t)+.55*Math.sin(2*Math.PI*715*t);
-      samples[i]=.18*body*Math.exp(-62*t)+(.42*low+.2*noise)*Math.exp(-123*t);
-    }
+    if(ctx.state==='suspended') void ctx.resume().catch(()=>{});
     const start=ctx.currentTime;
-    const taps=Array.from({length:8},(_,i)=>{
-      const tap=ctx.createBufferSource();
-      tap.buffer=buffer;
-      tap.playbackRate.value=i===7?.78:i%2?1.12:.96;
-      tap.connect(ctx.destination);
-      tap.onended=()=>tap.disconnect();
-      tap.start(start+roadHitMs(i)/1000);
-      return tap;
-    });
-    return ()=>taps.forEach(tap=>tap.stop());
-  } catch { /* Audio availability never affects gameplay. */ }
+    void load(sound).then(buffer=>{
+      if(cancelled || ctx.state!=='running')return;
+      const base=Math.max(start,ctx.currentTime-offsets[0]/1000);
+      for(const ms of offsets){
+        const source=ctx.createBufferSource();
+        source.buffer=buffer;
+        source.connect(ctx.destination);
+        source.onended=()=>source.disconnect();
+        source.start(base+ms/1000);
+        sources.push(source);
+      }
+    }).catch(()=>{});
+  } catch { /* Missing audio must not interrupt a match. */ }
+  return ()=>{
+    cancelled=true;
+    sources.forEach(source=>source.stop());
+  };
 }
 
-// Short wooden crack over a descending low-frequency impact.
-export function playChargeImpact() {
-  try {
-    const ctx = audioContext();
-    if (ctx.state !== 'running') return;
-    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate*.42), ctx.sampleRate);
-    const samples = buffer.getChannelData(0);
-    let low = 0;
-    for (let i=0; i<samples.length; i++) {
-      const t = i/ctx.sampleRate;
-      const noise = Math.random()*2-1;
-      low += (noise-low)*.08;
-      const phase = 2*Math.PI*(54*t+3.4*(1-Math.exp(-45*t)));
-      samples[i] = .45*Math.sin(phase)*Math.exp(-13*t) + .29*noise*Math.exp(-93*t) + .6*low*Math.exp(-20*t);
+export function skillTapOffset(action:AbilityAction) {
+  switch(action.skill){
+    case 'zeus': return ZEUS_HIT_MS;
+    case 'minotaur': return MINOTAUR_HIT_MS;
+    case 'pilum': return MARS_HIT_MS;
+    case 'ballista': return BALLISTA_HIT_MS;
+    case 'geobukseon': {
+      const dx=action.to.charCodeAt(0)-action.from.charCodeAt(0);
+      const dy=Number(action.to[1])-Number(action.from[1]);
+      return chargeTiming(Math.hypot(dx,dy)*100).impact;
     }
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(ctx.destination);
-    source.onended = () => source.disconnect();
-    source.start();
-  } catch { /* Audio availability never affects gameplay. */ }
-}
-
-// Short impact with inharmonic metallic resonances and a sharp transient.
-export function playMarsImpact() {
-  try {
-    const ctx = audioContext();
-    if (ctx.state !== 'running') return;
-    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate*.55), ctx.sampleRate);
-    const samples = buffer.getChannelData(0);
-    for(let i=0;i<samples.length;i++){
-      const t=i/ctx.sampleRate, a=t*2*Math.PI;
-      samples[i]=.32*(Math.random()*2-1)*Math.exp(-79*t)
-        + .25*Math.sin(a*143)*Math.exp(-32*t)
-        + .14*Math.sin(a*819)*Math.exp(-10*t)
-        + .09*Math.sin(a*1631)*Math.exp(-14*t)
-        + .07*Math.sin(a*2676)*Math.exp(-19*t);
-    }
-    const source=ctx.createBufferSource();
-    source.buffer=buffer;
-    source.connect(ctx.destination);
-    source.onended=()=>source.disconnect();
-    source.start();
-  } catch { /* Audio availability never affects gameplay. */ }
-}
-
-// Fast crack followed by a low, irregular thunder tail.
-export function playThunder(){
-  try{
-    const ctx=audioContext();
-    if(ctx.state!=='running')return;
-    const clip=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.81),ctx.sampleRate);
-    const data=clip.getChannelData(0);
-    let bass=0;
-    for(let i=0;i<data.length;i++){
-      const t=i/ctx.sampleRate,noise=Math.random()*2-1;
-      bass+=(noise-bass)*.023;
-      data[i]=noise*.35*Math.exp(-52*t)+bass*1.6*Math.exp(-5*t)
-        +.32*Math.sin(2*Math.PI*(46*t+2.6*(1-Math.exp(-65*t))))*Math.exp(-12*t);
-    }
-    const source=ctx.createBufferSource();
-    source.buffer=clip;
-    source.connect(ctx.destination);
-    source.onended=()=>source.disconnect();
-    source.start();
-  }catch{ /* Sound is optional. */ }
+    default: return 0;
+  }
 }

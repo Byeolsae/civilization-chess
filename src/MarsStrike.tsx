@@ -1,6 +1,4 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
-import { MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
-import { playMarsImpact } from './pieceSound';
 import { MARS_HIT_MS } from './skillTiming';
 import './marsStrike.css';
 
@@ -42,13 +40,7 @@ export function MarsStrike({point,restore}:{point:Point;restore:boolean}) {
       {delay:MARS_HIT_MS+425,duration:150,fill:'backwards'});
     const shake = reduced ? undefined : frame.animate([0,8,-5,3,-2,0].map(y=>({translate:'0 '+y+'px'})),
       {delay:MARS_HIT_MS,duration:210});
-    const timer = setTimeout(()=>{
-      try {
-        if (!frame.closest('.live-demo-stage') && parseMediaPreferences(localStorage.getItem(MEDIA_SETTINGS_KEY)).moveSound)
-          playMarsImpact();
-      } catch { /* Settings storage may be unavailable. */ }
-    },MARS_HIT_MS);
-    return ()=>{clearTimeout(timer);shake?.cancel();reveal?.cancel();};
+    return ()=>{shake?.cancel();reveal?.cancel();};
   },[restore]);
 
   // Aim from the open side of the board so the spear remains visible near corners.

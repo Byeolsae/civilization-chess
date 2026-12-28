@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matchSounds, type MatchAudioState } from '../src/pieceSound';
+import { skillTapOffset, matchSounds, type MatchAudioState } from '../src/pieceSound';
 
 const base: MatchAudioState = {
   round: {}, fresh: true, ply: 0, player: 'w', check: false, over: false,
@@ -34,4 +34,17 @@ test('only new requests, rejected moves and the player clock crossing ten second
   assert.deepEqual(matchSounds(before, after), ['tenseconds']);
   assert.deepEqual(matchSounds(after, {...after,clocks:{w:9650,b:10100}}), []);
   assert.deepEqual(matchSounds(before, {...after,player:'b'}), []);
+});
+
+test('skills use ordinary piece taps even when the skill captures or gives check',()=>{
+  const skillAction={kind:'skill',skill:'ballista',from:'a1',to:'a4'} as const;
+  const shot={...next,skillAction,move:{...move,captured:'p' as const}};
+  assert.deepEqual(matchSounds(base,shot),['move-self']);
+  assert.deepEqual(matchSounds(base,{...shot,player:'b',check:true}),['move-opponent']);
+  assert.deepEqual(matchSounds(shot,shot),[]);
+  assert.deepEqual(matchSounds(base,{...shot,reviewing:true}),[]);
+  assert.deepEqual(matchSounds(base,{...shot,over:true}),['game-end']);
+  assert.equal(skillTapOffset(skillAction),1060);
+  assert.equal(skillTapOffset({...skillAction,skill:'geobukseon'}),296);
+  assert.equal(skillTapOffset({...skillAction,skill:'vesta'}),0);
 });
