@@ -6,6 +6,7 @@ export type DuelDeparture = {
   action: AbilityAction;
   survivor?: string;
   duration: number;
+  collapse: boolean;
 };
 
 // Keep a read-only last frame. Undo, replay, and loading a finished match must
@@ -25,8 +26,11 @@ export function useDuelDeparture(game: AbilityGame) {
     if(!before.duel) return;
     const {attacker,defender} = before.duel;
     const survivor = [attacker,defender].find(id=>game.state.pieces[id].square);
+    // Capturing on action four resolves before the rim falls.
+    const capture=action.kind==='duel' && Object.values(before.duel.positions).includes(action.to);
+    const collapse=before.duel.actions===3 && action.kind!=='duel-timeout' && !capture;
     const duration = game.state.clocks ? 520 : 960;
-    setExit({arena:game.reviewPosition(count-1),action,survivor,duration});
+    setExit({arena:game.reviewPosition(count-1),action,survivor,duration,collapse});
     const timer=setTimeout(()=>setExit(undefined),duration);
     return ()=>clearTimeout(timer);
   },[game,count,live]);
@@ -57,7 +61,7 @@ export function useDuelReturn(root: RefObject<HTMLDivElement|null>, exit?: DuelD
         {transform:'none',opacity:1,offset:0},
         {transform:strike,opacity:1,offset:.21},
         {transform:strike+' scale('+(alive?1.12:.9)+')',filter:alive?'drop-shadow(0 0 8px #ffc660)':'brightness(2)',offset:.28},
-        {transform:strike+' scale('+(alive?1:.45)+')',opacity:alive?1:0,offset:.48},
+        {transform:strike+(!alive && exit.collapse?' translateY(55%) rotate(18deg)':'')+' scale('+(alive?1:.45)+')',opacity:alive?1:0,offset:.48},
         {transform:strike,opacity:0,offset:.68}
       ],{duration,fill:'forwards'}));
       if(!alive) continue;

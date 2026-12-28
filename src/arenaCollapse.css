@@ -1,0 +1,94 @@
+.arena-rim,.rim-rocks,.rim-rocks i,.arena-rim svg,.rim-debris {
+  position:absolute;inset:0;pointer-events:none;
+}
+.arena-rim {isolation:isolate;overflow:hidden}
+.arena-rim svg {width:100%;height:100%}
+.arena-rim svg,.rim-rocks i {rotate:var(--fracture)}
+.warning svg {animation:rim-fissure .32s var(--fall-delay) both}
+@keyframes rim-fissure{from{stroke-dasharray:0 250}to{stroke-dasharray:250 250}}
+.duel-square.danger .arena-rim {
+  box-shadow:inset 0 0 0 2px #b8491f,inset 0 0 14px #b8360e88;
+  background:#d044131a;
+  animation:rim-warning 1.15s ease-in-out infinite alternate;
+}
+.duel-square.danger .piece,.duel-square.danger small {z-index:2}
+@keyframes rim-warning {from{opacity:.42}to{opacity:.96}}
+
+.colosseum-board.is-contracted {
+  background:radial-gradient(ellipse,#4b3224 20%,#291910 62%,#120c09 92%);
+  box-shadow:inset 0 0 14px #070403,0 0 0 1px #cb9559;
+}
+.colosseum-board.is-contracted .duel-square.collapsed {
+  background:transparent;box-shadow:none;border:0;
+}
+.collapsed small{visibility:hidden}
+.colosseum-board.is-contracted::after{
+  content:"";position:absolute;inset:12.5%;pointer-events:none;z-index:2;
+  outline:2px solid #ffdc8d;
+  box-shadow:0 4px 0 2px #764625,0 8px 0 2px #462615,0 12px 12px #100905;
+}
+.arena-collapse .is-contracted::after{animation:rim-border .72s both}
+@keyframes rim-border{0%,30%{opacity:0}63%{opacity:1;outline-color:#fff8c6}100%{opacity:1}}
+
+.arena-collapse .colosseum-board{animation:rim-quake 360ms 155ms ease-out}
+@keyframes rim-quake{
+  0%,100%{transform:none}
+  15%{transform:translateY(3px)}
+  32%{transform:translate(-2px,-2px)}
+  52%{transform:translate(1px,2px)}
+  76%{transform:translateY(-1px)}
+}
+.arena-rim.breaking{--start:calc(110ms + var(--fall-delay))}
+.rim-rocks{perspective:160px}
+.rim-rocks i{
+  background:var(--stone) url('/terrain-sand.svg') var(--tile-position)/800% 800%;
+  background-blend-mode:soft-light;
+  box-shadow:inset 0 0 0 1px #68452a,inset 2px 3px #ffe4ad77,inset -3px -4px #5f2d164d;
+  animation:rim-drop 540ms var(--start) cubic-bezier(.38,0,.72,.44) both;
+}
+.rim-rocks i::before{
+  content:"";position:absolute;inset:7%;
+  background:center/100% 100% no-repeat url('/media/rome/arena-inlay.svg');opacity:.46;
+}
+.rim-rocks i:nth-child(1){
+  clip-path:polygon(0 0,36% 0,45% 23%,39% 35%,53% 49%,34% 58%,23% 49%,0 58%);
+  --drift:-19%;--spin:-35deg;--tilt:70deg;
+}
+.rim-rocks i:nth-child(2){
+  clip-path:polygon(36% 0,100% 0,100% 26%,80% 41%,70% 36%,53% 49%,39% 35%,45% 23%);
+  --drift:24%;--spin:43deg;--tilt:-52deg;animation-duration:470ms;
+}
+.rim-rocks i:nth-child(3){
+  clip-path:polygon(0 58%,23% 49%,34% 58%,53% 49%,61% 70%,50% 81%,54% 100%,0 100%);
+  --drift:-22%;--spin:27deg;--tilt:-63deg;animation-duration:425ms;
+}
+.rim-rocks i:nth-child(4){
+  clip-path:polygon(53% 49%,70% 36%,80% 41%,100% 26%,100% 100%,54% 100%,50% 81%,61% 70%);
+  --drift:21%;--spin:-32deg;--tilt:60deg;animation-duration:510ms;
+}
+@keyframes rim-drop{
+  0%{transform:none}
+  19%{transform:translate(calc(var(--drift)*.24),-3%) rotate(calc(var(--spin)*.18))}
+  54%{opacity:1;filter:brightness(.86)}
+  100%{opacity:0;filter:brightness(.4);transform:translate(var(--drift),75%) rotateX(var(--tilt)) rotate(var(--spin)) scale(.42)}
+}
+.breaking svg{animation:rim-split 200ms var(--start) both}
+@keyframes rim-split{0%{opacity:.85}28%{filter:brightness(1.7)}100%{opacity:0}}
+.rim-debris{
+  animation:rim-plume 460ms calc(var(--start) + 145ms) ease-out both;
+  background:radial-gradient(ellipse at 60% 65%,#ffe4b388,transparent 58%);
+}
+.rim-debris i{position:absolute;background:#deac73;width:9%;height:11%;left:18%;top:65%;transform:rotate(36deg);box-shadow:2px 2px #633f28}
+.rim-debris i:nth-child(2){left:63%;top:36%;width:7%;height:6%}
+.rim-debris i:nth-child(3){left:78%;top:84%;width:5%;height:9%}
+@keyframes rim-plume{
+  0%{opacity:0;transform:scale(.45)}
+  32%{opacity:1}
+  100%{opacity:0;transform:translateY(-33%) scale(1.27)}
+}
+.is-departing.arena-collapse .arena-rim{--start:calc(var(--departure)*.2 + var(--fall-delay)*.35)}
+.is-departing.arena-collapse .rim-rocks i{animation-duration:calc(var(--departure)*.4)}
+@media(prefers-reduced-motion:reduce){
+  .warning svg,.duel-square.danger .arena-rim,.arena-collapse .colosseum-board,.arena-collapse .is-contracted::after{animation:none}
+  .arena-rim.breaking{display:none}
+}

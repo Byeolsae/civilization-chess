@@ -9,14 +9,23 @@ export function useDuelMotion(root:RefObject<HTMLDivElement|null>,game:AbilityGa
  const pointer=useRef<{id:string;startX:number;startY:number;active:boolean}|null>(null);
  const [visual,setVisual]=useState<{id:string;x:number;y:number;size:number;over:Square|null}|null>(null);
  const [collapsing,setCollapsing]=useState(false);
+ const contracted=d.actions>=4;
+ // Keep the collapse running across quick replies; don't replay it on undo or reconnect.
+ const wasContracted=useRef(contracted);
+ useLayoutEffect(()=>{
+  const start=contracted&&!wasContracted.current;
+  wasContracted.current=contracted;
+  if(!start||matchMedia('(prefers-reduced-motion: reduce)').matches){setCollapsing(false);return;}
+  setCollapsing(true);
+  const timer=setTimeout(()=>setCollapsing(false),940);
+  return ()=>clearTimeout(timer);
+ },[contracted]);
  const clear=()=>{pointer.current=null;setVisual(null);};
  useEffect(()=>{clear();},[signature,enabled]);
  useEffect(()=>{const cancel=(e:KeyboardEvent)=>{if(e.key==='Escape'){suppressed.current=true;clear();}};window.addEventListener('keydown',cancel);return()=>window.removeEventListener('keydown',cancel);},[]);
  useLayoutEffect(()=>{
   const old=prev.current;prev.current={positions:{...d.positions},actions:d.actions};
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let timer:ReturnType<typeof setTimeout>|undefined;
-  if(old.actions<4&&d.actions===4&&!reduce){setCollapsing(true);timer=setTimeout(()=>setCollapsing(false),900);}else setCollapsing(false);
   const animations:Animation[]=[];const cells:HTMLElement[]=[];
   if(!reduce)for(const [id,to] of Object.entries(d.positions)){
    const from=old.positions[id];if(!from||from===to||skip.current===id)continue;
@@ -26,7 +35,7 @@ export function useDuelMotion(root:RefObject<HTMLDivElement|null>,game:AbilityGa
    const animation=piece.animate([{transform:`translate(${x.left-y.left}px,${x.top-y.top}px)`},{transform:'translate(0,0)'}],{duration:320,easing:'cubic-bezier(.22,.61,.36,1)'});animation.onfinish=()=>b.classList.remove('duel-moving');animations.push(animation);
   }
   skip.current=null;
-  return()=>{animations.forEach(a=>a.cancel());cells.forEach(c=>c.classList.remove('duel-moving'));if(timer)clearTimeout(timer);};
+  return()=>{animations.forEach(a=>a.cancel());cells.forEach(c=>c.classList.remove('duel-moving'));};
  },[signature,d.actions,root]);
  const destination=(x:number,y:number)=>{const cell=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-duel-square]');return cell&&root.current?.contains(cell)?cell.dataset.duelSquare as Square:null;};
  const moveTo=(to:Square)=>{const action=game.actions().find(a=>a.kind==='duel'&&a.to===to);if(enabled&&action){onAction(action);return true;}return false;};
