@@ -10,7 +10,7 @@ import SiegeWall from './SiegeWall';
 import { playThunder, playChargeImpact } from './pieceSound';
 import { MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
 import BallistaShot from './BallistaShot';
-import { BALLISTA_EFFECT_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, BALLISTA_DESTRUCTION_MS, BALLISTA_COOLDOWN_FADE_MS, POSEIDON_WAVE_MS, POSEIDON_RETURN_MS, POSEIDON_EFFECT_MS } from './skillTiming';
+import { SPHINX_HIT_MS, BALLISTA_EFFECT_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, BALLISTA_DESTRUCTION_MS, BALLISTA_COOLDOWN_FADE_MS, POSEIDON_WAVE_MS, POSEIDON_RETURN_MS, POSEIDON_EFFECT_MS } from './skillTiming';
 import { createPortal } from 'react-dom';
 import { civilizationAppearance } from './civilizations';
 import type { Players } from './game';
@@ -19,7 +19,7 @@ import { translateUi } from './i18n';
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Chess } from 'chess.js';
 import { AbilityGame, abilityNames, type AbilityAction } from './AbilityGame';
-import { boardPoint, skillEffects, type SkillEffect } from './skillEffectEvents';
+import { boardPoint, impactPoint, skillEffects, type SkillEffect } from './skillEffectEvents';
 import './skillEffects.css';
 
 type PlayingEffect = SkillEffect & { id: number };
@@ -217,6 +217,27 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     }
     return ()=>{motions.forEach(m=>m.cancel());cells.forEach(c=>c.classList.remove('minotaur-airborne'));};
   },[stomp,flipped]);
+  const sphinx = [...playing].reverse().find(e => e.skill === 'sphinx' && !e.ranged);
+  useLayoutEffect(() => {
+    if (!sphinx || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cell = layer.current?.closest('.board')?.querySelector<HTMLElement>(`[data-square="${sphinx.from}"]`);
+    const piece = cell?.querySelector<HTMLElement>('.piece');
+    if (!cell || !piece) return;
+    const a = boardPoint(sphinx.from,flipped), b = boardPoint(sphinx.to,flipped);
+    const dx = b.x-a.x, dy = b.y-a.y, len = Math.hypot(dx,dy);
+    if (!len) return;
+    const shift = (distance:number) => `translate(${dx/len*distance*cell.offsetWidth/100}px,${dy/len*distance*cell.offsetHeight/100}px)`;
+    cell.classList.add('piece-in-motion');
+    const motion = piece.animate([
+      {transform:shift(0), easing:'ease-in'},
+      {transform:shift(len-78), offset:.5, easing:'cubic-bezier(.15,.8,.25,1)'},
+      {transform:shift(0), offset:.94},
+      {transform:shift(0)},
+    ],{duration:SPHINX_HIT_MS*2});
+    const clear = () => cell.classList.remove('piece-in-motion');
+    motion.onfinish = clear;
+    return () => {motion.cancel(); clear();};
+  }, [sphinx,flipped]);
   const parry=[...playing].reverse().find(e=>e.skill==='shield'&&e.shieldStyle==='sparta');
   useLayoutEffect(()=>{
     if(!parry||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -460,7 +481,7 @@ function screenDirection(direction: number | undefined, flipped: boolean) {
   return (direction ?? 0) ^ (flipped ? 1 : 0);
 }
 function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffect; flipped: boolean; ghostSrc?: string; soulSrcs?: string[] }) {
-  const from = boardPoint(e.from, flipped), to = boardPoint(e.to, flipped);
+  const from = boardPoint(e.from, flipped), to = impactPoint(e, flipped);
   if (e.skill === 'pilum' || e.skill === 'pilum-end') return <MarsStrike point={to} restore={e.skill==='pilum-end'}/>;
   if (['vesta','vesta-heir','vesta-out'].includes(e.skill)) return <VestaEffect effect={e} flipped={flipped}/>;
   if (e.skill === 'siege-end') return <SiegeWall squares={e.squares} flipped={flipped} phase="falling"/>;

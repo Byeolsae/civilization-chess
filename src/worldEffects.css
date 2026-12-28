@@ -57,3 +57,29 @@
 .world-sight{animation:world-sight 1s both}
 @keyframes world-sight{0%{opacity:0;transform:scale(1.8) rotate(-45deg)}30%,77%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.7)}}
 @media(prefers-reduced-motion:reduce){.world-sight{display:none}}
+
+.sphinx-barrier,.sphinx-eye{
+  animation:sphinx-open .32s calc(var(--ward-hit) - .32s) both,
+    sphinx-dismiss .32s calc(var(--ward-hit) + .43s) forwards;
+}
+.sphinx-eye{animation-name:sphinx-blink,sphinx-dismiss;filter:drop-shadow(0 2px 2px #30201380)}
+.sphinx-ray{animation:sphinx-deflect .39s var(--ward-hit) ease-out both}
+@keyframes sphinx-open{
+  from{opacity:0;transform:scale(.72)}
+  to{opacity:1;transform:scale(1)}
+}
+@keyframes sphinx-blink{
+  0%{opacity:0;transform:scale(.65,.04)}
+  60%{opacity:1;transform:scale(.84,.24)}
+  100%{opacity:1;transform:scale(1)}
+}
+@keyframes sphinx-dismiss{
+  from{opacity:1;transform:scale(1)}
+  to{opacity:0;transform:scale(.8,.5)}
+}
+@keyframes sphinx-deflect{
+  0%{opacity:0;transform:scale(.4)}
+  18%{opacity:1;transform:translateX(5px) scale(1)}
+  100%{opacity:0;transform:translateX(42px) scale(.5)}
+}
+@media(prefers-reduced-motion:reduce){.sphinx-ray{display:none}}

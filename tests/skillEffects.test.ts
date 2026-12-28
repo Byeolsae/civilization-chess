@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AbilityGame } from '../src/AbilityGame';
-import { boardPoint, skillEffects } from '../src/skillEffectEvents';
+import { boardPoint, impactPoint, skillEffects } from '../src/skillEffectEvents';
 const none = { passive: 'pending', active: 'pending', piece: 'pending' };
 test('ballista keeps the captured sprite for impact, but never kills a shield survivor visually', () => {
   for (const protectedPawn of [false, true]) {
@@ -100,4 +100,30 @@ test('Mars strike disarms the rook and restores the sword on the landing square'
   const king=game.actions().find(a=>a.from==='h8' && a.to==='g8')!;
   game.perform(king);
   assert.equal(skillEffects(king,armed,game.state)[0].to,'d6');
+});
+
+test('Sphinx deflects from the attack direction only after an incorrect answer', () => {
+  for (const ranged of [false,true]) for (const quiz of [false,true]) {
+    const game = new AbilityGame({w:{...none,piece:'ballista'},b:{...none,piece:'sphinx'}},'7k/8/8/8/n7/8/8/R6K w - - 0 1');
+    const before = structuredClone(game.state);
+    const attack = game.actions().find(a=>a.from==='a1' && a.to==='a4' && (ranged ? a.skill==='ballista' : a.kind==='move'));
+    assert.ok(attack);
+    const action = {...attack,quiz};
+    game.perform(action);
+    const effects = skillEffects(action,before,game.state);
+    const ward = effects.find(e=>e.skill==='sphinx');
+    assert.equal(!!ward,!quiz);
+    if (!quiz) {
+      assert.equal(ward?.from,'a1');
+      assert.equal(ward?.to,'a4');
+      assert.equal(ward?.ranged,ranged);
+      if (ranged) {
+        const bolt = effects.find(e=>e.skill==="ballista")!;
+        assert.deepEqual(impactPoint(bolt,false),{x:50,y:497});
+        assert.deepEqual(impactPoint(bolt,true),{x:750,y:303});
+      }
+      assert.equal(effects.find(e=>e.skill==='ballista')?.victim,undefined);
+      assert.equal(game.get('a4')?.type,'n');
+    }
+  }
 });

@@ -1,7 +1,7 @@
 import { GloryAward, GroundSlam, ThunderHit } from './GreekEffects';
 import type { CSSProperties } from 'react';
-import { boardPoint, type SkillEffect } from './skillEffectEvents';
-import { MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
+import { boardPoint, impactPoint, type SkillEffect } from './skillEffectEvents';
+import { SPHINX_HIT_MS, MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
 import './worldEffects.css';
 
 type Point = {x:number;y:number};
@@ -16,6 +16,34 @@ function Burst({ms=0,tint=gold,n=10}:{ms?:number;tint?:string;n?:number}){
     {count(n).map(i=><g key={i} transform={'rotate('+360*i/n+')'}>
       <path className="world-shard" style={delay(ms+17*(i%3))} d={i%2?'M-3 -32L0 -56L3 -32L0 -24Z':'M-4 -28L2 -42L5 -32L1 -24Z'}/>
     </g>)}
+  </g>;
+}
+function SphinxWard({from,to,ranged}:{from:Point;to:Point;ranged:boolean}){
+  const hit = ranged ? BALLISTA_HIT_MS : SPHINX_HIT_MS;
+  const direction = angle(to,from);
+  const distance = Math.hypot(from.x-to.x,from.y-to.y) || 1;
+  const contact = {x:(from.x-to.x)*47/distance,y:(from.y-to.y)*47/distance};
+  return <g transform={at(to)} className="sphinx-ward" style={{'--ward-hit':hit+'ms'} as CSSProperties}>
+    <g transform={`rotate(${direction})`}>
+      <g className="sphinx-barrier">
+        <path d="M-21 -41A46 46 0 1 1 -21 41" fill="none" stroke="#ffe199" strokeWidth="2" strokeDasharray="3 7"/>
+        <path d="M2 -50A50 50 0 0 1 2 50Q82 0 2 -50Z" fill="#166268" stroke="#ffda79" strokeWidth="2"/>
+        <path d="M29 -38Q68 0 29 38" stroke="#a3fff0" strokeWidth="3" fill="none"/>
+      </g>
+      <g transform="translate(49 0)">
+        {[-72,-43,-15,15,43,72].map(a=><g key={a} transform={`rotate(${a})`}>
+          <path className="sphinx-ray" fill={Math.abs(a)===43?'#93ffed':'#ffea97'} d="M14 0L35 -5 61 0 35 5Z"/>
+        </g>)}
+      </g>
+    </g>
+    <g transform={at(contact)+" scale(.86)"}>
+      <g className="sphinx-eye" strokeLinejoin="round">
+        <path fill="#102840" stroke={gold} strokeWidth="2" d="M-30 -6Q-12 -26 26 -13L32 -16 28 -7Q-8 -16 -30 -6ZM-11 5L-9 25 0 15 0 5ZM3 8Q18 32 28 17Q30 9 23 11Q28 19 18 17L11 7Z"/>
+        <path d="M-33 0Q-5 -24 27 -3L36 0 26 3Q-3 24 -33 0Z" fill="#fbecb2" stroke="#122d42" strokeWidth="3"/>
+        <circle r="11" fill="#19a89c" stroke="#113046" strokeWidth="2"/>
+        <circle r="6" fill="#0b1c34"/><circle cx="-3" cy="-4" r="2.7" fill="white"/>
+      </g>
+    </g>
   </g>;
 }
 function Laurel(){
@@ -134,16 +162,12 @@ function Seal({kind}:{kind:string}){
     <path fill={gold} stroke="none" d="M0 -33L5 -6L22 -22L15 -4L22 -1L4 6L0 34L-4 6L-22 -1L-15 -4L-22 -22L-5 -6Z"/>
     <circle r="8" fill="#773033"/>
   </g>;
-  if(kind==='sphinx')return <g fill="#17435b" stroke={gold} strokeWidth="3">
-    <path d="M-45 0Q0 -47 45 0Q0 41 -45 0ZM-35 -24Q-6 -44 39 -23M-8 16V35L4 23M13 14Q41 38 41 16Q38 9 32 17"/>
-    <circle r="15" fill={gold}/><circle r="9" fill="#142b44"/>
-  </g>;
   if(kind==="answer")return <path d="M-17 0L-3 15L18 -16" stroke="#ffed88" strokeWidth="8" fill="none"/>;
   return null;
 }
 
 export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:boolean;pawn?:string}){
-  const from=boardPoint(e.from,flipped),to=boardPoint(e.to,flipped);
+  const from=boardPoint(e.from,flipped),to=impactPoint(e,flipped);
   const pts=e.squares.map(s=>boardPoint(s,flipped));
   const skill=e.skill;
   const here=(node:React.ReactNode)=><g transform={at(to)}>{node}</g>;
@@ -171,7 +195,8 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
       return <g>{pts.map((p,i)=>e.squares[i]!==e.to&&<g key={i} transform={at(p)}>
         <path className="pyramid-border" d="M-45 -30V-45H-30M30 -45H45V-30M45 30V45H30M-30 45H-45V30" stroke={gold} strokeWidth="6" fill="none"/>
       </g>)}</g>;
-    case 'legion':case 'democracy':case 'sphinx':case 'answer':
+    case 'sphinx':return <SphinxWard from={from} to={to} ranged={!!e.ranged}/>;
+    case 'legion':case 'democracy':case 'answer':
       return <g>{skill==='democracy'&&here(<Burst/>)}{pts.map((p,i)=><g key={i} transform={at(p)}>
         <g className="world-pop" style={delay(Math.min(5,i)*55)}>
           {skill==='democracy'?<DemocracyCrown/>:<Seal kind={skill}/>}
@@ -187,7 +212,7 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
       <g transform={at(from)+' rotate('+angle(from,to)+')'}>
         <path d={'M20 0H'+Math.hypot(to.x-from.x,to.y-from.y)} className="world-route" style={{...delay(BALLISTA_LAUNCH_MS),animationDuration:'420ms'}} pathLength="1" stroke="#fff1bc" strokeWidth="5"/>
         <Burst ms={BALLISTA_LAUNCH_MS} n={6}/>
-      </g>{here(<Burst ms={BALLISTA_HIT_MS} n={15}/>)}</g>;
+      </g>{!e.blocked&&here(<Burst ms={BALLISTA_HIT_MS} n={15}/>)}</g>;
     case 'guard-block':return here(<g className="world-pop" style={delay(240)}><Laurel/><path transform="translate(0 -38) scale(.5)" fill={gold} stroke={red} strokeWidth="3" d="M0 -9L-70 -30L-52 -7L-29 1L-48 4L-30 15L-9 10L0 28L9 10L30 15L48 4L29 1L52 -7L70 -30L4 -16L14 -23L0 -29L-8 -25Z"/></g>);
     case 'shield':if(e.shieldStyle==='sparta')return null;return here(<><Burst ms={240} tint={e.shieldStyle==='praetorian'?gold:'#aeedff'}/><g className="world-pop"><path d="M-55 43L55 -43L8 4Z" fill={ivory} stroke={gold} strokeWidth="4"/></g></>);
     case 'minotaur':return <g>{here(<GroundSlam dark={e.minotaurOwner==="b"} x={to.x} y={to.y}/>)}{e.stunned?.map(s=><g key={s} transform={at(boardPoint(s,flipped))}><Burst ms={MINOTAUR_HIT_MS+650} n={6}/></g>)}</g>;
