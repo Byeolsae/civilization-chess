@@ -27,7 +27,31 @@
   .status-hearts>g:first-child,.status-hearts .heart-glint{display:none}
   .status-heart-pop{transform:translate(3px,-29px) scale(.46)}
 }
-.sandstorm-veil{position:absolute;left:0;right:0;height:62.5%;overflow:hidden;pointer-events:none;z-index:6;background:#b69b68ed;isolation:isolate;-webkit-mask-image:linear-gradient(var(--sand-fade-direction),#000 0%,#000 80%,#000d 86%,#0006 94%,transparent 100%);mask-image:linear-gradient(var(--sand-fade-direction),#000 0%,#000 80%,#000d 86%,#0006 94%,transparent 100%);animation:sand-arrive .65s ease-out both}.sandstorm-veil.top{top:0;--sand-fade-direction:to bottom}.sandstorm-veil.bottom{bottom:0;--sand-fade-direction:to top}.sand-cloud,.sand-grains{position:absolute;inset:-30% -70%;pointer-events:none}.sand-cloud-back{background:radial-gradient(ellipse at center,#f4db9d85 0%,#6d502640 35%,transparent 70%);background-size:280px 150px;filter:blur(10px);animation:sand-back 12s linear infinite}.sand-cloud-front{background:radial-gradient(ellipse at center,#ffe6ae80 0%,#9b74484d 30%,transparent 70%);background-size:210px 100px;filter:blur(7px);animation:sand-front 7s linear infinite}.sand-grains{background-image:radial-gradient(ellipse,#ffedbfbd 0 1px,transparent 2px),radial-gradient(ellipse,#74522b80 0 1px,transparent 2px);background-size:37px 23px,53px 41px;background-position:0 0,15px 10px;opacity:.65;animation:sand-grain-flow 4s linear infinite}@keyframes sand-arrive{from{opacity:0}to{opacity:1}}@keyframes sand-back{from{background-position:0 0}to{background-position:280px 0}}@keyframes sand-front{from{background-position:0 0}to{background-position:210px 0}}@keyframes sand-grain-flow{from{background-position:0 0,15px 10px}to{background-position:148px 23px,174px 51px}}@media(prefers-reduced-motion:reduce){.piece-status-effects *,.sandstorm-veil,.sandstorm-veil *{animation:none!important}.sand-grains{opacity:.35}}
+.sandstorm-veil{
+  /* Five ranks total. Only the fifth rank fades. */
+  position:absolute;inset-inline:0;height:62.5%;overflow:hidden;pointer-events:none;z-index:6;
+  mask-image:linear-gradient(to bottom,#000 0% 80%,#000000d7 85%,#00000080 90%,#00000028 95%,transparent 100%);
+}
+.sandstorm-veil.top{top:0}
+.sandstorm-veil.bottom{bottom:0;transform:scaleY(-1)}
+.sandstorm-veil.is-clearing{animation:sand-clear .38s ease-in both}
+.sand-front{
+  display:block;width:100%;height:100%;opacity:.94;
+  mask-image:linear-gradient(to right,#000 38%,transparent 62%);
+  mask-size:280% 100%;mask-repeat:no-repeat;
+  animation:sand-arrive .85s cubic-bezier(.3,.54,.24,1) both;
+}
+.is-clearing .sand-front{animation:none}
+.sand-cloud{animation:sand-sweep 10s linear infinite;opacity:.38}
+.sand-stream{animation:sand-sweep 4.7s linear infinite;opacity:.72}
+.sand-grit{animation:sand-sweep 2.3s linear infinite;opacity:.78}
+@keyframes sand-sweep{from{transform:translateX(0)}to{transform:translateX(800px)}}
+@keyframes sand-arrive{from{mask-position:100% 0}to{mask-position:0 0}}
+@keyframes sand-clear{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  .piece-status-effects *,.sandstorm-veil,.sandstorm-veil *{animation:none!important}
+  .sandstorm-veil.is-clearing{display:none}
+}
 .stun-star{
   offset-path:path("M50 25 A32 7 0 1 1 50 11 A32 7 0 1 1 50 25");
   offset-rotate:0deg;offset-anchor:0 0;

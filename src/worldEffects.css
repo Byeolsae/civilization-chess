@@ -39,18 +39,15 @@
 .world-route{animation:world-route .83s both;stroke-dasharray:1;stroke-linecap:round}
 .world-arena{position:absolute;inset:23%;width:54%;height:54%;pointer-events:none;z-index:5;animation:world-pop 1s both;transform-origin:center}
 .world-arena path{animation:world-sword .6s both}
-.world-storm{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.world-storm i{left:0;position:absolute;width:60%;height:2px;background:#ffe8b4;border-radius:100%;animation:world-wind 1.65s ease-out both}
 @keyframes world-pop{0%{opacity:0;transform:scale(.3)}24%{opacity:1;transform:scale(1.13)}36%,63%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-13px) scale(.93)}}
 @keyframes world-shard{0%{opacity:0;transform:scale(.4)}16%{opacity:1}100%{opacity:0;transform:translateY(-46px) scale(.75)}}
 @keyframes world-bolt{0%,100%{opacity:0}7%,32%,60%{opacity:1}48%{opacity:.42}}
 @keyframes world-foam{0%{opacity:0;transform:translateX(-20px)}38%{opacity:1;transform:translateX(19px)}100%{opacity:0;transform:translateX(43px) scale(.3)}}
 @keyframes world-route{0%{stroke-dashoffset:1}46%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
 @keyframes world-sword{0%{transform:translate(-50px,-30px) rotate(-35deg)}48%{transform:rotate(5deg)}100%{transform:rotate(0)}}
-@keyframes world-wind{0%{transform:translateX(-105%);opacity:0}43%{opacity:.8}100%{transform:translateX(180%);opacity:0}}
 @media(prefers-reduced-motion:reduce){
   .world-pop,.world-arena,.world-arena path{animation:none}
-  .world-arena,.world-shard,.world-foam,.world-ramp,.world-cargo,.set-summon,.world-storm{display:none}
+  .world-arena,.world-shard,.world-foam,.world-ramp,.world-cargo,.set-summon{display:none}
   .world-bolt,.world-route{animation:none;opacity:.65}
 }
 
@@ -83,3 +80,39 @@
   100%{opacity:0;transform:translateX(42px) scale(.5)}
 }
 @media(prefers-reduced-motion:reduce){.sphinx-ray{display:none}}
+
+.nile-current{animation:nile-wake .83s both;transform-origin:-20px 0}
+.nile-rider{animation:nile-ride var(--nile-travel) linear both}
+.nile-crest{animation:nile-crest .76s both}
+.nile-drop{animation:nile-drop .36s ease-out both}
+.nile-ring{animation:nile-ring .43s var(--nile-travel) ease-out both}
+@keyframes nile-wake{
+  0%{opacity:0;transform:scaleX(.05)}
+  30%{opacity:.9;transform:scaleX(.61)}
+  56%{opacity:.88;transform:scaleX(1)}
+  100%{opacity:0;transform:translateX(112px) scale(.17,.3)}
+}
+@keyframes nile-ride{
+  0%{transform:translate(0,0);animation-timing-function:cubic-bezier(.42,0,.7,.5)}
+  50%{transform:translate(50px,-10px);animation-timing-function:cubic-bezier(.3,.5,.58,1)}
+  100%{transform:translate(100px,0)}
+}
+@keyframes nile-crest{
+  0%{opacity:0;transform:scale(.3)}
+  18%,60%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(1.06,.1)}
+}
+@keyframes nile-drop{
+  0%{opacity:0}
+  35%{opacity:1;transform:translate(5px,-22px)}
+  100%{opacity:0;transform:translate(13px,3px)}
+}
+@keyframes nile-ring{
+  0%{opacity:0;transform:scale(.5)}
+  25%{opacity:1}
+  100%{opacity:0;transform:scale(1.12)}
+}
+@media(prefers-reduced-motion:reduce){
+  .nile-rider,.nile-ring{display:none}
+  .nile-current{opacity:.55}
+}

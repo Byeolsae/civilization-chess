@@ -1,5 +1,6 @@
 import type { AbilityGame } from './AbilityGame';
 export const POSEIDON_WAVE_MS = 570;
+export const NILE_TRAVEL_MS = 480;
 export const SPHINX_HIT_MS = 400;
 export const BALLISTA_LAUNCH_MS = 800;
 export const BALLISTA_HIT_MS = BALLISTA_LAUNCH_MS + 260;

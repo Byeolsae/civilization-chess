@@ -1,4 +1,4 @@
-import { wavePushDelay, POSEIDON_WAVE_MS } from './skillTiming';
+import { NILE_TRAVEL_MS, wavePushDelay, POSEIDON_WAVE_MS } from './skillTiming';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { Chess, Move, Square } from 'chess.js';
 import { AbilityGame } from './AbilityGame';
@@ -39,7 +39,13 @@ export function useMoveAnimation(board: RefObject<HTMLDivElement | null>, game: 
       if (!origin || !target || !piece) return () => {};
       const a = origin.getBoundingClientRect(), b = target.getBoundingClientRect();
       target.classList.add('piece-in-motion');
-      const animation = piece.animate([
+      const nile = game instanceof AbilityGame && game.loadouts[move.color].passive === 'nile'
+        && move.piece === 'p' && from[1] === to[1] && !wave;
+      const animation = nile ? piece.animate([
+        {transform:`translate(${origin.offsetLeft-target.offsetLeft}px,0)`},
+        {transform:`translate(${(origin.offsetLeft-target.offsetLeft)*.5}px,${-target.offsetHeight*.1}px)`,offset:.5},
+        {transform:'translate(0,0)'},
+      ],{duration:NILE_TRAVEL_MS,easing:'ease-in-out'}) : piece.animate([
         { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` },
         { transform: 'translate(0, 0)' },
       ], { duration: wave ? POSEIDON_WAVE_MS/4 : 280,

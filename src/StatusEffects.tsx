@@ -1,3 +1,4 @@
+import { SandFront } from './SandFront';
 import { CharmHeart } from './CharmHeart';
 import { CitizenCrown } from './WorldEffects';
 import { ShockMark } from './GreekEffects';
@@ -78,7 +79,21 @@ export function PieceStatusEffects({game,square}:{game:AbilityGame;square:Square
   return <>{mark}<span className={`piece-status-effects ${glory>0&&judgment?'alternating-stacks':''}`} aria-hidden="true">{judgment}{effects}{trophies}</span></>;
 }
 export function Sandstorm({game,viewer,flipped}:{game:AbilityGame;viewer:Color;flipped:boolean}) {
-  if(game.state.stormUntil[viewer]<=0||game.state.stormUntil[viewer]<game.state.turns[viewer])return null;
+  const until=game.state.stormUntil[viewer];
+  const active=until>0 && until>=game.state.turns[viewer];
+  const [visible,setVisible]=useState(false);
+  useEffect(()=>{
+    if(active) {
+      setVisible(true);
+      return;
+    }
+    if(!visible) return;
+    const timer=setTimeout(()=>setVisible(false),380);
+    return ()=>clearTimeout(timer);
+  },[active,visible]);
+  if(!active && (!visible || !until))return null;
   const top=(viewer==='w')!==flipped;
-  return <div className={`sandstorm-veil ${top?'top':'bottom'}`} aria-hidden="true"><div className="sand-cloud sand-cloud-back"/><div className="sand-cloud sand-cloud-front"/><div className="sand-grains"/><div className="world-storm">{Array.from({length:24},(_,i)=><i key={i} style={{top:(i*37%100)+"%",animationDelay:i*19+"ms"}}/>)}</div></div>;
+  return <div className={`sandstorm-veil ${top?'top':'bottom'} ${active?'':'is-clearing'}`} aria-hidden="true">
+    <SandFront/>
+  </div>;
 }

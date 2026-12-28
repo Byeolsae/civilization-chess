@@ -1,7 +1,7 @@
 import { GloryAward, GroundSlam, ThunderHit } from './GreekEffects';
 import type { CSSProperties } from 'react';
 import { boardPoint, impactPoint, type SkillEffect } from './skillEffectEvents';
-import { SPHINX_HIT_MS, MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
+import { NILE_TRAVEL_MS, SPHINX_HIT_MS, MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
 import './worldEffects.css';
 
 type Point = {x:number;y:number};
@@ -9,13 +9,40 @@ const at=({x,y}:Point)=>'translate('+x+' '+y+')';
 const delay=(ms:number)=>({animationDelay:ms+'ms'});
 const count=(n:number)=>Array.from({length:n},(_,i)=>i);
 const angle=(a:Point,b:Point)=>Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
-const gold='#ffdc85', red='#9d2933', sea='#1396ac', ivory='#fff9dc';
+const gold='#ffdc85', red='#9d2933', ivory='#fff9dc';
 
 function Burst({ms=0,tint=gold,n=10}:{ms?:number;tint?:string;n?:number}){
   return <g fill={tint} stroke="#512e29" strokeWidth=".8">
     {count(n).map(i=><g key={i} transform={'rotate('+360*i/n+')'}>
       <path className="world-shard" style={delay(ms+17*(i%3))} d={i%2?'M-3 -32L0 -56L3 -32L0 -24Z':'M-4 -28L2 -42L5 -32L1 -24Z'}/>
     </g>)}
+  </g>;
+}
+function NileFlow({from,to}:{from:Point;to:Point}){
+  const direction = Math.sign(to.x-from.x);
+  return <g transform={`translate(${from.x} ${from.y+32}) scale(${direction} 1)`}
+    className="nile-flow" style={{'--nile-travel':NILE_TRAVEL_MS+'ms'} as CSSProperties}>
+    <g className="nile-current">
+      <path fill="#116b83" d="M-32 1Q-5 -12 23 -6T75 -7Q102 -14 123 1Q108 14 67 9T9 8Q-15 10 -32 1Z"/>
+      <path fill="#29baba" d="M-29 1C14 -13 32 9 67 -3Q95 -13 117 2C70 -4 73 16 31 6Q4 0 -29 1Z"/>
+      <path fill="none" stroke="#bafbf1" strokeWidth="2" strokeLinecap="round" d="M-18 3Q0 -1 22 3T55 5M52 -2Q76 -9 91 -7"/>
+    </g>
+    <g className="nile-rider">
+      <g className="nile-crest">
+        <path fill="#136487" d="M-42 5Q-11 0 11 -3Q35 -6 33 -21Q51 -7 33 7Q5 21 -42 5Z"/>
+        <path fill="#29c4c0" d="M-36 6Q-8 9 8 2Q35 1 36 -15Q42 -3 29 5Q6 16 -36 6Z"/>
+        <path fill="#dcfff3" d="M-41 5Q-16 7 -6 2Q3 -2 12 -1Q30 -4 30 -14Q25 -12 25 -17Q30 -25 36 -17Q42 -10 32 -4Q30 1 21 1Q13 6 6 3Q-15 12 -41 5Z"/>
+        <path fill="none" stroke="#a9fff4" strokeWidth="2" strokeLinecap="round" d="M-25 9Q-5 14 15 8M23 7L30 4"/>
+        {[-1,1].map(side=><g key={side} transform={`scale(${side} 1)`}>
+          {[0,1,2].map(i=><circle key={i} className="nile-drop" cx={23+i*4} cy="-5" r={3-i*.5}
+            fill={i===1?'#26b9bf':'#f0ffff'} style={delay(85+i*80+(side===1?100:0))}/>)}
+        </g>)}
+      </g>
+    </g>
+    <g transform="translate(100 3)" fill="none" strokeWidth="2.5">
+      <ellipse className="nile-ring" rx="43" ry="12" stroke="#107c8c"/>
+      <ellipse className="nile-ring" rx="36" ry="9" stroke="#d7fff8" style={delay(NILE_TRAVEL_MS+60)}/>
+    </g>
   </g>;
 }
 function SphinxWard({from,to,ranged}:{from:Point;to:Point;ranged:boolean}){
@@ -181,13 +208,14 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
         <path d="M-17 -28H17V28H-17Z" fill={red} stroke={gold} strokeWidth="2"/>
         <path d="M-10 -14H10M-10 -5H10M-10 4H5" stroke={gold} strokeWidth="3"/>
       </g>)}<Seal kind="legion"/></g><Burst ms={280}/></g>;
-    case 'nile':case 'roads':{
+    case 'nile':return <NileFlow from={from} to={to}/>;
+    case 'roads':{
       if(pts.length>1)return <g>{pts.map((p,i)=><g key={i} transform={at(p)}><path className="world-pop" style={delay((new Set(pts.map(q=>q.x)).size>2?p.x:p.y)*1.15)} d="M-28 1L0 -14L28 1L0 16Z" stroke={gold} fill={red} strokeWidth="3"/></g>)}</g>;
       const l=Math.hypot(to.x-from.x,to.y-from.y);
       return <g transform={at(from)+' rotate('+angle(from,to)+')'}>
-        <path className="world-route" pathLength="1" d={'M0 0Q'+l/2+' -55 '+l+' 0'} stroke={skill==='nile'?sea:red} strokeWidth="13" fill="none"/>
-        <path className="world-route" pathLength="1" d={'M0 0Q'+l/2+' -55 '+l+' 0'} stroke={skill==='nile'?'#9cffff':gold} strokeWidth="5" fill="none"/>
-        <g transform={'translate('+l+' 0)'}><Burst ms={310} tint={skill==='nile'?'#afffff':gold}/></g>
+        <path className="world-route" pathLength="1" d={'M0 0Q'+l/2+' -55 '+l+' 0'} stroke={red} strokeWidth="13" fill="none"/>
+        <path className="world-route" pathLength="1" d={'M0 0Q'+l/2+' -55 '+l+' 0'} stroke={gold} strokeWidth="5" fill="none"/>
+        <g transform={'translate('+l+' 0)'}><Burst ms={310} tint={gold}/></g>
       </g>;
     }
     case 'pyramid':
