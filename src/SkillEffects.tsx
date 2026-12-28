@@ -2,7 +2,7 @@ import { CharmHeart, charmHeartPath } from './CharmHeart';
 import { UnderworldGate, UnderworldSeal } from './UnderworldGate';
 import { slamContact } from './GreekEffects';
 import { TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
-import { WorldEffect } from './WorldEffects';
+import { PyramidBorders, WorldEffect } from './WorldEffects';
 import { passiveVisuals } from './passiveVisuals';
 import { MarsStrike } from './MarsStrike';
 import { VestaEffect } from './VestaFlame';
@@ -464,7 +464,9 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     }
     const point = boardPoint(square, flipped), origin = boardPoint(effect.from, flipped);
     return createPortal(<svg className="ground-fx-layer" viewBox={`${point.x-50} ${point.y-50} 100 100`} aria-hidden="true"><GroundFracture x={origin.x} y={origin.y}/></svg>, cell, `${effect.id}-${square}`);
-  }))}<div ref={layer} className="skill-effects" aria-live="polite" aria-atomic="true">
+  }))}
+  {game instanceof AbilityGame && <PyramidBorders game={game} flipped={flipped} playing={playing}/>}
+  <div ref={layer} className="skill-effects" aria-live="polite" aria-atomic="true">
     <span className="sr-only">{translateUi(announcement)}</span>
     <svg viewBox="0 0 800 800" aria-hidden="true" className="skill-fx-svg">
       {game instanceof AbilityGame && game.state.zones.filter(z=>z.kind==='siege').map(zone=>

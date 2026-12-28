@@ -1,3 +1,4 @@
+import { PyramidBorders } from './WorldEffects';
 import DuelArena from './DuelArena';
 import { translateUi, useLocale } from './i18n';
 import { reviewPosition } from './reviewPosition';
@@ -54,6 +55,7 @@ export default function MatchReview({ game, players, initialPly, flipped, viewer
           {translateUi(fogged && <span className="review-fog"/>)}<>{translateUi(column === 0 && <span className="review-rank">{translateUi(rank)}</span>)}{translateUi(row === 7 && <span className="review-file">{translateUi(file)}</span>)}</>
         </div>;
       })))}
+      {variant && <PyramidBorders game={variant} flipped={orientation}/>}
     </div>
     </div>
     {translateUi(playerStrip(orientation ? 'b' : 'w'))}

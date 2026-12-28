@@ -1,3 +1,4 @@
+import type { AbilityGame } from './AbilityGame';
 import { GloryAward, GroundSlam, ThunderHit } from './GreekEffects';
 import { useId, type CSSProperties } from 'react';
 import { boardPoint, impactPoint, type SkillEffect } from './skillEffectEvents';
@@ -18,13 +19,46 @@ function Burst({ms=0,tint=gold,n=10}:{ms?:number;tint?:string;n?:number}){
     </g>)}
   </g>;
 }
-function PyramidBlessing({center,tiles}:{center:Point;tiles:Point[]}) {
-  const clip = useId();
+function pyramidBounds(tiles:Point[]) {
   // Placement at an edge can protect a 2×2 or 2×3 area.
   const xs = tiles.map(p=>p.x), ys = tiles.map(p=>p.y);
   const left = Math.min(...xs)-45, right = Math.max(...xs)+45;
   const top = Math.min(...ys)-45, bottom = Math.max(...ys)+45;
   const bounds = {x:left,y:top,width:right-left,height:bottom-top,rx:9};
+  return {left,right,top,bottom,bounds};
+}
+
+export function PyramidBorders({game,flipped,playing=[]}:{
+  game:AbilityGame;flipped:boolean;playing?:SkillEffect[];
+}) {
+  const zones = game.state.zones.filter(z=>z.kind==='pyramid');
+  if (!zones.length) return null;
+  return <svg className="pyramid-borders" viewBox="0 0 800 800" aria-hidden="true">
+    {zones.map(zone=>{
+      const forming = playing.some(e=>e.skill==='pyramid' && e.to===zone.center);
+      return <PyramidRim key={zone.id} forming={forming} tiles={zone.squares.map(s=>boardPoint(s,flipped))}/>;
+    })}
+  </svg>;
+}
+
+function PyramidRim({tiles,forming}:{tiles:Point[];forming:boolean}) {
+  const {left,right,top,bottom,bounds} = pyramidBounds(tiles);
+  return <g className={forming ? "pyramid-rim is-forming" : "pyramid-rim"} fill="none">
+      <rect {...bounds} stroke="#8a5726" strokeWidth="5"/>
+      <rect {...bounds} stroke={gold} strokeWidth="3"/>
+      <rect x={left+6} y={top+6} width={right-left-12} height={bottom-top-12} rx="5" stroke="#fff2b0" strokeWidth="1.5"/>
+      {[left,right].flatMap((x,i)=>[top,bottom].map((y,j)=>
+        <g key={i*2+j} transform={`translate(${x} ${y}) scale(${i?-1:1} ${j?-1:1})`}>
+          <path fill="#15494a" stroke={gold} strokeWidth="2" d="M0 38V0H38L19 8 8 19Z"/>
+          <path fill="#ffd76e" d="M6 6L23 10 10 23Z"/>
+          <path fill="#147679" stroke="#fff4ae" strokeWidth="2" d="M11 11L24 15 28 28 15 24Z"/>
+        </g>))}
+    </g>;
+}
+
+function PyramidBlessing({center,tiles}:{center:Point;tiles:Point[]}) {
+  const clip = useId();
+  const {bounds} = pyramidBounds(tiles);
   return <g className="pyramid-rite">
     <defs><clipPath id={clip}><rect {...bounds}/></clipPath></defs>
     <g clipPath={`url(#${clip})`}>
@@ -36,17 +70,6 @@ function PyramidBlessing({center,tiles}:{center:Point;tiles:Point[]}) {
       </g>
       <rect {...bounds} className="pyramid-wave" fill="#ffd24a" fillOpacity=".14" stroke="#fff4b1"
         strokeWidth="4" style={{transformOrigin:`${center.x}px ${center.y}px`}}/>
-    </g>
-    <g className="pyramid-rim" fill="none">
-      <rect {...bounds} stroke="#8a5726" strokeWidth="5"/>
-      <rect {...bounds} stroke={gold} strokeWidth="3"/>
-      <rect x={left+6} y={top+6} width={right-left-12} height={bottom-top-12} rx="5" stroke="#fff2b0" strokeWidth="1.5"/>
-      {[left,right].flatMap((x,i)=>[top,bottom].map((y,j)=>
-        <g key={i*2+j} transform={`translate(${x} ${y}) scale(${i?-1:1} ${j?-1:1})`}>
-          <path fill="#15494a" stroke={gold} strokeWidth="2" d="M0 38V0H38L19 8 8 19Z"/>
-          <path fill="#ffd76e" d="M6 6L23 10 10 23Z"/>
-          <path fill="#147679" stroke="#fff4ae" strokeWidth="2" d="M11 11L24 15 28 28 15 24Z"/>
-        </g>))}
     </g>
   </g>;
 }
