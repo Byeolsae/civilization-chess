@@ -16,7 +16,7 @@ import MatchHistory from './MatchHistory';
 import BoardTerrain from './BoardTerrain';
 import GameAnalysis from './GameAnalysis';
 import MatchReview from './MatchReview';
-import CooldownBadge from './CooldownBadge';
+import { BoardCooldown } from './CooldownBadge';
 import VictoryScene from './VictoryScene';
 import EvaluationBar from './EvaluationBar';
 import { useOnlineRoom } from './useOnlineRoom';
@@ -565,7 +565,6 @@ function GameSession({online,practice,onReset,onExit}: {
                 const possible = moves.some(move => move.to === square); const abilityNote = game instanceof AbilityGame ? game.squareNote(square) : ''; const viewer = settings.mode !== 'local' ? settings.humanColor : game.turn(); const fogged = game instanceof AbilityGame && game.state.stormUntil[viewer] > 0 && game.state.stormUntil[viewer] >= game.state.turns[viewer] && (viewer === 'w' ? rank >= 5 : rank <= 4);
                 const markerNote = abilityNote.split(' · ').filter(note => !note.startsWith('성화 ') && !note.startsWith('영광 ') && !note.startsWith('재사용 ') && !note.startsWith('심판 ') && !note.startsWith('탑승 ') && !['행동불가', '무장해제', '매혹', '추가 목숨', '사막', '피라미드', '도로', '포위망'].includes(note)).join(' · ');
                 const cooldownUnit = game instanceof AbilityGame ? game.unit(square) : undefined;
-                const cooldownTurns = game instanceof AbilityGame && cooldownUnit ? Math.max(0, cooldownUnit.cooldownUntil - game.state.turns[cooldownUnit.owner]) : 0;
                 const checked = piece?.type === 'k' && piece.color === game.turn() && game.isCheck();
                 return <button key={square} type="button" data-square={square} data-queued={queued?.from===square||queued?.to===square}
                   className={`square ${placementArea.includes(square) ? 'placement-preview' : ''} ${flameChoices.some(a=>a.to===square) ? 'vesta-choice' : activeTarget.valid.has(square) ? 'active-target' : ''} ${activeTarget.chosen.has(square) ? 'judgment-chosen' : ''} ${activeTarget.area.includes(square) ? 'active-area' : ''} ${(file.charCodeAt(0) - 97 + rank) % 2 === 1 ? 'dark' : 'light'} ${selected === square ? 'selected' : ''} ${highlightsSquare(lastMove, square) ? 'last-move' : ''} ${checked ? 'in-check' : ''} ${piece?.color === game.turn() && humanTurn ? 'can-drag' : ''} ${dragVisual?.from === square ? 'drag-origin' : ''} ${dragVisual?.over === square ? 'drop-target' : ''}`}
@@ -596,7 +595,7 @@ function GameSession({online,practice,onReset,onExit}: {
                   {translateUi(activeTarget.area.includes(square) && <span className="target-mark" />)}{translateUi(column === 0 && <span className="rank-label">{translateUi(rank)}</span>)}
                   {translateUi(row === 7 && <span className="file-label">{translateUi(file)}</span>)}
                   {translateUi(!fogged && piece && <Piece key={`${square}-${piece.type}-${piece.color}`} type={piece.type} color={piece.color} civilization={players[piece.color]} revived={game instanceof AbilityGame ? game.unit(square)?.revived : undefined} lives={game instanceof AbilityGame ? game.unit(square)?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[piece.color].piece : undefined} />)}
-                  {translateUi(!fogged && game instanceof AbilityGame && <PieceStatusEffects game={game} square={square} />)}{translateUi(!fogged && cooldownTurns > 0 && <span className="board-cooldown"><CooldownBadge turns={cooldownTurns}/></span>)}{translateUi(markerNote && !fogged && <span className="ability-marker">{translateUi(markerNote)}</span>)}{translateUi(possible && <span className={piece ? 'capture-ring' : 'move-dot'} />)}
+                  {translateUi(!fogged && game instanceof AbilityGame && <PieceStatusEffects game={game} square={square} />)}{translateUi(!fogged && cooldownUnit && game instanceof AbilityGame && <BoardCooldown game={game} unit={cooldownUnit}/>)}{translateUi(markerNote && !fogged && <span className="ability-marker">{translateUi(markerNote)}</span>)}{translateUi(possible && <span className={piece ? 'capture-ring' : 'move-dot'} />)}
                 </button>;
               })))}
               {translateUi(game instanceof AbilityGame && <Sandstorm game={game} viewer={settings.mode !== 'local' ? settings.humanColor : game.turn()} flipped={flipped} />)}

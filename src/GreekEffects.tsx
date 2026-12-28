@@ -44,6 +44,11 @@ export function GroundSlam({dark,x,y}:{dark:boolean;x:number;y:number}){
           <path d="M-9 0L-42 -30L-30 -6L-48 -10L-27 4L-8 3M5 0L37 -36L30 -10L56 -20L35 2L15 5Z" fill="#ffda84" stroke="#9e5524"/>
           <path d="M-18 2L-3 6L-11 20L5 12L15 33L12 12L29 17L17 4Z" fill="#523927" stroke="none"/>
         </g>
+        {[-1,1].map(dir=><g key={dir} transform={"scale("+dir+" 1)"}>
+          {[0,1,2].map(i=><g key={i} transform={"rotate("+(i*29-22)+")"}>
+            <path className="slam-stone" style={{animationDelay:MINOTAUR_HIT_MS+i*32+"ms"}} d="M-5 -3L1 -7L6 -1L4 5L-4 3Z" fill={i===1?"#c79862":"#705244"} stroke="#392c2b" strokeWidth="1.5"/>
+          </g>)}
+        </g>)}
         <g className="slam-knuckles" fill={skin}>
           <path className="slam-streak" d="M-17 -59V-96M-3 -65V-116M13 -60V-88" stroke="#ffdf91" strokeLinecap="round"/>
           <g strokeLinecap="round" strokeWidth="2.8">

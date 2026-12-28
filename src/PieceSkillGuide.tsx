@@ -15,7 +15,7 @@ export function PieceSkillGuide({ game, square, players, mode, cargo, onCargo }:
   if (!info || !p) return null;
   const card = skills[players[p.owner]].piece.find(s => s.id === info.skill);
   return <section className="piece-skill-guide" aria-label={translateUi("선택한 기물 스킬")}>
-    <div className="piece-skill-heading"><strong>{translateUi(square)} {translateUi(pieceNames[p.type])} · {translateUi(card?.name ?? abilityNames[info.skill])}</strong><span role="status">{translateUi(info.cooldown > 0 ? <CooldownBadge turns={info.cooldown}/> : info.status)}</span></div>
+    <div className="piece-skill-heading"><strong>{translateUi(square)} {translateUi(pieceNames[p.type])} · {translateUi(card?.name ?? abilityNames[info.skill])}</strong><span role="status">{translateUi(info.cooldown > 0 ? <CooldownBadge turns={info.cooldown} total={game.skillCooldown(p.owner,info.skill)}/> : info.status)}</span></div>
     <p>{translateUi(info.timing)}</p>
     {translateUi(info.skill === 'trojan' && <p>{translateUi("탑승 ")}{translateUi(info.cargo.length)}{translateUi("/4 · 주변 8칸")}</p>)}
 

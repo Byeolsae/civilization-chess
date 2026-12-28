@@ -1,6 +1,26 @@
-.cooldown-badge{position:relative;display:inline-grid;place-items:center;width:30px;height:32px;flex-shrink:0;vertical-align:middle;color:#ffe4a2;filter:drop-shadow(0 1px 2px #0009)}
-.cooldown-badge svg{position:absolute;inset:0;width:100%;height:100%;fill:#18202bef;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.cooldown-badge text{font:800 14px ui-sans-serif,system-ui;fill:#fff6dd;stroke:none}
+.cooldown-badge{
+  display:inline-grid;
+  place-items:center;
+  width:30px;
+  aspect-ratio:1;
+  flex-shrink:0;
+  vertical-align:middle;
+  filter:drop-shadow(0 1px 1px #0006);
+}
+.cooldown-badge svg{display:block;width:100%;height:100%}
+.cooldown-badge .cooldown-track{stroke:#647080}
+.cooldown-badge .cooldown-lit{stroke:#ffcf68;transition:stroke .22s ease-out}
+.cooldown-badge text{
+  font:800 22px ui-sans-serif,system-ui;
+  font-variant-numeric:tabular-nums;
+  fill:#fff6dd;
+  stroke:none;
+}
+.cooldown-number{animation:cooldown-step .22s ease-out}
 .board-cooldown{position:absolute;right:3%;top:3%;z-index:4;pointer-events:none;line-height:0}
-.board-cooldown .cooldown-badge{width:clamp(17px,32cqw,26px);height:auto;aspect-ratio:1}
-.app-shell .skill-rail .cooldown-badge{width:30px;height:32px}
+.board-cooldown .cooldown-badge{width:clamp(17px,32cqw,26px)}
+@keyframes cooldown-step{from{opacity:.55}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .cooldown-number{animation:none}
+  .cooldown-badge .cooldown-lit{transition:none}
+}

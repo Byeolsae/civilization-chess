@@ -48,3 +48,6 @@
 
 .sparta-intact{opacity:0;animation:hold-shield var(--block-hit) steps(1) backwards}
 @keyframes hold-shield{from{opacity:1}to{opacity:0}}
+
+.slam-stone{animation:slam-stone .53s both}
+@keyframes slam-stone{0%{opacity:0;transform:translate(12px,0)}18%{opacity:1}48%{transform:translate(44px,-38px) rotate(85deg)}100%{opacity:0;transform:translate(67px,12px) rotate(185deg) scale(.5)}}

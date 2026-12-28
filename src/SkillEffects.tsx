@@ -507,25 +507,42 @@ function JudgmentDeath({x,y,src}:{x:number;y:number;src?:string}) {
   </g>;
 }
 
-function GroundFracture({x,y}:{x:number;y:number}) {
-  const cracks = [-1,1].flatMap(side=>{
-    const {hitX,hitY}=slamContact(x,y,side);
-    const start='M'+hitX+' '+hitY+'L';
-    return side<0 ? [
-      start+'-78 27 -69 12 -90 -3 -79 -40 -98 -76 -132 -100',
-      start+'-70 64 -89 57 -101 79 -135 90',
-      start+'-34 75 -44 93 -27 111 -32 140',
-      start+'-21 27 -38 4 -29 -22 -58 -56 -64 -108',
-    ] : [
-      start+'74 22 63 8 81 -19 78 -48 104 -76 129 -130',
-      start+'79 67 96 53 130 72 146 66',
-      start+'31 76 48 94 37 119 51 143',
-      start+'23 36 31 16 17 -16 49 -46 53 -84 84 -111',
-    ];
-  });
-  return <g transform={`translate(${x} ${y})`} className="ground-fracture" style={{animationDelay:MINOTAUR_HIT_MS+"ms"}}>
-    {cracks.map((d,i)=><g key={d} style={{animationDelay:`${MINOTAUR_HIT_MS+(i%4)*19}ms`}} className="ground-crack"><path className="ground-crack-edge" d={d} pathLength="1"/><path className="ground-crack-core" d={d} pathLength="1"/></g>)}
-    {Array.from({length:7},(_,i)=>{const a=i*2.399;return <path key={i} className="ground-debris" d="M-5 -3L2 -6 6 1 1 5Z" style={{'--debris-x':`${Math.cos(a)*(26+i%4*12)}px`,'--debris-y':`${Math.sin(a)*45+14}px`,'--debris-turn':`${i*39}deg`,animationDelay:`${MINOTAUR_HIT_MS+80+i%4*35}ms`} as CSSProperties}/>;})}
+// Each square clips this same field beneath its piece. Use the same contacts
+// and clock as the fists so the cracks line up across tile boundaries.
+function GroundFracture({x,y}:Point) {
+  const id=useId();
+  return <g transform={'translate('+x+' '+y+')'} className="ground-fracture" style={{'--hit':MINOTAUR_HIT_MS+'ms'} as CSSProperties}>
+    {[-1,1].map(side=>{
+      const {hitX,hitY}=slamContact(x,y,side);
+      const clip=id+'-split-'+side;
+      const start='M'+hitX+' '+hitY+'L';
+      const rifts=side<0 ? [
+        start+'-82 14 -75 -1 -103 -36 -99 -60 -136 -114 -95 -62 -98 -38 -67 -2 -73 12 -46 41Z',
+        start+'-56 5 -40 -22 -64 -54 -53 -83 -72 -133 -49 -84 -59 -55 -32 -23 -46 8 -44 44Z',
+        start+'-86 49 -99 35 -144 40 -100 39 -88 57 -53 58Z',
+        start+'-76 76 -71 95 -113 135 -64 96 -67 77 -42 54Z',
+        start+'-17 63 4 57 23 70 52 48 48 40 23 64 6 50 -15 54 -44 39Z'
+      ] : [
+        start+'72 15 64 -7 90 -45 83 -73 129 -130 88 -72 96 -44 72 -5 82 18 58 51Z',
+        start+'32 13 40 -17 10 -53 21 -83 4 -142 25 -82 16 -54 48 -18 42 13 59 45Z',
+        start+'83 41 110 58 145 41 110 63 86 50 54 57Z',
+        start+'64 86 53 98 85 142 46 98 56 84 44 49Z',
+        start+'23 78 24 99 -5 139 18 98 15 75 47 42Z'
+      ];
+      return <g key={side}>
+        <defs><clipPath id={clip}><circle cx={hitX} cy={hitY} r="225" style={{transformOrigin:hitX+"px "+hitY+"px"}} className="ground-spread"/></clipPath></defs>
+        <g clipPath={'url(#'+clip+')'}>
+          <path className="ground-branches" d={side<0?
+            'M-98 -37L-124 -30L-145 -48M-52 -81L-30 -90L-13 -121M-72 76L-104 82L-130 110M-46 6L-27 4L-11 -15':
+            'M91 -44L118 -31L141 -58M14 -53L-10 -64L-18 -89M61 86L92 99L130 87M77 16L109 4L121 -16'}/>
+          {rifts.map((d,i)=><path key={i} d={d} className="ground-rift"/>)}
+          <g transform={'translate('+hitX+' '+hitY+')'}>
+            <path fill="#302323" d="M-25 -5L-10 -13L9 -10L28 1L12 12L-11 9Z"/>
+            <path className="ground-flash" d="M-26 -4L-9 -10L12 -7L23 1L8 6L-10 4Z"/>
+          </g>
+        </g>
+      </g>;
+    })}
   </g>;
 }
 
