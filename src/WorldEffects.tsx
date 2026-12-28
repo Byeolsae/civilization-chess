@@ -118,7 +118,6 @@ function Seal({kind}:{kind:string}){
     <path d="M-45 0Q0 -47 45 0Q0 41 -45 0ZM-35 -24Q-6 -44 39 -23M-8 16V35L4 23M13 14Q41 38 41 16Q38 9 32 17"/>
     <circle r="15" fill={gold}/><circle r="9" fill="#142b44"/>
   </g>;
-  if(kind==='pyramid')return <g stroke={gold} strokeWidth="3"><path fill="#91522d" d="M0 -43L46 31H-46Z"/><path fill={gold} d="M0 -43L46 31H16Z"/><path d="M-13 -21H13" stroke="white"/></g>;
   if(kind==="answer")return <path d="M-17 0L-3 15L18 -16" stroke="#ffed88" strokeWidth="8" fill="none"/>;
   return null;
 }
@@ -147,12 +146,16 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
         <g transform={'translate('+l+' 0)'}><Burst ms={310} tint={skill==='nile'?'#afffff':gold}/></g>
       </g>;
     }
-    case 'pyramid':case 'legion':case 'democracy':case 'sphinx':case 'answer':
+    case 'pyramid':
+      // BoardTerrain draws the center. Light the perimeter on the same frame.
+      return <g>{pts.map((p,i)=>e.squares[i]!==e.to&&<g key={i} transform={at(p)}>
+        <path className="pyramid-border" d="M-45 -30V-45H-30M30 -45H45V-30M45 30V45H30M-30 45H-45V30" stroke={gold} strokeWidth="6" fill="none"/>
+      </g>)}</g>;
+    case 'legion':case 'democracy':case 'sphinx':case 'answer':
       return <g>{skill==='democracy'&&here(<Burst/>)}{pts.map((p,i)=><g key={i} transform={at(p)}>
-        {skill==='pyramid'&&e.squares[i]!==e.to?<path className="world-pop" style={delay(230)} d="M-45 -30V-45H-30M30 -45H45V-30M45 30V45H30M-30 45H-45V30" stroke={gold} strokeWidth="6" fill="none"/>:
         <g className="world-pop" style={delay(Math.min(5,i)*55)}>
           {skill==='democracy'?<DemocracyCrown/>:<Seal kind={skill}/>}
-        </g>}
+        </g>
       </g>)}</g>;
     case 'olympics':case 'glory':return here(<><GloryAward bonus={skill==='olympics'}/>{skill==='olympics'&&<Burst ms={515} n={16}/>}</>);
     case 'ballista':return <g>
