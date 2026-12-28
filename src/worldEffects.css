@@ -138,12 +138,24 @@
   .pyramid-rays,.pyramid-wave{display:none}
 }
 
-.road-front{animation:road-front linear both}
-.road-dust{filter:blur(6px)}
-@keyframes road-front{
-  0%{opacity:0;transform:translateX(0)}
-  7%,94%{opacity:1}
-  100%{opacity:0;transform:translateX(800px)}
+.road-tap{animation:road-tap 145ms var(--road-hit) ease-out both}
+.road-grit{animation:road-grit 215ms var(--road-hit) ease-out both;filter:blur(3px)}
+.road-chips{animation:road-chips 230ms var(--road-hit) ease-out both}
+@keyframes road-tap{
+  0%{opacity:0;transform:scaleX(.4)}
+  15%{opacity:1;transform:scaleX(1)}
+  100%{opacity:0;transform:scaleX(1.11)}
+}
+@keyframes road-grit{
+  0%{opacity:0;transform:scale(.6)}
+  20%{opacity:.68}
+  100%{opacity:0;transform:translateY(14px) scale(1.35)}
+}
+@keyframes road-chips{
+  0%{opacity:0}
+  12%{opacity:1}
+  55%{transform:translateY(13px) scaleX(1.25)}
+  100%{opacity:0;transform:translateY(5px) scaleX(1.45)}
 }
 .road-trail{animation:road-trail var(--road-flight) ease-in-out both;stroke-dasharray:38 145}
 @keyframes road-trail{
@@ -158,4 +170,4 @@
   56%{opacity:1;transform:scale(1)}
   100%{opacity:0;transform:scale(1.1)}
 }
-@media(prefers-reduced-motion:reduce){.road-front,.road-trail{display:none}}
+@media(prefers-reduced-motion:reduce){.road-impact,.road-trail{display:none}}

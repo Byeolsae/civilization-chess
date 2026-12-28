@@ -1,5 +1,5 @@
 import { LegionBadge } from './Legion';
-import { ROAD_TILE_MS } from './skillTiming';
+import { ROAD_TILE_MS, roadDelayMs } from './skillTiming';
 import { translateUi } from './i18n';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Square } from 'chess.js';
@@ -49,20 +49,20 @@ export default function BoardTerrain({game,square,row,column,flipped}:{game:Abil
   // The shoulder is visual only; roads retain their original movement area.
   const roadMask = desertTerrainMask(square,roads,flipped)?.replaceAll('30%', '5%').replaceAll('90%', '20%');
   const hasRoad = !!roadMask;
-  const previousRoad = useRef(hasRoad);
-  const [roadConstruction,setRoadConstruction] = useState<{delay:number;axis:"row"|"column"}|null>(null);
+  const previousRoad = useRef({hasRoad,road});
+  const [roadConstruction,setRoadConstruction] = useState<number|null>(null);
   useLayoutEffect(()=>{
-    const justPlaced=hasRoad&&!previousRoad.current&&game.history().length===0;
-    previousRoad.current=hasRoad;
+    const justPlaced=((hasRoad&&!previousRoad.current.hasRoad)||(road&&!previousRoad.current.road))&&game.history().length===0;
+    previousRoad.current={hasRoad,road};
     if(!justPlaced){setRoadConstruction(null);return;}
     // Follow the road's length rather than spreading out from the clicked tile.
     const zone=[...game.state.zones].reverse().find(z=>z.kind==='road'&&z.squares.some(s=>Math.abs(s.charCodeAt(0)-square.charCodeAt(0))<=1&&Math.abs(Number(s[1])-Number(square[1]))<=1));
     const axis=new Set(zone?.squares.map(s=>s[0])).size>2?'row':'column';
-    const delay=(axis==='row'?column:row)*ROAD_TILE_MS;
-    setRoadConstruction({delay,axis});
+    const delay=roadDelayMs(axis==='row'?column:row);
+    setRoadConstruction(delay);
     const timer=setTimeout(()=>setRoadConstruction(null),delay+ROAD_TILE_MS+40);
     return ()=>clearTimeout(timer);
-  },[hasRoad]);
+  },[hasRoad,road]);
   const unit = game.unit(square);
   const legion = !!unit?.legion && unit.type === 'p';
   const linked = (offset:number) => {
@@ -83,9 +83,9 @@ export default function BoardTerrain({game,square,row,column,flipped}:{game:Abil
     50+100*direction*(Number(square[1])-Number(source[1]))
   ].join('% ')+'%' : '50% 50%';
   return <>
-    {roadMask && <span className={`passive-road ${road?'':'road-shoulder'} ${roadConstruction?'is-paving paving-'+roadConstruction.axis:''}`}
+    {roadMask && <span className={`passive-road ${road?'':'road-shoulder'} ${roadConstruction!==null?'is-paving':''}`}
       style={{backgroundPosition:`${column%2*100}% ${row%2*100}%`,maskImage:roadMask,WebkitMaskImage:roadMask,
-        '--paving-delay':`${roadConstruction?.delay??0}ms`,'--tile-time':`${ROAD_TILE_MS}ms`} as CSSProperties} aria-hidden="true">
+        '--paving-delay':`${roadConstruction??0}ms`,'--tile-time':`${ROAD_TILE_MS}ms`} as CSSProperties} aria-hidden="true">
       {curbs.map(angle=><i key={angle} className="road-curb" style={{'--curb-angle':angle+'deg'} as CSSProperties}/>)}
     </span>}
     {translateUi(blessing && <span ref={glow} className="pyramid-blessing" style={{'--blessing-delay':`${-((row*3+column*5)%11)/3}s`} as CSSProperties} aria-hidden="true"><i/><i/><i/></span>)}

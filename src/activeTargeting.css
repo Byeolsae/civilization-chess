@@ -38,10 +38,15 @@
 @media(prefers-reduced-motion:reduce){.passive-pyramid.is-building img{animation:none}}
 
 
-.passive-road.is-paving{animation:road-lay var(--tile-time) var(--paving-delay) linear both}
-.paving-row{--road-clip:inset(0 100% 0 0)}
-.paving-column{--road-clip:inset(0 0 100% 0)}
-@keyframes road-lay{from{clip-path:var(--road-clip)}to{clip-path:inset(0)}}
+.passive-road.is-paving{animation:road-lay var(--tile-time) var(--paving-delay) both}
+/* The 40% contact frame shares its timing with the curb flash and stone tap. */
+@keyframes road-lay{
+  0%{opacity:0;transform:translateY(-21%) scale(.87);animation-timing-function:ease-in}
+  20%{opacity:1}
+  40%{transform:translateY(0) scale(1);filter:brightness(1.32)}
+  60%{transform:translateY(-3%) scale(.99);filter:brightness(1.04)}
+  100%{transform:none;filter:none}
+}
 .road-curb{
   position:absolute;inset:0;
   background:linear-gradient(to bottom,#68261e 0 2%,#af3b29 2% 5%,#f2ca78 5% 7%,#714f32 7% 8%,transparent 8%);

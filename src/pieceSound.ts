@@ -1,3 +1,4 @@
+import { roadHitMs } from './skillTiming';
 import type { Color, Move } from 'chess.js';
 import { audioContext } from './musicOutput';
 
@@ -81,6 +82,35 @@ export async function playSounds(names: Sound[]) {
       start += buffer.duration;
     }
   } catch { /* Missing audio must not interrupt a match. */ }
+}
+
+// Short, dry stone contacts. Schedule all eight taps on the audio clock.
+export function playRoadPaving() {
+  try {
+    const ctx=audioContext();
+    if(ctx.state!=='running') return;
+    const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.095),ctx.sampleRate);
+    const samples=buffer.getChannelData(0);
+    let low=0;
+    for(let i=0;i<samples.length;i++){
+      const t=i/ctx.sampleRate;
+      const noise=Math.random()*2-1;
+      low+=(noise-low)*.34;
+      const body=Math.sin(2*Math.PI*318*t)+.55*Math.sin(2*Math.PI*715*t);
+      samples[i]=.18*body*Math.exp(-62*t)+(.42*low+.2*noise)*Math.exp(-123*t);
+    }
+    const start=ctx.currentTime;
+    const taps=Array.from({length:8},(_,i)=>{
+      const tap=ctx.createBufferSource();
+      tap.buffer=buffer;
+      tap.playbackRate.value=i===7?.78:i%2?1.12:.96;
+      tap.connect(ctx.destination);
+      tap.onended=()=>tap.disconnect();
+      tap.start(start+roadHitMs(i)/1000);
+      return tap;
+    });
+    return ()=>taps.forEach(tap=>tap.stop());
+  } catch { /* Audio availability never affects gameplay. */ }
 }
 
 // Short wooden crack over a descending low-frequency impact.

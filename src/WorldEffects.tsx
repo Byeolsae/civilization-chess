@@ -5,7 +5,7 @@ import type { AbilityGame } from './AbilityGame';
 import { GloryAward, GroundSlam, ThunderHit } from './GreekEffects';
 import { useId, type CSSProperties } from 'react';
 import { boardPoint, impactPoint, type SkillEffect } from './skillEffectEvents';
-import { ROAD_TILE_MS, ROAD_LEAP_MS, NILE_TRAVEL_MS, SPHINX_HIT_MS, MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
+import { roadHitMs, ROAD_LEAP_MS, NILE_TRAVEL_MS, SPHINX_HIT_MS, MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
 import './worldEffects.css';
 
 type Point = {x:number;y:number};
@@ -81,18 +81,19 @@ function RoadConstruction({tiles}:{tiles:Point[]}) {
   const horizontal = new Set(tiles.map(p=>p.x)).size>2;
   const start = Math.min(...tiles.map(p=>horizontal?p.y:p.x))-50;
   return <g transform={horizontal?`translate(0 ${start})`:`translate(${start+200} 0) rotate(90)`}>
-    <g className="road-front" style={{animationDuration:ROAD_TILE_MS*8+'ms'}}>
-      <g className="road-dust">
-        {count(24).map(i=><ellipse key={i} cx={-8-i*13%30} cy={i*8+8} rx={13+i%4*3} ry={10+i%5}
-          fill={i%3?'#e7c596':'#fce5b1'} opacity=".46"/>)}
-      </g>
-      {[7,193].map(y=><g key={y} transform={`translate(0 ${y})`}>
-        <path d="M-91 0L-9 -3 0 0 -9 3Z" fill="#ffec9a"/>
-        <path d="M-19 0L-9 -8 3 0 -9 8Z" fill="#ffdc78" stroke="#fff9dc" strokeWidth="2"/>
+    {count(8).map(i=><g key={i} transform={`translate(${i*100+50} 100)`}
+      style={{'--road-hit':roadHitMs(i)+'ms'} as CSSProperties} className="road-impact">
+      {[-1,1].map(side=><g key={side} transform={`scale(1 ${side}) translate(0 96)`}>
+        <path className="road-tap" d="M-50 0L0 -4L50 0L0 4Z" fill="#ffefb5"/>
+        <g className="road-grit" fill="#f3d9a8">
+          <ellipse cx="-18" cy="3" rx="19" ry="7"/>
+          <ellipse cx="9" cy="6" rx="15" ry="9"/>
+          <ellipse cx="27" cy="2" rx="12" ry="5"/>
+        </g>
+        <path className="road-chips" fill="#c59050" stroke="#67472b" strokeWidth="1.2"
+          d="M-29 7l7 -3 3 6 -6 3Z M6 13l5 -3 3 4 -5 3Z M25 6l5 -4 5 5 -6 3Z"/>
       </g>)}
-      {count(14).map(i=><path key={i} transform={`translate(${-i*23%59} ${13+i*29%175})`}
-        fill={i%3?'#fff5cd':'#72553a'} d="M-4 0L0 -3 4 0 0 3Z"/>)}
-    </g>
+    </g>)}
   </g>;
 }
 

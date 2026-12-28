@@ -8,7 +8,7 @@ import { passiveVisuals } from './passiveVisuals';
 import { MarsStrike } from './MarsStrike';
 import { VestaEffect } from './VestaFlame';
 import SiegeWall from './SiegeWall';
-import { playThunder, playChargeImpact } from './pieceSound';
+import { playThunder, playChargeImpact, playRoadPaving } from './pieceSound';
 import { MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
 import BallistaShot from './BallistaShot';
 import { SPHINX_HIT_MS, BALLISTA_EFFECT_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, BALLISTA_DESTRUCTION_MS, BALLISTA_COOLDOWN_FADE_MS, POSEIDON_WAVE_MS, POSEIDON_RETURN_MS, POSEIDON_EFFECT_MS } from './skillTiming';
@@ -166,6 +166,11 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     const fill=trophy?.animate([{opacity:.25,transform:'scale(.7)'},{opacity:1,transform:'scale(1.5)'},{opacity:1,transform:'scale(1)'}],{duration:320,delay:345,fill:'backwards'});
     return ()=>{appear?.cancel();fill?.cancel()};
   },[award]);
+  const paving=[...playing].reverse().find(e=>e.skill==='roads' && e.squares.length>1);
+  useLayoutEffect(()=>{
+    if(!paving || layer.current?.closest('.live-demo-stage'))return;
+    if(parseMediaPreferences(localStorage.getItem(MEDIA_SETTINGS_KEY)).moveSound) return playRoadPaving();
+  },[paving]);
   const strike=[...playing].reverse().find(e=>e.skill==='guard-block'||e.skill==='zeus'||e.skill==='minotaur'||(e.skill==='shield'&&e.victim));
   useLayoutEffect(()=>{
     if(!strike || layer.current?.closest('.live-demo-stage'))return;

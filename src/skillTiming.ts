@@ -1,6 +1,8 @@
 import type { AbilityGame } from './AbilityGame';
 export const POSEIDON_WAVE_MS = 570;
-export const ROAD_TILE_MS = 145;
+export const ROAD_TILE_MS = 150;
+export const roadDelayMs = (step:number) => step*104;
+export const roadHitMs = (step:number) => roadDelayMs(step)+ROAD_TILE_MS*.4;
 export const ROAD_LEAP_MS = 460;
 export const NILE_TRAVEL_MS = 480;
 export const SPHINX_HIT_MS = 400;
