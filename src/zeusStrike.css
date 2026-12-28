@@ -1,0 +1,32 @@
+.zeus-channel {
+  animation:zeus-fade 330ms var(--hit) forwards;
+  filter:drop-shadow(0 0 4px #2369ff);
+}
+.zeus-channel path {
+  stroke-dasharray:1;
+  animation:zeus-travel var(--travel) var(--cast) linear both;
+}
+.zeus-aim {animation:zeus-aim var(--hit) ease-in both;filter:drop-shadow(0 1px 2px #5a3109)}
+.zeus-core {animation:zeus-core 230ms var(--hit) both}
+.zeus-wave {animation:zeus-wave 340ms var(--hit) ease-out both}
+.zeus-spark {animation:zeus-spark 315ms var(--hit) ease-out both}
+.zeus-corona {animation:zeus-corona 390ms var(--hit) both;filter:drop-shadow(0 0 3px #1058d6)}
+.shock-current {stroke-dasharray:.27 .73;animation:shock-current .88s linear infinite}
+.shock-circuit g+g .shock-current {animation-direction:reverse}
+@keyframes zeus-aim {
+  from{opacity:0;transform:scale(1.45)}
+  30%,85%{opacity:1}
+  to{opacity:0;transform:scale(.75)}
+}
+@keyframes zeus-travel {from{stroke-dashoffset:1;opacity:0}10%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
+@keyframes zeus-fade {0%,15%{opacity:1}38%{opacity:.42}52%{opacity:.76}100%{opacity:0}}
+@keyframes zeus-core {0%{opacity:0;transform:scale(.22)}18%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.52)}}
+@keyframes zeus-wave {0%{opacity:0;transform:scale(.25)}14%{opacity:1}100%{opacity:0;transform:scale(1.58);stroke-width:1}}
+@keyframes zeus-spark {0%{opacity:0;transform:translateX(12px)}15%{opacity:1}100%{opacity:0;transform:translateX(var(--reach)) scale(.35)}}
+@keyframes zeus-corona {0%{opacity:0;transform:scale(.65)}18%,52%{opacity:1}100%{opacity:0;transform:scale(1.2) rotate(23deg)}}
+@keyframes shock-current {to{stroke-dashoffset:-1}}
+@media(prefers-reduced-motion:reduce){
+  .zeus-aim,.zeus-wave,.zeus-core,.zeus-spark,.zeus-corona,.shock-current{display:none}
+  .zeus-channel{opacity:.65;animation:none}
+  .zeus-channel path{animation:none}
+}

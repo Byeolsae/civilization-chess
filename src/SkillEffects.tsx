@@ -2,7 +2,7 @@ import Praetorian from './Praetorian';
 import { CharmHeart, charmHeartPath } from './CharmHeart';
 import { UnderworldGate, UnderworldSeal } from './UnderworldGate';
 import { slamContact } from './GreekEffects';
-import { CHARGE_WINDUP, chargeTiming, roadHitMs, TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
+import { CHARGE_WINDUP, chargeTiming, roadHitMs, TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, zeusHitMs, ZEUS_EFFECT_MS, MINOTAUR_HIT_MS } from './skillTiming';
 import { PyramidBorders, WorldEffect } from './WorldEffects';
 import { passiveVisuals } from './passiveVisuals';
 import { MarsStrike } from './MarsStrike';
@@ -139,8 +139,8 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       const cell=board.querySelector('[data-square="'+s+'"]');
       const piece=cell?.querySelector('.piece');
       const arcs=cell?.querySelector('.status-electric');
-      const delay=ZEUS_HIT_MS+135*i;
-      if(arcs)motions.push(arcs.animate([{opacity:0},{opacity:0}],{duration:delay}));
+      const delay=zeusHitMs(i);
+      if(arcs)motions.push(arcs.animate([{opacity:0},{opacity:1}],{delay:delay+55,duration:130,fill:'backwards'}));
       if(piece)motions.push(piece.animate([
         {transform:'translate(0,0)',filter:'brightness(1)'},
         {transform:'translate(0,5px) scale(1.16,.79)',filter:'brightness(3)'},
@@ -149,7 +149,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
         {transform:'translate(-3px,0) rotate(-5deg)'},
         {transform:'translate(2px,0) rotate(3deg)'},
         {transform:'translate(0,0)',filter:'brightness(1)'}
-      ],{duration:345,delay}));
+      ],{duration:i?280:365,delay}));
     });
     return ()=>motions.forEach(a=>a.cancel());
   },[zap,flipped]);
@@ -415,7 +415,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       if (action?.skill==='zeus') {
         const lightning = active.find(e=>e.skill==='zeus');
         if (lightning) lightning.legionBlock = guard.to;
-        guard.legionHitMs = ZEUS_HIT_MS + (hits?.length ?? 0)*135;
+        guard.legionHitMs = zeusHitMs(hits?.length ?? 0);
       } else if (action?.skill==='poseidon') {
         const direction = action.direction ?? 0;
         const index = direction<2 ? guard.to.charCodeAt(0)-97 : Number(guard.to[1])-1;
@@ -437,7 +437,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       ...effects
     ].slice(-8));
     setAnnouncement(effects.map(e => e.skill === 'duel-timeout' || e.skill === 'pilum-end' || e.skill === 'siege-end' || e.skill === 'vesta-out' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
-    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'judgment') ? 1700 : effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='legion'||e.skill==='shield'||e.skill==='olympics'||e.skill==='minotaur') ? 1700 : effects.some(e => ['anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => ['cleopatra', 'osiris', 'revive'].includes(e.skill)) ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads'||e.skill==='twelve-tables') ? 1850 : 1250);
+    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'judgment') ? 1700 : effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='legion'||e.skill==='shield'||e.skill==='olympics'||e.skill==='minotaur') ? 1700 : effects.some(e => ['anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => ['cleopatra', 'osiris', 'revive'].includes(e.skill)) ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads'||e.skill==='twelve-tables') ? 1850 : effects.some(e=>e.skill==='zeus') ? ZEUS_EFFECT_MS : 1250);
     timers.current.add(timer);
   }, [game, count, flipped, placement]);
   useLayoutEffect(() => () => { timers.current.forEach(clearTimeout); timers.current.clear(); }, []);

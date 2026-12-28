@@ -1,13 +1,4 @@
 
-.thunder-flash{animation:thunder-flash .28s var(--hit) both}
-.thunder-arc{filter:drop-shadow(0 0 3px #008aff);animation:thunder-arc .55s var(--hit) both}
-@keyframes thunder-flash{0%{opacity:0;transform:scale(.1)}16%{opacity:1;transform:scale(.93)}100%{opacity:0;transform:scale(1.34)}}
-@keyframes thunder-arc{0%{opacity:0;transform:scale(.6)}20%,62%{opacity:1}100%{opacity:0;transform:scale(1.2) rotate(28deg)}}
-.shock-arcs{stroke:#d9ffff;stroke-width:3.7;filter:drop-shadow(0 0 2px #0349b1)}
-.shock-arcs path{animation:arc-change .73s steps(1) infinite}
-.shock-arcs path+path{animation-delay:-.365s}
-.shock-bolt{fill:#fff388;stroke:#174c89;stroke-width:2.6}
-@keyframes arc-change{0%{opacity:1}50%{opacity:0}}
 .slam-knuckles{animation:fist-slam var(--slam) both,fist-rebound .36s var(--slam) ease-out forwards}
 .slam-streak{animation:fist-streak var(--slam) both}
 .slam-burst{animation:slam-burst .53s var(--slam) ease-out both}
@@ -35,7 +26,7 @@
 @keyframes award{0%{opacity:0;transform:translateY(8px) scale(.25)}25%{opacity:1;transform:scale(1.12)}40%,70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-24px) scale(.9)}}
 @media(prefers-reduced-motion:reduce){
   .citizen-crown{animation:none}
-  .thunder-flash,.thunder-arc,.shock-arcs path+path,.slam-burst{display:none}
+  .slam-burst{display:none}
 }
 
 .sparta-lift{animation:sparta-lift 450ms calc(var(--block-hit) - 450ms) both}

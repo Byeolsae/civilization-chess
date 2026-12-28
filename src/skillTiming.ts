@@ -30,7 +30,9 @@ export function wavePushDelay(from:string,to:string){
   return (increasing ? index : 7-index)*POSEIDON_WAVE_MS/8;
 }
 
-export const ZEUS_HIT_MS = 155;
+export const ZEUS_HIT_MS = 240;
+export const zeusHitMs = (index:number) => ZEUS_HIT_MS + index*205;
+export const ZEUS_EFFECT_MS = zeusHitMs(3)+450;
 export const MINOTAUR_HIT_MS = 410;
 
 export const TROJAN_RAMP_MS = 160;
@@ -42,6 +44,7 @@ export const TROJAN_READY_MS = TROJAN_ARRIVAL_MS + 230;
 export function greekActionDuration(game:AbilityGame,ply:number){
   const {before,action}=game.analysisStep(ply);
   if(action.skill==="trojan" || action.skill==="deploy")return TROJAN_READY_MS;
+  if(action.skill==="zeus")return ZEUS_EFFECT_MS;
   if(action.skill==="minotaur")return 1520;
   if(action.kind!=="move")return 0;
   const pieces=Object.values(before.pieces);

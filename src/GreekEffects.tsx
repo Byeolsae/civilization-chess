@@ -1,26 +1,6 @@
 import { type CSSProperties } from 'react';
-import { ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
+import { MINOTAUR_HIT_MS } from './skillTiming';
 import './greekEffects.css';
-
-export function ThunderHit({index}:{index:number}){
-  const ms=ZEUS_HIT_MS+index*135;
-  return <g style={{'--hit':ms+'ms'} as CSSProperties}>
-    <path className="thunder-flash" fill="#fffdd5" stroke="#77eaff" strokeWidth="5" d="M-75 -33L-23 -25L-19 -73L9 -28L62 -63L31 -9L83 9L25 20L40 66L-7 32L-55 72L-32 12L-70 3L-29 -4Z"/>
-    <g className="thunder-arc" stroke="#c6ffff" strokeWidth="4">
-      <path d="M-21 -31L-47 -40L-36 -16L-52 -20L-37 14L-43 34L-18 29M14 37L43 44L35 25L54 27L42 9L53 -25L31 -21L35 -41L19 -32"/>
-    </g>
-  </g>;
-}
-
-export function ShockMark(){
-  return <svg className="status-electric" viewBox="0 0 100 100">
-    <g className="shock-arcs">
-      <path d="M25 28L9 39L18 42L6 62L18 59L20 74M74 24L92 34L82 39L95 55L85 54L81 69"/>
-      <path d="M23 32L6 51L17 50L10 69L27 64M73 33L89 30L83 46L94 51L79 65"/>
-    </g>
-    <path className="shock-bolt" d="M54 1H43L35 18H46L42 32L65 11H53L60 1Z"/>
-  </svg>;
-}
 
 // The two contact points also anchor the cracks beneath the pieces.
 export function slamContact(x:number,y:number,side:number){

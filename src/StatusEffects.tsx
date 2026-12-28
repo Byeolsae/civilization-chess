@@ -1,7 +1,7 @@
 import { SandFront } from './SandFront';
 import { CharmHeart } from './CharmHeart';
 import { CitizenCrown } from './WorldEffects';
-import { ShockMark } from './GreekEffects';
+import { ShockMark } from './ZeusStrike';
 import { DisarmedMark } from './MarsStrike';
 import { VestaMark } from './VestaFlame';
 import { useEffect, useState, type ReactNode } from 'react';

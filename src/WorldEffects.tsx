@@ -1,8 +1,9 @@
+import { ZeusStrike } from './ZeusStrike';
 import { TwelveTables } from './TwelveTables';
 import { LegionEffect } from './Legion';
 import { roadArc } from './passiveVisuals';
 import type { AbilityGame } from './AbilityGame';
-import { GloryAward, GroundSlam, ThunderHit } from './GreekEffects';
+import { GloryAward, GroundSlam } from './GreekEffects';
 import { useId, type CSSProperties } from 'react';
 import { boardPoint, impactPoint, type SkillEffect } from './skillEffectEvents';
 import { roadHitMs, ROAD_LEAP_MS, NILE_TRAVEL_MS, SPHINX_HIT_MS, MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
@@ -193,25 +194,6 @@ export function CitizenCrown({file}:{file:number}){
   </svg>;
 }
 
-function Lightning({points,blocked,intercepted}:{points:Point[];blocked:boolean;intercepted:boolean}){
-  return <g strokeLinejoin="bevel" fill="none">
-    {points.map((p,i)=>{
-      const start=i?points[i-1]:{x:p.x+(p.x>400?-60:60),y:0};
-      const length=Math.hypot(p.x-start.x,p.y-start.y);
-      const ms=100+i*135;
-      const path='M0 0 L'+length*.32+' -9 L'+length*.26+' 8 L'+length*.7+' -6 L'+length*.62+' 11 L'+length+' 0';
-      return <g key={i}>
-        <g transform={at(start)+' rotate('+angle(start,p)+')'}>
-          <g className="world-bolt" style={delay(ms)}>
-            <path d={path} stroke="#3155b2" strokeWidth="13"/><path d={path} stroke="#73ebff" strokeWidth="9"/><path d={path} stroke="white" strokeWidth="4"/>
-            <path d={'M'+length*.7+' -6 l12 -16 2 6 22 -21'} stroke="#d3ffff" strokeWidth="3"/>
-          </g>
-        </g>
-        {!(intercepted && i===points.length-1) && <g transform={at(p)}>{!blocked&&<ThunderHit index={i}/>}{blocked?<g className="world-pop" style={delay(ms+70)}><path d="M-42 -12Q0 -53 42 -12V7Q29 36 0 42Q-29 36 -42 7Z" fill="#07536499" stroke={gold} strokeWidth="5"/><path d="M-19 4Q0 -14 19 4Q0 22 -19 4Z" fill={gold}/><circle cy="4" r="6" fill="#0c4653"/></g>:<Burst ms={ms+80} tint="#b9ffff"/>}</g>}
-      </g>;
-    })}
-  </g>;
-}
 function Tide({direction,to}:{direction:number;to:Point}){
   const origin=[{x:0,y:to.y},{x:800,y:to.y},{x:to.x,y:800},{x:to.x,y:0}][direction];
   return <g className="fx-wave" style={{'--wave-duration':POSEIDON_WAVE_MS+'ms'} as CSSProperties}>
@@ -295,7 +277,7 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
   switch(skill){
     case 'zeus':{
       if(e.legionBlock && !e.squares.includes(e.legionBlock))pts.push(boardPoint(e.legionBlock,flipped));
-      return <Lightning points={pts} blocked={!!e.blocked} intercepted={!!e.legionBlock}/>;
+      return <ZeusStrike points={pts} blocked={!!e.blocked} intercepted={!!e.legionBlock}/>;
     }
     case 'poseidon':return <Tide direction={(e.direction??0)^(flipped?1:0)} to={to}/>;
     case 'trojan':case 'deploy':return <Embark from={from} to={to} boarding={skill==='trojan'} pawn={pawn}/>;
