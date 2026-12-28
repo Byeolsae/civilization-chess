@@ -1,0 +1,26 @@
+.fallen-chip{animation:fallen-chip .32s .12s both}
+.fallen-king .fallen-chip{animation-duration:.73s}
+@keyframes fallen-chip{
+  from{opacity:1}
+  24%{opacity:.94;filter:brightness(1.65)}
+  to{opacity:0;transform:translate(var(--scatter-x),var(--scatter-y)) rotate(var(--spin)) scale(.45)}
+}
+.fallen-crown{animation:fallen-crown .32s ease-out both}
+@keyframes fallen-crown{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:translateY(-5px)}}
+.crown-half{animation:crown-half .51s .34s both}
+@keyframes crown-half{to{opacity:0;transform:translate(34px,17px) rotate(58deg)}}
+.ascending-pawn{animation:ascending-pawn .43s both}
+@keyframes ascending-pawn{
+  from{transform:translate(var(--px),var(--py))}
+  62%{opacity:1;transform:none}
+  to{opacity:0;transform:scale(.42,1.3);filter:brightness(3)}
+}
+.promotion-bloom{animation:promotion-bloom .47s .22s both}
+@keyframes promotion-bloom{from{opacity:0;transform:scale(.1,.8)}34%{opacity:.97}to{opacity:0;transform:scale(1.23)}}
+.promotion-arc{stroke-dasharray:1;animation:promotion-arc .48s .21s both}
+@keyframes promotion-arc{from{stroke-dashoffset:1;opacity:0}45%{opacity:1}to{stroke-dashoffset:-1;opacity:0}}
+.promotion-light{animation:promotion-light .37s ease-out both}
+@keyframes promotion-light{from{opacity:0;transform:translateY(25px) scaleY(.1)}30%{opacity:1}to{opacity:0;transform:translateY(-34px) scaleY(.35)}}
+.status-clear{animation:status-clear .46s ease-out both}
+@keyframes status-clear{from{opacity:0;transform:translateY(-12px)}26%{opacity:1}to{opacity:0;transform:translateY(-58px) rotate(55deg) scale(.25)}}
+@media(prefers-reduced-motion:reduce){.board-moment{display:none}}

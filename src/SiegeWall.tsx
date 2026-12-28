@@ -33,10 +33,10 @@ function Standard({index,top}: {index:number;top:boolean}) {
 export default function SiegeWall({squares,flipped,phase}: {squares:Square[];flipped:boolean;phase:Phase}) {
   const ref = useRef<SVGGElement>(null);
   useLayoutEffect(()=>{
-    if (phase!=='building' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (phase==='standing' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const frame = ref.current?.closest('.board-frame');
     const shake = frame?.animate([0,5,-4,2,-1,0].map(y=>({translate:'0 '+y+'px'})),
-      {delay:lockTime,duration:210});
+      {delay:phase==='building'?lockTime:95,duration:210});
     return ()=>shake?.cancel();
   },[phase]);
   const points = squares.map(s=>boardPoint(s,flipped));
@@ -44,10 +44,13 @@ export default function SiegeWall({squares,flipped,phase}: {squares:Square[];fli
   const y = Math.min(...points.map(p=>p.y))-50;
   const atEdge = [y===0,x===600,y===600,x===0];
   return <g ref={ref} className={'siege-wall siege-'+phase} transform={`translate(${x} ${y})`}>
+    {phase!=='standing'&&<g transform="translate(100 100)">
+      <rect className="siege-impact" style={{animationDelay:(phase==='building'?lockTime:85)+'ms'}} x="-96" y="-96" width="192" height="192" rx="6" fill="none" stroke="#ffdb8c" strokeWidth="5"/>
+    </g>}
     {corners.map(([cx,cy],side)=>
       <g key={side} transform={`translate(${cx} ${cy}) rotate(${side*90})`}>
         {Array.from({length:15},(_,i)=>{
-          const delay = phase==='falling' ? (i*37+side*71)%130 : 275+i*29;
+          const delay = phase==='falling' ? Math.abs(i-7)*18 : 275+i*29;
           return <g key={i} transform={`translate(${16+i*12} ${atEdge[side]?7:0})`} style={{
             '--delay':delay+'ms','--spin':(i%2?54:-67)+'deg','--drift':(i%3-1)*15+'px',
             '--drop':(i%2?1:-1)*(12+i%4*6)+'px'

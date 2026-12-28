@@ -20,6 +20,20 @@ function step(id:string,index=1){
 test('Hades shows the three selected graves in the seal',()=>{
   assert.deepEqual(step('hades')[0].souls?.map(s=>s.type).sort(),['b','n','p']);
 });
+test('Philosophy only rewinds a running cooldown, including the final turn',()=>{
+  for(const remaining of [0,1,3]){
+    const {game,steps}=createSkillScenario('philosophy')!;
+    steps[0].run(game);
+    const knight=game.unit('f3')!;
+    knight.cooldownUntil=game.state.turns.w+remaining;
+    const before=structuredClone(game.state);
+    steps[1].run(game);
+    const action=JSON.parse(game.history().at(-1)!);
+    const [answer]=passiveVisuals(before,game.state,game.loadouts,action);
+    assert.equal(answer.cooldownReduced,remaining>0);
+    assert.equal(greekActionDuration(game,1),1200);
+  }
+});
 test('wave splashes only at displaced pieces',()=>{
   assert.deepEqual(step('poseidon')[0].waveHits?.sort(),['c5','e5']);
 });
@@ -51,7 +65,9 @@ test('passive feedback follows the affected pieces and excludes ordinary moves',
   assert.equal(step('olympics')[0].skill,'olympics');
   assert.deepEqual(step('democracy')[0].squares,['b2']);
   assert.equal(step('philosophy')[0].skill,'philosophy');
-  assert.equal(step('philosophy',2)[0].skill,'answer');
+  const answer=step('philosophy',2)[0];
+  assert.equal(answer.skill,'answer');
+  assert.equal(answer.cooldownReduced,true);
 });
 
 test('wave pushes in order from each edge regardless of board orientation',()=>{
@@ -63,7 +79,7 @@ test('wave pushes in order from each edge regardless of board orientation',()=>{
 });
 
 test("Greek skill impacts complete before the next untimed move",()=>{
-  for(const [id,duration] of [["hades",2800],["trojan",TROJAN_READY_MS],["olympics",1300],["minotaur",1520],["sparta",1450],["nile",0]] as const){
+  for(const [id,duration] of [["philosophy",760],["hades",2800],["trojan",TROJAN_READY_MS],["olympics",1300],["minotaur",1520],["sparta",1450],["nile",0]] as const){
     const {game,steps}=createSkillScenario(id)!;
     steps[0].run(game);
     assert.equal(greekActionDuration(game,0),duration);

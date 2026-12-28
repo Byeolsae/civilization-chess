@@ -25,6 +25,15 @@
   24%{opacity:1}
   100%{opacity:0;transform:rotate(128deg) translateX(var(--reach)) scale(.4)}
 }
+.trojan-hatch{animation:hatch-life calc(2 * var(--ramp) + var(--travel)) both}
+.trojan-leaf{animation:hatch-open var(--ramp) ease-out backwards,hatch-open var(--ramp) calc(var(--ramp) + var(--travel)) ease-in reverse forwards;transform-origin:0 14px;transform:scaleY(.12)}
+@keyframes hatch-open{from{transform:scaleY(1)}to{transform:scaleY(.12)}}
+@keyframes hatch-life{0%,100%{opacity:0}9%,91%{opacity:1}}
+.citizen-thread{stroke-dasharray:1;animation:citizen-thread .53s both}
+.citizen-spark{animation:citizen-spark .45s both}
+.citizen-inherit{animation:world-pop .63s both}
+@keyframes citizen-thread{from{stroke-dashoffset:1;opacity:0}50%{opacity:.83}to{stroke-dashoffset:-1;opacity:0}}
+@keyframes citizen-spark{from{offset-distance:0%;opacity:0}15%,85%{opacity:1}to{offset-distance:100%;opacity:0}}
 .world-ramp{transform-origin:31px 0;animation:open-ramp var(--ramp) ease-out backwards,open-ramp var(--ramp) calc(var(--ramp) + var(--travel)) ease-in reverse forwards}
 .world-cargo{opacity:0;animation:board-pawn var(--travel) var(--ramp) linear backwards}
 @keyframes open-ramp{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -43,7 +52,7 @@
 @keyframes world-sword{0%{transform:translate(-50px,-30px) rotate(-35deg)}48%{transform:rotate(5deg)}100%{transform:rotate(0)}}
 @media(prefers-reduced-motion:reduce){
   .world-pop,.world-arena,.world-arena path{animation:none}
-  .world-arena,.world-shard,.world-ramp,.world-cargo,.set-summon{display:none}
+  .citizen-inherit,.trojan-hatch,.olympic-merge,.citizen-spark,.citizen-thread,.world-arena,.world-shard,.world-ramp,.world-cargo,.set-summon{display:none}
   .world-route{animation:none;opacity:.65}
 }
 

@@ -1,3 +1,11 @@
+.victory-scene:not(.is-draw)::backdrop{background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--victory-accent) 15%,#101521eb),#080c13ed 78%)}
+.victory-scene.is-defeat::backdrop{background:radial-gradient(ellipse at 50% 42%,#321e27ec,#0b0c13f7 73%)}
+.defeat-laurels{position:absolute;width:100%;height:100%;color:color-mix(in srgb,var(--victory-accent) 55%,#85696b)}
+.defeat-branch{animation:defeat-fall 1.15s ease-out both}
+.is-defeat .victory-emblem{animation:defeat-emblem 1.05s both;filter:saturate(.58)}
+.is-defeat .victory-kicker{color:#ffb4a1}
+@keyframes defeat-fall{from{opacity:0;transform:translateY(-28px)}35%{opacity:1}to{opacity:.68;transform:translateY(4px) rotate(9deg)}}
+@keyframes defeat-emblem{from{opacity:0;transform:translateY(-28%)}55%{opacity:1;transform:translateY(5%)}to{transform:none}}
 .victory-scene{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:24px;border:0;background:transparent;color:#fff6e7;overflow:auto}
 .victory-scene::backdrop{background:#080c13d9;backdrop-filter:blur(5px);animation:victory-dim .55s ease-out both}
 .victory-content{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}

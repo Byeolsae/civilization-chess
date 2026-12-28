@@ -1,3 +1,4 @@
+import { PhilosophyAnswer } from './Philosophy';
 import { PoseidonWave } from './PoseidonWave';
 import { ZeusStrike } from './ZeusStrike';
 import { TwelveTables } from './TwelveTables';
@@ -199,9 +200,15 @@ function Embark({from,to,boarding,pawn}:{from:Point;to:Point;boarding:boolean;pa
   // Both directions use the same path from the pawn square to the horse.
   return <g className={boarding?"trojan-boarding":"trojan-deploy"} style={{"--ramp":TROJAN_RAMP_MS+"ms","--travel":TROJAN_TRAVEL_MS+"ms"} as CSSProperties}>
     <g transform={at(from)}>
-      <g transform={"rotate("+angle(from,to)+") scale("+Math.hypot(to.x-from.x,to.y-from.y)/100+" 1)"}><g className="world-ramp">
-        <path d="M31 0H69" stroke="#744128" strokeWidth="8" strokeLinecap="round"/>
-        <path d="M31 0H69" stroke="#f1ca87" strokeWidth="3" strokeLinecap="round"/>
+      <g transform={"rotate("+angle(from,to)+") scale("+Math.hypot(to.x-from.x,to.y-from.y)/100+" 1)"}><g className="trojan-hatch">
+        <path d="M12 -14H33V14H12Z" stroke="#e9b56b" strokeWidth="2" fill="#301d18"/>
+        {[-1,1].map(s=><g key={s} transform={`scale(1 ${s})`}>
+          <path className="trojan-leaf" d="M12 0H33V14H12ZM13 2L32 12" fill="#a65f33" stroke="#ffda91" strokeWidth="2"/>
+        </g>)}
+      </g>
+      <g className="world-ramp">
+        <path d="M29 -6H70V6H29Z" fill="#95522f" stroke="#4e2a1c" strokeWidth="2"/>
+        {[32,39,46,53,60,67].map(x=><path key={x} d={`M${x} -5v10`} stroke="#eab976" strokeWidth="4"/>)}
       </g></g>
     </g>
     <g transform={at(to)}><g className="world-cargo" style={{'--x':from.x-to.x+'px','--y':from.y-to.y+'px'} as CSSProperties}>
@@ -251,11 +258,6 @@ function SandVortex({center}:{center:Point}){
     </g>)}
   </g>;
 }
-function Seal({kind}:{kind:string}){
-  if(kind==="answer")return <path d="M-17 0L-3 15L18 -16" stroke="#ffed88" strokeWidth="8" fill="none"/>;
-  return null;
-}
-
 export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:boolean;pawn?:string}){
   const from=boardPoint(e.from,flipped),to=impactPoint(e,flipped);
   const pts=e.squares.map(s=>boardPoint(s,flipped));
@@ -275,16 +277,24 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
     case 'pyramid':return <PyramidBlessing center={to} tiles={pts}/>;
     case 'sphinx':return <SphinxWard from={from} to={to} ranged={!!e.ranged}/>;
     case 'legion':return <g>{pts.map((p,i)=><g key={i} transform={at(p)}><LegionEffect impact={e.legionHitMs}/></g>)}</g>;
-    case 'democracy':case 'answer':
-      return <g>{skill==='democracy'&&here(<Burst/>)}{pts.map((p,i)=><g key={i} transform={at(p)}>
-        <g className="world-pop" style={delay(Math.min(5,i)*55)}>
-          {skill==='democracy'?<DemocracyCrown/>:<Seal kind={skill}/>}
-        </g>
-      </g>)}</g>;
+    case 'answer':return here(<PhilosophyAnswer reduced={!!e.cooldownReduced}/>);
+    case 'democracy':
+      return <g>{pts.map((p,i)=>{
+        const travel=370+Math.min(i,5)*24;
+        const bend=Math.max(26,(p.y+to.y)/2-110);
+        const route=`M${to.x} ${to.y-18} Q${(p.x+to.x)/2} ${bend} ${p.x} ${p.y-20}`;
+        return <g key={i}>
+          <path className="citizen-thread" style={delay(travel)} d={route} fill="none" stroke={gold} strokeWidth="3" pathLength="1"/>
+          <g className="citizen-spark" style={{...delay(travel),offsetPath:`path('${route}')`}}>
+            <path d="M0 -14L4 -4 13 0 4 4 0 14 -4 4 -13 0 -4 -4Z" fill="#fff5aa" stroke="#ce872b" strokeWidth="2"/>
+          </g>
+          <g transform={at(p)}><g className="citizen-inherit" style={delay(travel+405)}><DemocracyCrown/></g></g>
+        </g>;
+      })}</g>;
     case 'glory':return here(<GloryAward/>);
     case 'olympics':return here(<g transform={awardTransform}>
       <GloryAward wreath={<Laurel/>}/>
-      <Burst ms={515} n={12}/>
+      <Burst ms={690} n={12}/>
     </g>);
     case 'ballista':return <g>
       {here(<g className="world-sight" style={{animationDuration:BALLISTA_HIT_MS+"ms"}}><circle r="42" stroke={red} strokeWidth="4" fill="none"/><path d="M-51 0H-27M51 0H27M0 -51V-27M0 51V27" stroke={gold} strokeWidth="6"/></g>)}

@@ -295,7 +295,7 @@ function GameSession({online,practice,onReset,onExit}: {
     const action = newAction && game instanceof AbilityGame ? JSON.parse(game.history().at(-1)!) as AbilityAction : undefined;
     const blockedRoyalAttack=action?.kind==='move' && game instanceof AbilityGame && game.unit(action.to)?.type==='k' && !!game.unit(action.from);
     const greekDelay=newAction && game instanceof AbilityGame ? greekActionDuration(game,history.length-1) : 0;
-    const delay = newAction ? blockedRoyalAttack ? 1800 : greekDelay ? greekDelay : action?.skill === 'ballista' ? BALLISTA_EFFECT_MS + 120 : lastMove?.flags.includes('s') ? 1300 : game instanceof AbilityGame && game.state.vesta?.[game.turn()]?.count && lastMove?.san.includes('성화 계승') ? 990 : previous.disarmed && !disarmed ? MARS_RESTORE_MS : previous.sieges > sieges ? 650 : 360 : 0;
+    const delay = newAction ? blockedRoyalAttack ? 1800 : greekDelay ? greekDelay : action?.skill === 'ballista' ? BALLISTA_EFFECT_MS + 120 : lastMove?.flags.includes('s') ? 1300 : game instanceof AbilityGame && game.state.vesta?.[game.turn()]?.count && lastMove?.san.includes('성화 계승') ? 990 : previous.disarmed && !disarmed ? MARS_RESTORE_MS : previous.sieges > sieges ? 650 : lastMove?.promotion ? 760 : lastMove?.captured ? 460 : 360 : 0;
     const timer = setTimeout(() => {
       dragRef.current = null; setDragVisual(null); setSelected(null);
       setFlipped((placementOwner ?? turn) === 'b');
@@ -618,7 +618,7 @@ function GameSession({online,practice,onReset,onExit}: {
               })))}
               {translateUi(game instanceof AbilityGame && <Sandstorm game={game} viewer={settings.mode !== 'local' ? settings.humanColor : game.turn()} flipped={flipped} />)}
               {marks.overlay}
-              <SkillEffects game={game} flipped={flipped} players={players} />
+              <SkillEffects game={game} flipped={flipped} players={players} viewer={settings.mode==='local'?game.turn():settings.humanColor} />
             </div>
             {!watching && placementOwner && choosingLaw && game instanceof AbilityGame && <div className="board-law-overlay"><LawSelection key={placementOwner} enabled={placementHuman && !confirm} onSelect={law => {
             if (!placementHuman || confirm) return;
@@ -670,7 +670,7 @@ function GameSession({online,practice,onReset,onExit}: {
       <footer><span>{translateUi("문명체스")}</span><span>{translateUi("같은 체스판, 서로 다른 문명의 시작.")}</span><span>{translateUi((watching ? 'AI VS AI' : settings.mode === 'online' ? 'ONLINE PVP' : settings.mode === 'ai' ? 'VS AI' : 'LOCAL PLAY') + (game instanceof AbilityGame && game.state.clocks ? ' · TIMED' : ' · NO TIMER'))}</span></footer>
     </main>
     {analyzing && analyze && <GameAnalysis analysis={analysis} game={game} players={players} flipped={flipped} onClose={()=>setAnalyzing(false)}/>}
-    {translateUi(!practice && started && status.over && <VictoryScene onAnalyze={analyze} winner={status.kind === 'draw' ? null : resigned ? opposite(resigned) : game instanceof AbilityGame && game.winner() || opposite(game.turn())} players={players} detail={status.detail} onNew={() => setConfirm('new')} />)}
+    {translateUi(!practice && started && status.over && <VictoryScene perspective={settings.mode==='ai'||settings.mode==='online'?settings.humanColor:undefined} delay={resigned?0:lastMove?.captured==='k'?860:lastMove?.promotion?710:lastMove?.captured?420:0} onAnalyze={analyze} winner={status.kind === 'draw' ? null : resigned ? opposite(resigned) : game instanceof AbilityGame && game.winner() || opposite(game.turn())} players={players} detail={status.detail} onNew={() => setConfirm('new')} />)}
     {translateUi(dragVisual && <div className="drag-layer" aria-hidden="true"><div className="drag-piece" style={{ left: dragVisual.x, top: dragVisual.y, width: dragVisual.size, height: dragVisual.size }}><Piece type={dragVisual.type} color={dragVisual.color} civilization={players[dragVisual.color]} revived={game instanceof AbilityGame ? game.unit(dragVisual.from)?.revived : undefined} lives={game instanceof AbilityGame ? game.unit(dragVisual.from)?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[dragVisual.color].piece : undefined} /></div></div>)}
     {translateUi(settings.mode === 'online' && <OnlineQuiz online={online}/>)}
     {translateUi(quiz && <SphinxChallenge onResolve={correct => performAbility({ ...quiz, quiz: correct })} />)}{translateUi(promotion && !quiz && <Modal title={translateUi("폰을 승격하세요")} onClose={() => setPromotion(null)}><p className="muted">{translateUi("마지막 줄에 도착했습니다. 새로운 기물을 선택하세요.")}</p><div className="promotion-options">{translateUi((['q', 'r', 'b', 'n'] as Promotion[]).filter(type => !(game instanceof AbilityGame) || game.actions().some(a => a.kind === 'move' && a.from === promotion.from && a.to === promotion.to && a.promotion === type)).map(type => <button key={type} onClick={() => commit(promotion.from, promotion.to, type)}><Piece type={type} color={game.turn()} civilization={players[game.turn()]} skill={game instanceof AbilityGame ? game.loadouts[game.turn()].piece : undefined} /><span>{translateUi(pieceNames[type])}</span></button>))}</div></Modal>)}

@@ -1,3 +1,5 @@
+import { boardMoments, type Moment } from './boardMomentEvents';
+import { BoardMoment } from './BoardMoments';
 import Praetorian from './Praetorian';
 import { CharmHeart, charmHeartPath } from './CharmHeart';
 import { HadesPortal } from './UnderworldGate';
@@ -79,13 +81,14 @@ const CHARM_HIT_MS = 720;
 const MINOTAUR_JUMP_MS = 720;
 const MINOTAUR_DIZZY_DELAY_MS = MINOTAUR_HIT_MS + MINOTAUR_JUMP_MS;
 const labels: Record<string, string> = { 'duel-timeout':'결투 시간 초과',roads:'로마의 도로',legion:'군단','twelve-tables':'12표법',pyramid:'피라미드의 축복',nile:'나일강의 범람',democracy:'민주주의',philosophy:'철학',answer:'철학',olympics:'올림픽',glory:'영광', 'pilum-end':'무장 해제 종료','vesta-out':'성화 소멸','siege-end':'포위망 해제', 'guard-block':'근위 방어', judgment: '심장의 심판', shield: '방패 파괴', revive: '미라 부활', sphinx: '수수께끼 방어' };
-export default function SkillEffects({ game, flipped, players }: { game: Chess; flipped: boolean; players: Players }) {
+export default function SkillEffects({ game, flipped, players,viewer=flipped?'b':'w' }: { game: Chess; flipped: boolean; players: Players; viewer?:'w'|'b' }) {
   const count = game.history().length;
   const placement = game instanceof AbilityGame ? game.placementOwner() : undefined;
   const previous = useRef({ game, count, flipped, state: game instanceof AbilityGame ? structuredClone(game.state) : null });
   const serial = useRef(0);
   const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const [playing, setPlaying] = useState<PlayingEffect[]>([]);
+  const [moments,setMoments]=useState<Moment[]>([]);
   const [announcement, setAnnouncement] = useState('');
   const layer = useRef<HTMLDivElement>(null);
   const playedImpact = useRef(0);
@@ -367,6 +370,13 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     const motion=piece?.animate([{opacity:0},{opacity:0}],{duration:TROJAN_ARRIVAL_MS});
     return ()=>{seat?.cancel();motion?.cancel()};
   },[cargo]);
+  const relay=[...playing].reverse().find(e=>e.skill==='vesta-heir');
+  useLayoutEffect(()=>{
+    if(!relay || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const mark=layer.current?.closest('.board')?.querySelector(`[data-square="${relay.to}"] .vesta-mark`);
+    const reveal=mark?.animate([{opacity:0},{opacity:1}],{delay:420,duration:150,fill:'backwards'});
+    return ()=>reveal?.cancel();
+  },[relay]);
   const osiris = [...playing].reverse().find(e => e.skill === 'osiris');
   useLayoutEffect(() => {
     if (!osiris || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -393,6 +403,18 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
   useLayoutEffect(() => {
     const old = previous.current;
     previous.current = { game, count, flipped, state: game instanceof AbilityGame ? structuredClone(game.state) : null };
+    if(old.game!==game || count!==old.count){
+      const move=old.game===game && count===old.count+1 ? game.history({verbose:true}).at(-1) : undefined;
+      const next=move ? boardMoments(move,old.state,game instanceof AbilityGame?game.state:null,viewer):[];
+      setMoments(next);
+      if(next.length){
+        const timer=setTimeout(()=>{
+          setMoments(current=>current===next?[]:current);
+          timers.current.delete(timer);
+        },900);
+        timers.current.add(timer);
+      }
+    }
     if (old.game !== game || count < old.count) {
       timers.current.forEach(clearTimeout); timers.current.clear(); setPlaying([]); setAnnouncement(''); return;
     }
@@ -429,7 +451,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       ...effects
     ].slice(-8));
     setAnnouncement(effects.map(e => e.skill === 'duel-timeout' || e.skill === 'pilum-end' || e.skill === 'siege-end' || e.skill === 'vesta-out' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
-    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'judgment') ? 1700 : effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='legion'||e.skill==='shield'||e.skill==='olympics'||e.skill==='minotaur') ? 1700 : effects.some(e => e.skill === 'hades') ? HADES_EFFECT_MS : effects.some(e => e.skill === 'anubis') ? 2600 : effects.some(e => ['cleopatra', 'osiris', 'revive'].includes(e.skill)) ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads'||e.skill==='twelve-tables') ? 1850 : effects.some(e=>e.skill==='zeus') ? ZEUS_EFFECT_MS : 1250);
+    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'judgment') ? 1700 : effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='legion'||e.skill==='shield'||e.skill==='olympics'||e.skill==='democracy'||e.skill==='minotaur') ? 1700 : effects.some(e => e.skill === 'hades') ? HADES_EFFECT_MS : effects.some(e => e.skill === 'anubis') ? 2600 : effects.some(e => ['cleopatra', 'osiris', 'revive'].includes(e.skill)) ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads'||e.skill==='twelve-tables') ? 1850 : effects.some(e=>e.skill==='zeus') ? ZEUS_EFFECT_MS : 1250);
     timers.current.add(timer);
   }, [game, count, flipped, placement]);
   useLayoutEffect(() => () => { timers.current.forEach(clearTimeout); timers.current.clear(); }, []);
@@ -460,6 +482,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       {game instanceof AbilityGame && game.state.zones.filter(z=>z.kind==='siege').map(zone=>
         <SiegeWall key={zone.id} squares={zone.squares} flipped={flipped}
           phase={playing.some(e=>e.siegeId===zone.id)?'building':'standing'}/>)}
+      {moments.map((event,i)=><BoardMoment key={count+'-'+i} event={event} flipped={flipped} src={'piece' in event?sprite(event.piece):undefined}/>)}
       {playing.map(e=><WorldEffect key={'world'+e.id} effect={e} flipped={flipped} pawn={e.victim?sprite(e.victim):undefined}/>)}
       {translateUi(playing.filter(effect => effect.skill !== 'minotaur' && effect.skill !== 'alesia').map(effect => <Effect key={effect.id} effect={effect} flipped={flipped} soulSrcs={effect.souls?.map(sprite)} ghostSrc={effect.victim?sprite(effect.victim):undefined} />))}
     </svg>

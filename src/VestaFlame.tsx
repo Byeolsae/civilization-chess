@@ -26,11 +26,17 @@ export function VestaEffect({effect,flipped}:{effect:SkillEffect;flipped:boolean
   const flying = effect.skill==='vesta-heir';
   const dx = flying ? from.x-end.x : 0, dy = flying ? from.y-end.y : -46;
   const arc = Math.min(end.y,from.y)<75 ? 30 : -45;
+  const route=`M${dx} ${dy} Q${dx/2} ${dy/2+arc*2} 0 0`;
   const style = {'--vx':dx+'px','--vy':dy+'px','--mx':(dx*.5)+'px','--my':(dy*.5+arc)+'px',
     '--arrival':flying?'470ms':'230ms'} as CSSProperties;
   return <g transform={`translate(${end.x} ${end.y})`} style={style} className="vesta-fx">
     {!fading && <>
-      {[3,2,1,0].map(i=><g key={i} className="vesta-flight" style={{animationDelay:i*27+'ms'}}>
+      {flying&&<>
+        <path className="vesta-ribbon" d={route} pathLength="1" stroke="#e65824" strokeWidth="9" strokeLinecap="round" fill="none"/>
+        <path className="vesta-ribbon" d={route} pathLength="1" stroke="#fff491" strokeWidth="3" strokeLinecap="round" fill="none"/>
+        <g transform={`translate(${dx} ${dy})`}><circle className="vesta-launch" r="34" fill="none" stroke="#ffc353" strokeWidth="4"/></g>
+      </>}
+      {[3,2,1,0].map(i=><g key={i} className={flying?'vesta-relay':'vesta-flight'} style={{animationDelay:i*27+'ms',offsetPath:flying?`path('${route}')`:undefined}}>
         {i?<circle r={15-i*3} fill={i===1?'#fff5a0':'#ff922e'}/>:<Flame/>}
       </g>)}
       <circle className="vesta-wave" r="44" stroke="#ffcb52" strokeWidth="5" fill="none"/>

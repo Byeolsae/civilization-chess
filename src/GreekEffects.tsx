@@ -45,12 +45,21 @@ export function GroundSlam({dark,x,y}:{dark:boolean;x:number;y:number}){
 }
 
 export function GloryAward({wreath}:{wreath?:React.ReactNode}){
-  return <g className={wreath?'olympic-award bonus':'olympic-award'}>
+  return <>
+    {wreath&&[-1,0,1].map(i=><g key={i} className="olympic-merge" style={{'--cup-x':i*42+'px','--cup-y':(i?12:30)+'px'} as CSSProperties}>
+      <g transform="scale(.72)"><Cup/></g>
+    </g>)}
+    <g className={wreath?'olympic-award bonus':'olympic-award'}>
     {wreath}
-    <g transform={wreath?'translate(0 -8)':'translate(0 -25) scale(.65)'} fill="#ffcf54" stroke="#603618" strokeWidth="3">
+    <g transform={wreath?'translate(0 -8)':'translate(0 -25) scale(.65)'}><Cup/></g>
+    </g>
+  </>;
+}
+
+function Cup(){
+  return <g fill="#ffcf54" stroke="#603618" strokeWidth="3">
       <path d="M-15 -15H-27Q-26 5 -10 4M15 -15H27Q26 5 10 4" fill="none" strokeWidth="5"/>
       <path d="M-17 -21H17Q17 5 4 9V16L14 20V24H-14V20L-4 16V9Q-17 5 -17 -21Z"/>
       <path d="M-10 -15Q-10 -3 -5 0" fill="none" stroke="#fff9cd" strokeWidth="4"/>
-    </g>
   </g>;
 }

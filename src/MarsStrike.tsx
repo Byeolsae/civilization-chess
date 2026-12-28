@@ -74,6 +74,13 @@ export function MarsStrike({point,restore}:{point:Point;restore:boolean}) {
     {Array.from({length:14},(_,i)=><g key={i} transform={`rotate(${i*360/14})`}>
       <path className="mars-spark" style={{'--distance':-(54+i%4*13)+'px'} as CSSProperties} fill={i%2?'#ff8b27':'#ffdf79'} d="M0 -22L3 1 0 9 -3 1Z"/>
     </g>)}
-    <g transform="rotate(36)"><g className="mars-blade"><Sword/></g></g>
+    <g transform="rotate(36)">
+      <g className="mars-forge">
+        {[-1,1].map(side=><g key={side} transform={`scale(${side} 1)`}>
+          <path className="mars-shear" d="M1 0L13 -5 51 0 15 4Z" fill={restore?'#fffbd1':'#ffb13c'}/>
+          <path className="mars-shard" d="M6 -6L13 -9 12 0 8 4Z" fill="#ffefb4" stroke="#965127" strokeWidth="1.5"/>
+        </g>)}
+      </g>
+      <g className="mars-blade"><Sword/></g></g>
   </g>;
 }

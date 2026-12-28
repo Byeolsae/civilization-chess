@@ -1,3 +1,4 @@
+import { PhilosophyQuestion } from './Philosophy';
 import { SandFront } from './SandFront';
 import { CharmHeart } from './CharmHeart';
 import { CitizenCrown } from './WorldEffects';
@@ -61,7 +62,7 @@ export function PieceStatusEffects({game,square}:{game:AbilityGame;square:Square
   const judgment = p.judgment&&!p.judgment.executedAt ? <span className={`judgment-status ${p.judgment.kills?'is-heavy':''}`}><Scale size={17}/><b key={p.judgment.kills}>{p.judgment.kills}<small>/2</small></b></span> : null;
   const trophies = glory>0 ? <span className="glory-trophies">{[0,1,2].map(i=><Trophy key={i} className={i<glory?'filled':'empty'} />)}</span> : null;
   const effects = <>
-    {p.question&&<svg className="philosophy-question" viewBox="0 0 100 100"><g transform="translate(67 20) rotate(14)">{["#152638","#fff193"].map((color,i)=><path key={color} d="M-9 -6C-9 -18 11 -18 10 -7Q10 -3 4 0Q0 2 0 5M0 13v.2" stroke={color} strokeWidth={i?6:11}/>)}</g></svg>}
+    {p.question&&<PhilosophyQuestion/>}
     {shock&&<ShockMark/>}
     {stun&&<StunStars/>}
     {translateUi(p.charmed&&<CharmHearts/>)}

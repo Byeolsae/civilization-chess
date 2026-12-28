@@ -19,10 +19,15 @@
 
 .citizen-crown{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;animation:citizen-crown 1.65s both;transform-origin:50% 20%}
 @keyframes citizen-crown{0%{opacity:0;transform:translateY(-20%) scale(.6)}20%{opacity:1;transform:scale(1.15)}32%,80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-8%)}}
-.philosophy-question{animation:question-pop .64s .22s both;transform-origin:67px 33px}
-@keyframes question-pop{0%{transform:scale(0) rotate(-23deg)}35%{transform:scale(1.14) rotate(9deg)}55%{transform:scale(.95) rotate(4deg)}100%{transform:scale(1) rotate(0deg)}}
 .olympic-award{animation:award .72s .29s ease-out both}
-.olympic-award.bonus{animation-duration:1s}
+.olympic-award.bonus{animation-delay:.57s;animation-duration:.73s}
+.olympic-merge{animation:merge-cups .42s .22s both}
+@keyframes merge-cups{
+  0%,35%{transform:translate(var(--cup-x),var(--cup-y)) scale(.7)}
+  0%,100%{opacity:0}
+  24%,80%{opacity:1}
+  100%{transform:translate(0,-8px) scale(1.12)}
+}
 @keyframes award{0%{opacity:0;transform:translateY(8px) scale(.25)}25%{opacity:1;transform:scale(1.12)}40%,70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-24px) scale(.9)}}
 @media(prefers-reduced-motion:reduce){
   .citizen-crown{animation:none}

@@ -1,3 +1,6 @@
+.siege-impact{animation:siege-impact .35s ease-out both}
+.siege-falling .siege-impact{stroke:#fa8b4f}
+@keyframes siege-impact{from{opacity:0;transform:scale(.93)}22%{opacity:.95}to{opacity:0;transform:scale(1.19);stroke-width:1}}
 .siege-wall { pointer-events:none; }
 .siege-building .siege-standard { animation:siege-plant 235ms var(--delay) both; }
 .siege-building .siege-stake { animation:siege-rise 140ms var(--delay) both; }
@@ -33,5 +36,5 @@
   100% { opacity:0; transform:translateY(-8px) scale(1.7); }
 }
 @media (prefers-reduced-motion:reduce) {
-  .siege-falling,.siege-dust { display:none; }
+  .siege-impact,.siege-falling,.siege-dust { display:none; }
 }

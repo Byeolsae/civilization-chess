@@ -1,3 +1,4 @@
+import { answersQuestion } from './passiveVisuals';
 import type { AbilityGame } from './AbilityGame';
 export const HADES_EFFECT_MS = 2600;
 export const HADES_CLOSE_MS = 1930;
@@ -54,11 +55,16 @@ export function greekActionDuration(game:AbilityGame,ply:number){
   if(action.skill==="poseidon")return POSEIDON_EFFECT_MS+120;
   if(action.skill==="zeus")return ZEUS_EFFECT_MS;
   if(action.skill==="minotaur")return 1520;
+  if(action.skill==="vesta-heir")return 990;
   if(action.kind!=="move")return 0;
   const pieces=Object.values(before.pieces);
   const target=pieces.find(p=>p.square===action.to);
+  if(target?.type==="k" && game.loadouts[target.owner].passive==="democracy" && !game.state.pieces[target.id].square)return 1540;
   if(target?.type==="p" && target.lives>game.state.pieces[target.id].lives)return 1450;
   const mover=pieces.find(p=>p.square===action.from);
+  if(mover && answersQuestion(before,game.state,game.loadouts,mover,target))return 1200;
   if(mover && game.state.pieces[mover.id].glory!==mover.glory)return mover.glory===2?1300:1000;
+  if(action.promotion)return 760;
+  if(mover && game.state.pieces[mover.id].question && !mover.question)return 760;
   return 0;
 }

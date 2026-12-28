@@ -3,6 +3,13 @@ import type { AbilityGame, AbilityAction } from './AbilityGame';
 import type { SkillEffect } from './skillEffectEvents';
 
 type State = AbilityGame['state'];
+export function answersQuestion(before:State, after:State, loadouts:AbilityGame['loadouts'],
+  mover:State['pieces'][string], target:State['pieces'][string] | undefined){
+  return target?.question?.owner===mover.owner && target.question.until===before.turns[mover.owner]
+    && loadouts[mover.owner].passive==='philosophy' && !after.pieces[target.id].square
+    && after.pieces[mover.id].square===target.square;
+}
+
 // Midpoint offset in board units. Bend inward on the outer ranks and files.
 export function roadArc(a:{x:number;y:number},b:{x:number;y:number}){
   if (a.x === b.x) return {x:a.x<400?52:-52,y:0};
@@ -45,8 +52,9 @@ export function passiveVisuals(before:State, after:State, loadouts:AbilityGame['
       const crossed=units.some(p=>p.owner===mover.owner && crossesOnRoad(action.from,action.to,p.square));
       if(crossed)emit('roads',action.to,action.from);
     }
-    if(target?.question?.owner===mover.owner && target.question.until===before.turns[mover.owner] && passive==='philosophy' && !after.pieces[target.id].square)
-      emit('answer',action.to);
+    if(answersQuestion(before,after,loadouts,mover,target))
+      events.push({skill:'answer',from:action.from,to:action.to,squares:[action.to],
+        cooldownReduced:after.pieces[mover.id].cooldownUntil < mover.cooldownUntil});
   }
   const formation:Square[]=[];
   for(const p of units){

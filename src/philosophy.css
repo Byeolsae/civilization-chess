@@ -1,0 +1,40 @@
+.philosophy-pop{animation:philosophy-pop .52s .19s both}
+.philosophy-ticks{animation:philosophy-ticks .32s .29s both}
+.philosophy-crack{animation:philosophy-crack .26s both}
+.philosophy-shard{animation:philosophy-shard .3s .22s ease-out both}
+.philosophy-check{animation:philosophy-check .36s .32s both}
+.philosophy-link{stroke-dasharray:1;animation:philosophy-link .32s .32s both}
+.philosophy-dial{animation:philosophy-dial .62s .44s both}
+.philosophy-rewind{animation:philosophy-rewind .43s .51s cubic-bezier(.36,0,.2,1) both}
+.philosophy-minus{animation:philosophy-minus .5s .66s both}
+@keyframes philosophy-pop{
+  from{opacity:0;transform:translateY(12px) scale(.25) rotate(25deg)}
+  36%{opacity:1;transform:scale(1.13) rotate(-8deg)}
+  62%{transform:scale(.92) rotate(7deg)}
+  to{transform:none}
+}
+@keyframes philosophy-ticks{from{opacity:0;transform:scale(.6)}35%{opacity:1}to{opacity:0;transform:scale(1.2)}}
+@keyframes philosophy-crack{65%{transform:scale(.85)}to{transform:scale(1.15)}}
+@keyframes philosophy-shard{to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--spin)) scale(.35)}}
+@keyframes philosophy-check{
+  from{opacity:0;transform:scale(.4)}
+  30%{transform:scale(1.1);opacity:1}
+  70%{opacity:1;transform:scale(1)}
+  to{opacity:0;transform:scale(.8)}
+}
+@keyframes philosophy-link{from{stroke-dashoffset:1;opacity:0}50%{opacity:1}to{stroke-dashoffset:-1;opacity:0}}
+@keyframes philosophy-dial{
+  from{opacity:0;transform:scale(.7)}
+  22%,75%{opacity:1;transform:translate(-5px,6px) scale(1.05)}
+  to{opacity:0;transform:scale(.84)}
+}
+@keyframes philosophy-rewind{from{transform:rotate(0)}to{transform:rotate(-360deg)}}
+@keyframes philosophy-minus{
+  from{opacity:0;transform:translate(6px,9px) scale(.55)}
+  25%,72%{opacity:1;transform:translate(-5px,0)}
+  to{opacity:0;transform:translate(-5px,-9px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .philosophy-answer,.philosophy-ticks{display:none}
+  .philosophy-pop{animation:none}
+}
