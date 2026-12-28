@@ -16,6 +16,12 @@ export function crossesOnRoad(from:Square,to:Square,via:Square|null) {
 }
 export function passiveVisuals(before:State, after:State, loadouts:AbilityGame['loadouts'], action?:AbilityAction) {
   const events:SkillEffect[]=[];
+  if(action?.kind==='duel-timeout' && before.duel){
+    const d=before.duel;
+    const loser=before.pieces[before.turn===d.initiator?d.attacker:d.defender];
+    events.push({skill:'duel-timeout',from:action.from,to:action.to,squares:[action.to],
+      victim:{type:loser.type,owner:loser.owner,lives:loser.lives,revived:loser.revived}});
+  }
   function emit(skill:string,to:Square,from=to,squares=[to]){
     events.push({skill,from,to,squares});
   }

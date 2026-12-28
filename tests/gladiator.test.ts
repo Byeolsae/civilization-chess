@@ -60,3 +60,36 @@ test('AI undo removes the reply and human duel action together',()=>{
  assert.equal(g.state.duel!.actions,0);assert.equal(g.turn(),'w');
  assert.equal(g.state.duel!.positions[g.state.duel!.attacker],'b2');
 });
+
+test('each duel action resets five seconds; the late defender dies, including after reload',()=>{
+ const g=setup(),d=g.state.duel!;
+ assert.equal(g.tick(4999),false);
+ assert.equal(g.state.duel?.remainingMs,1);
+ move(g,'c2');
+ assert.equal(g.state.duel?.remainingMs,5000);
+ g.tick(3000);
+ const r=AbilityGame.restoreSave(g.save());
+ assert.equal(r.tick(1999),false);
+ assert.equal(r.tick(1),true);
+ assert.equal(r.state.duel,null);
+ assert.equal(r.state.pieces[d.defender].square,null);
+ assert.equal(r.state.pieces[d.attacker].square,'c1');
+ assert.equal(r.turn(),'b');
+ assert.equal(r.lastActionKind,'duel-timeout');
+ assert.deepEqual(AbilityGame.restoreSave(r.save()).state,r.state);
+ r.undo();
+ assert.equal(r.save().duelMs,1);
+});
+test('gladiator timeout is not a legal player action and bypasses a fourth turn collapse',()=>{
+ const g=setup(),d=g.state.duel!;
+ assert.throws(()=>g.perform({kind:'duel-timeout',from:'c1',to:'c1'}));
+ assert.equal(g.tick(5000),true);
+ assert.equal(g.state.pieces[d.attacker].square,null);
+ assert.equal(g.state.pieces[d.defender].square,'a8');
+ assert.equal(g.turn(),'b');
+ const h=setup(),arena=h.state.duel!;
+ for(const to of ['c2','g5','a2'])move(h,to);
+ h.tick(5000);
+ assert.equal(h.state.pieces[arena.defender].square,null);
+ assert.equal(h.state.pieces[arena.attacker].square,'c1');
+});

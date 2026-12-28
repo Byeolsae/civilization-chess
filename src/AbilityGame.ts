@@ -21,7 +21,7 @@ import {
 } from "./abilityState.js";
 
 export type AbilityAction = {
-  kind: "move" | "skill" | "duel" | "pass";
+  kind: "move" | "skill" | "duel" | "duel-timeout" | "pass";
   from: Square;
   to: Square;
   skill?: string;
@@ -38,7 +38,9 @@ type ExtraPiece = AbilityPiece & {
   legionSpent?: boolean;
   duelUses?: number;
 };
+export const DUEL_TURN_MS = 5000;
 type Duel = {
+  remainingMs: number;
   attacker: string;
   defender: string;
   origin: Record<string, Square>;
@@ -62,6 +64,7 @@ type State = AbilityState & {
 };
 export type PassivePlacement = { square: Square; axis: "row" | "column"; law?: never } | { law: RomanLaw; square?: never; axis?: never };
 export type AbilitySave = {
+  duelMs?: number;
   vestaRule?: 2;
   chargeSeed?: number;
   placements?: Partial<Record<Color, PassivePlacement>>;
@@ -272,6 +275,7 @@ export class AbilityGame extends Chess {
   save(): AbilitySave {
     return {
       version: 1,
+      ...(this.state.duel && {duelMs:this.state.duel.remainingMs}),
       ...(!this.state.legacyVesta && (this.has("w","vesta") || this.has("b","vesta")) && {vestaRule: 2 as const}),
       ...(this.state.chargeSeed !== undefined && { chargeSeed: this.state.chargeSeed }),
       ...(this.placements ? { placements: structuredClone(this.placements) } : {}),
@@ -320,7 +324,12 @@ export class AbilityGame extends Chess {
       game.replayingLegacyVesta = action.skill === "vesta" && !game.unit(action.to);
       game.replayingLegacyAnubis = action.skill === "anubis" && !action.id;
       game.actionCache = null;
-      try { game.perform(action); } finally { game.replayingLegacyVesta = false; game.replayingLegacyAnubis = false; game.actionCache = null; }
+      try {
+        if (action.kind === "duel-timeout") {
+          if (JSON.stringify(game.duelTimeoutAction()) !== JSON.stringify(action)) throw Error("Invalid duel timeout");
+          game.commit(action);
+        } else game.perform(action);
+      } finally { game.replayingLegacyVesta = false; game.replayingLegacyAnubis = false; game.actionCache = null; }
     }
     if (game.state.clocks && data.clocks)
       for (const c of ["w", "b"] as Color[]) {
@@ -333,6 +342,10 @@ export class AbilityGame extends Chess {
         game.state.clocks[c] = data.clocks[c];
         if (data.clocks[c] === 0) game.state.timedOut = c;
       }
+    if (game.state.duel && data.duelMs !== undefined) {
+      if (!Number.isFinite(data.duelMs) || data.duelMs <= 0 || data.duelMs > DUEL_TURN_MS) throw Error("Invalid duel clock");
+      game.state.duel.remainingMs = data.duelMs;
+    }
     game.agreedDraw = data.agreedDraw === true;
     return game;
   }
@@ -342,8 +355,22 @@ export class AbilityGame extends Chess {
     this.agreedDraw = restored.agreedDraw; this.state = restored.state; this.journal = restored.journal; this.placements = restored.placements;
     this.actionCache = null; this.sync();
   }
+  private duelTimeoutAction(): AbilityAction {
+    const d = this.state.duel!;
+    const id = this.turn() === d.initiator ? d.attacker : d.defender;
+    return { kind: "duel-timeout", from: d.origin[id], to: d.origin[id] };
+  }
   tick(ms: number) {
-    if (this.agreedDraw || this.placementOwner() || this.state.duel || !this.state.clocks || this.state.timedOut) return false;
+    if (this.agreedDraw || this.placementOwner() || this.state.timedOut || !Number.isFinite(ms) || ms < 0) return false;
+    const duel = this.state.duel;
+    if (duel) {
+      if (ms < duel.remainingMs) { duel.remainingMs -= ms; return false; }
+      const excess = ms - duel.remainingMs;
+      this.commit(this.duelTimeoutAction());
+      if (excess > 0 && this.state.clocks && !this.isGameOver()) this.tick(excess);
+      return true;
+    }
+    if (!this.state.clocks) return false;
     const c = this.turn();
     this.state.clocks[c] = Math.max(0, this.state.clocks[c] - ms);
     if (this.state.clocks[c] === 0) {
@@ -1044,6 +1071,8 @@ export class AbilityGame extends Chess {
       san:
         a.kind === "move"
           ? `${p?.type?.toUpperCase() ?? ""}${a.from}${captured ? "×" : "–"}${a.to}${a.promotion ? "=" + a.promotion.toUpperCase() : ""}`
+          : a.kind === "duel-timeout"
+            ? "결투 시간 초과 · " + a.from + " 사망"
           : a.kind === "duel"
             ? `결투 ${a.from}→${a.to}`
             : a.kind === "pass"
@@ -1075,6 +1104,9 @@ export class AbilityGame extends Chess {
     const key = (a: AbilityAction) => JSON.stringify({ ...a, quiz: undefined });
     const found = this.actions(exchangesOnly).find((a) => key(a) === key(action));
     if (!found) throw Error("Illegal ability action");
+    return this.commit(action);
+  }
+  private commit(action: AbilityAction): Move {
     const before = this.snapshot(),
       move = this.describe(action),
       actor = this.turn();
@@ -1438,6 +1470,7 @@ export class AbilityGame extends Chess {
         positions: { [p.id]: c === "w" ? "b2" : "g7", [q.id]: c === "w" ? "g6" : "b3" },
         actions: 0,
         initiator: c,
+        remainingMs: DUEL_TURN_MS,
       };
       p.square = null;
       q.square = null;
@@ -1450,7 +1483,8 @@ export class AbilityGame extends Chess {
     )!;
     const enemy = id === d.attacker ? d.defender : d.attacker;
     const losers = new Set<string>();
-    if (a.kind !== "pass") {
+    if (a.kind === "duel-timeout") losers.add(id);
+    else if (a.kind !== "pass") {
       if (a.to === d.positions[enemy]) losers.add(enemy);
       d.positions[id] = a.to;
     }
@@ -1475,7 +1509,10 @@ export class AbilityGame extends Chess {
       }
       this.state.turn=d.initiator;
       this.state.duel=null;
-    } else this.state.turn=other(this.turn());
+    } else {
+      d.remainingMs = DUEL_TURN_MS;
+      this.state.turn=other(this.turn());
+    }
   }
   needsQuiz(from: Square, to: Square) {
     const p = this.unit(to);

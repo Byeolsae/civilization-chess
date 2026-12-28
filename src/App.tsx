@@ -166,7 +166,7 @@ function GameSession({online,practice,onReset,onExit}: {
   }, [online.session]);
   useEffect(() => {
     const room=online.room;if (practice || !online.session || !room) return;
-    const key=room.id+':'+room.revision;
+    const key=room.id+':'+room.revision+':'+room.variant?.actions.length;
     const roundKey=room.id+':'+(room.round??0);
     const newRound=onlineRound.current!==roundKey;
     if(newRound){
@@ -179,6 +179,7 @@ function GameSession({online,practice,onReset,onExit}: {
       if(!room.variant){setStarted(false);setLoadouts(null);setGame(new Chess());}
     }
 
+    if(game instanceof AbilityGame && game.state.duel && room.variant?.duelMs!==undefined) game.state.duel.remainingMs=room.variant.duelMs;
     if(room.variant?.clocks && (room.variant.clocks.w===0 || room.variant.clocks.b===0)){setPromotion(null);setConfirm(null);}
     if (room.joined && room.variant && onlineApplied.current !== key) {
       const complete=completeDraft(room.picks);if(!complete)return;
@@ -193,6 +194,13 @@ function GameSession({online,practice,onReset,onExit}: {
       game.state.timedOut=room.variant.clocks.w===0?'w':room.variant.clocks.b===0?'b':null;
     }
   }, [online.room,online.session]);
+  // Interpolate the displayed clock only. The server decides the outcome.
+  useEffect(()=>{
+    if(settings.mode!=='online'||!(game instanceof AbilityGame)||!game.state.duel||online.room?.variant?.duelMs===undefined)return;
+    const duel=game.state.duel, deadline=performance.now()+online.room.variant.duelMs;
+    const timer=setInterval(()=>{duel.remainingMs=Math.max(1,deadline-performance.now());},50);
+    return ()=>clearInterval(timer);
+  },[online.room,game,settings.mode]);
   const [draw,setDraw]=useState<'offer'|'rejected'|null>(null);
   const onlineOffer=settings.mode==='online'?online.room?.drawOffer:null;
   const incoming=onlineOffer && onlineOffer!==settings.humanColor;
@@ -294,8 +302,9 @@ function GameSession({online,practice,onReset,onExit}: {
   const topColor: Color = flipped ? 'w' : 'b';
   const bottomColor = opposite(topColor);
 
+  const inDuel = game instanceof AbilityGame && !!game.state.duel;
   useEffect(() => {
-    if (home || entering || suspended || placementOwner || !started || status.over || !(game instanceof AbilityGame) || !game.state.clocks) return;
+    if (home || entering || suspended || placementOwner || !started || status.over || !(game instanceof AbilityGame) || (!game.state.clocks && !inDuel)) return;
     if(settings.mode==="online")return; // Only server snapshots can flag an online player.
     let last = performance.now();
     game.syncClock = () => {
@@ -303,13 +312,16 @@ function GameSession({online,practice,onReset,onExit}: {
       if (ended) { ai.cancel(); setQuiz(null); setConfirm(null); setPromotion(null); setRevision(value => value + 1); }
       return ended;
     };
+    let savedAt = last;
     const timer = setInterval(() => {
       game.syncClock?.();
+      if (inDuel && last-savedAt < 250) return;
+      savedAt=last;
       refreshClock(value=>value+1);
       try { if (!practice) localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings, archiveId)); } catch { /* Main save reports errors. */ }
-    }, 250);
+    }, inDuel ? 25 : 250);
     return () => {clearInterval(timer);game.syncClock=undefined;};
-  }, [home, entering, game, started, status.over, players, resigned, loadouts, settings, placementOwner, suspended]);
+  }, [home, entering, game, started, status.over, players, resigned, loadouts, settings, placementOwner, suspended, inDuel]);
 
   function performAbility(action: AbilityAction) {
     if (settings.mode === 'online') { if (humanTurn && !confirm) {void online.send({kind:'action',action});setSelected(null);} return; }

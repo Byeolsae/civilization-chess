@@ -252,3 +252,20 @@ test('global bans cannot be repeated or picked by either side',async()=>{
  }
  assert.deepEqual(room.picks.slice(0,2),['korea','qing']);
 });
+
+test('untimed online Colosseum uses server time, rejects a late move and resumes normal play',async()=>{
+ const {store,room}=await setup(['rome','egypt','legion','sandstorm','alesia','osiris','gladiator','sphinx']);
+ const g=AbilityGame.restoreSave(room.variant!);
+ const cast=g.actions().find(a=>a.skill==='gladiator'&&a.from==='c1'&&a.to==='a8')!;
+ const arena=await act(store,room,{kind:'action',action:cast});
+ const live=publicRoom(arena,now+4999).variant!;
+ assert.equal(live.duelMs,1);
+ const late=AbilityGame.restoreSave(live).actions()[0];
+ await assert.rejects(act(store,arena,{kind:'action',action:late},w,now+5000));
+ const resumed=AbilityGame.restoreSave(publicRoom(arena,now+5000).variant!);
+ assert.equal(resumed.state.duel,null);
+ assert.equal(resumed.unit('c1'),undefined);
+ assert.ok(resumed.unit('a8'));
+ const next=await act(store,arena,{kind:'action',action:resumed.actions()[0]},b,now+5100);
+ assert.equal(next.variant?.actions.at(-2)?.kind,'duel-timeout');
+});

@@ -83,7 +83,7 @@ function ChargeContacts({effect,flipped,victim}:{effect:SkillEffect; flipped:boo
 const CHARM_HIT_MS = 720;
 const MINOTAUR_JUMP_MS = 720;
 const MINOTAUR_DIZZY_DELAY_MS = MINOTAUR_HIT_MS + MINOTAUR_JUMP_MS;
-const labels: Record<string, string> = { roads:'로마의 도로',legion:'군단','twelve-tables':'12표법',pyramid:'피라미드의 축복',nile:'나일강의 범람',democracy:'민주주의',philosophy:'철학',answer:'철학',olympics:'올림픽',glory:'영광', 'pilum-end':'무장 해제 종료','vesta-out':'성화 소멸','siege-end':'포위망 해제', 'guard-block':'근위 방어', judgment: '심장의 심판', shield: '방패 파괴', revive: '미라 부활', sphinx: '수수께끼 방어' };
+const labels: Record<string, string> = { 'duel-timeout':'결투 시간 초과',roads:'로마의 도로',legion:'군단','twelve-tables':'12표법',pyramid:'피라미드의 축복',nile:'나일강의 범람',democracy:'민주주의',philosophy:'철학',answer:'철학',olympics:'올림픽',glory:'영광', 'pilum-end':'무장 해제 종료','vesta-out':'성화 소멸','siege-end':'포위망 해제', 'guard-block':'근위 방어', judgment: '심장의 심판', shield: '방패 파괴', revive: '미라 부활', sphinx: '수수께끼 방어' };
 export default function SkillEffects({ game, flipped, players }: { game: Chess; flipped: boolean; players: Players }) {
   const count = game.history().length;
   const placement = game instanceof AbilityGame ? game.placementOwner() : undefined;
@@ -452,7 +452,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       }),
       ...effects
     ].slice(-8));
-    setAnnouncement(effects.map(e => e.skill === 'pilum-end' || e.skill === 'siege-end' || e.skill === 'vesta-out' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
+    setAnnouncement(effects.map(e => e.skill === 'duel-timeout' || e.skill === 'pilum-end' || e.skill === 'siege-end' || e.skill === 'vesta-out' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
     const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'judgment') ? 1700 : effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='legion'||e.skill==='shield'||e.skill==='olympics'||e.skill==='minotaur') ? 1700 : effects.some(e => ['anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => ['cleopatra', 'osiris', 'revive'].includes(e.skill)) ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads'||e.skill==='twelve-tables') ? 1850 : 1250);
     timers.current.add(timer);
   }, [game, count, flipped, placement]);
@@ -521,6 +521,13 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
       <ChargeContacts effect={e} flipped={flipped} victim={ghostSrc}/>
     </g>;
   }
+  if (e.skill === 'duel-timeout') return <g transform={'translate('+to.x+' '+to.y+')'}>
+    <g className="duel-fallen">
+      <image href={ghostSrc} x="-43" y="-43" width="86" height="86"/>
+      <path d="M-34 -34L34 34M34 -34L-34 34" stroke="#5d1518" strokeWidth="10"/>
+      <path d="M-34 -34L34 34M34 -34L-34 34" stroke="#ff7456" strokeWidth="5"/>
+    </g>
+  </g>;
   if (e.skill === 'ballista') return <BallistaShot blocked={e.blocked} from={from} to={to} victim={ghostSrc}/>;
   if (e.skill === 'guard-block'||(e.skill==='shield'&&e.shieldStyle==='praetorian')) return <Praetorian effect={e} flipped={flipped} attacker={ghostSrc}/>;
   if (e.skill==='shield' && e.shieldStyle==='sparta') return <SpartaBlock from={from} to={to} attacker={ghostSrc} dark={e.shieldOwner==='b'}/>;

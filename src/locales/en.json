@@ -1,4 +1,7 @@
 {
+  "결투 시간 초과": "Duel timeout",
+  "매 턴 5초 · 시간 초과 시 해당 기물 즉사": "5s per turn · The piece dies when time runs out",
+  "본 게임을 멈추고 적 하나와 콜로세움에서 최대 8행동 동안 결투합니다. 매 턴 5초 안에 행동하지 않으면 해당 기물이 즉사합니다.": "Pause the match to duel one enemy for up to eight actions. Each side has five seconds per turn or its piece dies.",
   "조선왕조실록": "Annals of the Joseon Dynasty",
   "판소리": "Pansori",
   "훈민정음": "Hunminjeongeum",

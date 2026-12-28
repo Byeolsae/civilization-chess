@@ -26,7 +26,10 @@ export async function joinRoom(store:RoomStore,id:string,token:string,now=Date.n
 }
 function gameAt(room:Room,now:number){if(!room.variant)throw new RoomError(409,'문명과 스킬 선택을 먼저 마쳐주세요.');const game=AbilityGame.restoreSave(room.variant);if(room.seats.w&&room.seats.b&&!room.resigned&&!game.isGameOver())game.tick(Math.max(0,now-room.clockAt));return game;}
 export function publicRoom(room:Room,now=Date.now()):RoomView {
- const variant=room.variant?.clocks&&!room.resigned ? gameAt(room,now).save() : room.variant;
+ const last=room.variant?.actions.at(-1);
+ // Legacy saves may have an active duel without a recorded clock.
+ const clockRunning=room.variant?.clocks || room.variant?.duelMs!==undefined || last?.skill==='gladiator' || last?.kind==='duel';
+ const variant=clockRunning&&!room.resigned ? gameAt(room,now).save() : room.variant;
  return {rules:room.rules,bans:room.bans,drawOffer:room.drawOffer,id:room.id,revision:room.revision,round:room.round??0,rematch:room.rematch??null,joined:!!room.seats.w&&!!room.seats.b,colorsChosen:room.colorsChosen!==false,hostColor:room.host===room.seats.b?'b':'w',picks:room.picks,variant,resigned:room.resigned,expiresAt:room.expiresAt,serverTime:now,quiz:room.quiz?{color:room.quiz.color,question:room.quiz.question,expiresAt:room.quiz.expiresAt}:null};
 }
 export async function commandRoom(store:RoomStore,id:string,token:string,expected:number,requestId:string,command:RoomCommand,now=Date.now()){
