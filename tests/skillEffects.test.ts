@@ -16,6 +16,7 @@ test('ballista keeps the captured sprite for impact, but never kills a shield su
     assert.equal(shot.to,'a4');
     assert.equal(shot.victim?.type,protectedPawn?undefined:'p');
     assert.equal(events.some(e=>e.skill==='shield'),protectedPawn);
+    if(protectedPawn) assert.equal(events.find(e=>e.skill==='shield')?.from,action.from);
   }
 });
 test('effect coordinates follow board orientation', () => {

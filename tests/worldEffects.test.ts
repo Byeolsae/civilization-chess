@@ -68,3 +68,8 @@ test("deployment waits for the same ramp cycle as boarding",()=>{
   for(const step of steps)step.run(game);
   assert.equal(greekActionDuration(game,2),TROJAN_READY_MS);
 });
+
+test("Minotaur arms use the casting side even on a self-targeted slam",()=>{
+  assert.equal(step("minotaur")[0].minotaurOwner,"w");
+  assert.equal(step("twelve-tables",3).find(e=>e.skill==="minotaur")?.minotaurOwner,"b");
+});

@@ -10,11 +10,29 @@
 .shock-arcs path+path{animation-delay:-.365s}
 .shock-bolt{fill:#fff388;stroke:#174c89;stroke-width:2.6}
 @keyframes arc-change{0%{opacity:1}50%{opacity:0}}
-.minotaur-fist{animation:fist-drop var(--slam) cubic-bezier(.68,0,.98,.53) both,fist-lift .43s var(--slam) ease-out forwards}
-.slam-burst{animation:slam-burst .59s var(--slam) ease-out both}
-@keyframes fist-drop{0%{opacity:0;transform:translateY(-105px) scale(1.6)}38%{opacity:1}100%{transform:translateY(0)}}
-@keyframes fist-lift{0%,30%{opacity:1;transform:scale(1.13,.91)}100%{opacity:0;transform:translateY(-22px)}}
-@keyframes slam-burst{0%{opacity:0;transform:scale(.3)}24%,52%{opacity:1;transform:scale(1.08)}100%{opacity:0;transform:scale(1.2)}}
+.slam-arms{animation:slam-enter var(--slam) both,slam-release .38s var(--slam) ease-out forwards}
+.slam-shoulder{animation:slam-shoulder var(--slam) both}
+.slam-elbow{animation:slam-elbow var(--slam) both}
+.slam-knuckles{animation:slam-knuckles var(--slam) both}
+.slam-burst{animation:slam-burst .53s var(--slam) ease-out both}
+@keyframes slam-enter{from{opacity:0;transform:scale(.62)}35%,100%{opacity:1;transform:scale(1)}}
+@keyframes slam-release{0%,32%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translate(-9px,-7px) scale(.8)}}
+@keyframes slam-shoulder{
+  0%{transform:rotate(14deg)}
+  50%,62%{transform:rotate(-40deg);animation-timing-function:cubic-bezier(.58,0,.92,.44)}
+  100%{transform:rotate(0deg)}
+}
+@keyframes slam-elbow{
+  0%{transform:rotate(-38deg)}
+  50%,62%{transform:rotate(-103deg);animation-timing-function:cubic-bezier(.58,0,.92,.44)}
+  100%{transform:rotate(0deg)}
+}
+@keyframes slam-knuckles{
+  0%{transform:rotate(24deg)}
+  50%,62%{transform:rotate(129deg);animation-timing-function:cubic-bezier(.58,0,.92,.44)}
+  100%{transform:rotate(0deg)}
+}
+@keyframes slam-burst{0%{opacity:0;transform:scale(.45)}18%,40%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
 
 .citizen-crown{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;animation:citizen-crown 1.65s both;transform-origin:50% 20%}
 @keyframes citizen-crown{0%{opacity:0;transform:translateY(-20%) scale(.6)}20%{opacity:1;transform:scale(1.15)}32%,80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-8%)}}
@@ -23,10 +41,18 @@
 .olympic-award{animation:award .72s .29s ease-out both}
 .olympic-award.bonus{animation-duration:1s}
 @keyframes award{0%{opacity:0;transform:translateY(8px) scale(.25)}25%{opacity:1;transform:scale(1.12)}40%,70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-24px) scale(.9)}}
-.sparta-parry .sparta-shield-shard,.sparta-parry .sparta-shield-crack{animation-delay:.45s}
 @media(prefers-reduced-motion:reduce){
   .citizen-crown{animation:none}
   .thunder-flash,.thunder-arc,.shock-arcs path+path,.slam-burst{display:none}
 }
 
-.sparta-projectile .sparta-shield-shard,.sparta-projectile .sparta-shield-crack{animation-delay:var(--shot-hit)}
+.sparta-lift{animation:sparta-lift 450ms calc(var(--block-hit) - 450ms) both}
+.sparta-lift .sparta-shield-shard,.sparta-lift .sparta-shield-crack{animation-delay:var(--block-hit)}
+@keyframes sparta-lift{
+  0%,10%{transform:translate(var(--held-x),var(--held-y)) scale(.565);animation-timing-function:cubic-bezier(.36,0,.2,1)}
+  85%{transform:translate(0,0) scale(1.02)}
+  100%{transform:translate(0,0) scale(1)}
+}
+
+.sparta-intact{opacity:0;animation:hold-shield var(--block-hit) steps(1) backwards}
+@keyframes hold-shield{from{opacity:1}to{opacity:0}}

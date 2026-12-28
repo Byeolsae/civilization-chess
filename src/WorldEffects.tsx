@@ -1,7 +1,7 @@
 import { GloryAward, GroundSlam, ThunderHit } from './GreekEffects';
 import type { CSSProperties } from 'react';
 import { boardPoint, type SkillEffect } from './skillEffectEvents';
-import { TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
+import { MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
 import './worldEffects.css';
 
 type Point = {x:number;y:number};
@@ -166,7 +166,7 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
       </g>{here(<Burst ms={BALLISTA_HIT_MS} n={15}/>)}</g>;
     case 'guard-block':return here(<g className="world-pop" style={delay(240)}><Laurel/><path transform="translate(0 -38) scale(.5)" fill={gold} stroke={red} strokeWidth="3" d="M0 -9L-70 -30L-52 -7L-29 1L-48 4L-30 15L-9 10L0 28L9 10L30 15L48 4L29 1L52 -7L70 -30L4 -16L14 -23L0 -29L-8 -25Z"/></g>);
     case 'shield':if(e.shieldStyle==='sparta')return null;return here(<><Burst ms={240} tint={e.shieldStyle==='praetorian'?gold:'#aeedff'}/><g className="world-pop"><path d="M-55 43L55 -43L8 4Z" fill={ivory} stroke={gold} strokeWidth="4"/></g></>);
-    case 'minotaur':return <g>{here(<GroundSlam/>)}{e.stunned?.map(s=><g key={s} transform={at(boardPoint(s,flipped))}><Burst ms={940} n={6}/></g>)}</g>;
+    case 'minotaur':return <g>{here(<GroundSlam dark={e.minotaurOwner==="b"} x={to.x} y={to.y}/>)}{e.stunned?.map(s=><g key={s} transform={at(boardPoint(s,flipped))}><Burst ms={MINOTAUR_HIT_MS+650} n={6}/></g>)}</g>;
     case 'osiris':case 'revive':case 'anubis':case 'judgment':case 'cleopatra':
       return <g>{pts.map((p,i)=><g key={i} transform={at(p)}>
         {skill==='revive'?count(5).map(j=><g key={j} transform={'translate(0 '+(28-j*14)+') rotate('+(j%2?7:-7)+')'}><path className="world-band" style={delay(100+j*120)} d="M-35 0H35" stroke={ivory} strokeWidth="12"/></g>):

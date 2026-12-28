@@ -20,7 +20,7 @@ export function wavePushDelay(from:string,to:string){
 }
 
 export const ZEUS_HIT_MS = 155;
-export const MINOTAUR_HIT_MS = 310;
+export const MINOTAUR_HIT_MS = 410;
 
 export const TROJAN_RAMP_MS = 160;
 export const TROJAN_TRAVEL_MS = 440;

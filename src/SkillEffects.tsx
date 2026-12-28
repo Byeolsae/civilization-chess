@@ -1,4 +1,4 @@
-import { UnderworldDoors } from './GreekEffects';
+import { slamArm, UnderworldDoors } from './GreekEffects';
 import { TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
 import { WorldEffect } from './WorldEffects';
 import { passiveVisuals } from './passiveVisuals';
@@ -180,6 +180,16 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     const board = layer.current?.closest('.board');
     const motions: Animation[] = [];
     const cells: Element[] = [];
+    const bull=board?.querySelector('[data-square="'+stomp.from+'"] .piece');
+    if(bull){
+      const duration=MINOTAUR_HIT_MS+310;
+      motions.push(bull.animate([
+        {transform:'translateY(0)',offset:0},
+        {transform:'translateY(-7%) scale(1.09)',offset:MINOTAUR_HIT_MS*.62/duration,easing:'ease-in'},
+        {transform:'translateY(7%) scale(1.13,.85)',offset:MINOTAUR_HIT_MS/duration,easing:'ease-out'},
+        {transform:'translateY(0) scale(1)',offset:1}
+      ],{duration}));
+    }
     for (const square of stomp.stunned ?? []) {
       const cell = board?.querySelector(`[data-square="${square}"]`);
       const piece = cell?.querySelector('.piece');
@@ -205,6 +215,16 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     }
     return ()=>{motions.forEach(m=>m.cancel());cells.forEach(c=>c.classList.remove('minotaur-airborne'));};
   },[stomp,flipped]);
+  const parry=[...playing].reverse().find(e=>e.skill==='shield'&&e.shieldStyle==='sparta');
+  useLayoutEffect(()=>{
+    if(!parry||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const pawn=layer.current?.closest('.board')?.querySelector('[data-square="'+parry.to+'"] .piece');
+    // The unshielded sprite's viewBox begins 2.5 units farther right.
+    const align=pawn?.animate([{translate:'2.5% 0'},{translate:'0% 0'}],{
+      duration:360,delay:parry.victim?0:BALLISTA_HIT_MS-450,fill:'backwards',easing:'ease-in-out'
+    });
+    return ()=>align?.cancel();
+  },[parry]);
   const guardBlock=[...playing].reverse().find(e=>e.skill==='guard-block'||(e.skill==='shield'&&e.victim));
   useLayoutEffect(()=>{
     if(!guardBlock||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -487,15 +507,23 @@ function JudgmentDeath({x,y,src}:{x:number;y:number;src?:string}) {
 }
 
 function GroundFracture({x,y}:{x:number;y:number}) {
-  const cracks = [
-    'M0 12L-23 -7 -39 -3 -55 -31 -79 -40 -98 -76 -132 -100 M-55 -31L-50 -64 -63 -89 M-98 -76L-126 -68',
-    'M0 12L20 -12 17 -36 49 -57 53 -84 84 -111 97 -142 M49 -57L80 -50 104 -68',
-    'M0 12L32 21 50 5 81 17 98 0 144 8 M81 17L98 43 132 52',
-    'M0 12L12 44 39 58 30 85 59 115 51 143 M30 85L3 96 -7 125',
-    'M0 12L-28 34 -49 29 -68 57 -101 62 -135 90 M-68 57L-61 89 -84 119',
-  ];
+  const cracks = [-1,1].flatMap(side=>{
+    const {hitX,hitY}=slamArm(x,y,side);
+    const start='M'+hitX+' '+hitY+'L';
+    return side<0 ? [
+      start+'-78 27 -69 12 -90 -3 -79 -40 -98 -76 -132 -100',
+      start+'-70 64 -89 57 -101 79 -135 90',
+      start+'-34 75 -44 93 -27 111 -32 140',
+      start+'-21 27 -38 4 -29 -22 -58 -56 -64 -108',
+    ] : [
+      start+'74 22 63 8 81 -19 78 -48 104 -76 129 -130',
+      start+'79 67 96 53 130 72 146 66',
+      start+'31 76 48 94 37 119 51 143',
+      start+'23 36 31 16 17 -16 49 -46 53 -84 84 -111',
+    ];
+  });
   return <g transform={`translate(${x} ${y})`} className="ground-fracture" style={{animationDelay:MINOTAUR_HIT_MS+"ms"}}>
-    {cracks.map((d,i)=><g key={d} style={{animationDelay:`${MINOTAUR_HIT_MS+i*35}ms`}} className="ground-crack"><path className="ground-crack-edge" d={d} pathLength="1"/><path className="ground-crack-core" d={d} pathLength="1"/></g>)}
+    {cracks.map((d,i)=><g key={d} style={{animationDelay:`${MINOTAUR_HIT_MS+(i%4)*19}ms`}} className="ground-crack"><path className="ground-crack-edge" d={d} pathLength="1"/><path className="ground-crack-core" d={d} pathLength="1"/></g>)}
     {Array.from({length:7},(_,i)=>{const a=i*2.399;return <path key={i} className="ground-debris" d="M-5 -3L2 -6 6 1 1 5Z" style={{'--debris-x':`${Math.cos(a)*(26+i%4*12)}px`,'--debris-y':`${Math.sin(a)*45+14}px`,'--debris-turn':`${i*39}deg`,animationDelay:`${MINOTAUR_HIT_MS+80+i%4*35}ms`} as CSSProperties}/>;})}
   </g>;
 }
@@ -532,6 +560,10 @@ function HadesPortal({souls}:{souls:string[]}) {
   </g>;
 }
 
+function SpartanShield({dark}:{dark:boolean}){
+  return <><ellipse rx="17" ry="18.5" fill={dark?'#7fb6b0':'#2f6f7e'} stroke={dark?'#173f4a':'#2f6f7e'} strokeWidth="2.1"/><path d="M-9 8L0 -10 9 8" fill="none" stroke="#d9b98c" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round"/></>;
+}
+
 function ShieldBreak({x,y,dark,roman=false}:{x:number;y:number;dark:boolean;roman?:boolean}) {
   const id=useId().replace(/:/g,'');
   const shards=[
@@ -541,8 +573,9 @@ function ShieldBreak({x,y,dark,roman=false}:{x:number;y:number;dark:boolean;roma
     {d:'M3 -2L8 5 23 -2V25H4L-1 10Z',x:12,y:25,r:28},
   ];
   return <g transform={"translate("+x+" "+y+") scale(1.75)"}>
+    {!roman&&<g className="sparta-intact"><SpartanShield dark={dark}/></g>}
     <defs>{shards.map((s,i)=><clipPath key={i} id={`${id}-shield-${i}`}><path d={s.d}/></clipPath>)}</defs>
-    {shards.map((s,i)=><g key={i} className="sparta-shield-shard" style={{'--shield-x':`${s.x}px`,'--shield-y':`${s.y}px`,'--shield-r':`${s.r}deg`} as CSSProperties}><g clipPath={`url(#${id}-shield-${i})`}>{roman?<><path d="M-15 -18Q0 -23 15 -18V17Q0 23 -15 17Z" fill={dark?'#730F17':'#A11111'} stroke="#79302D" strokeWidth="2.1"/><path d="M0 -17V17M-11 0H11M-9 -12L9 12M9 -12L-9 12" stroke="#C8A758" strokeWidth="2.5"/></>:<><ellipse rx="17" ry="18.5" fill={dark?'#7fb6b0':'#2f6f7e'} stroke={dark?'#173f4a':'#2f6f7e'} strokeWidth="2.1"/><path d="M-9 8L0 -10 9 8" fill="none" stroke="#d9b98c" strokeWidth="3.5"/></>}</g></g>)}
+    {shards.map((s,i)=><g key={i} className="sparta-shield-shard" style={{'--shield-x':`${s.x}px`,'--shield-y':`${s.y}px`,'--shield-r':`${s.r}deg`} as CSSProperties}><g clipPath={`url(#${id}-shield-${i})`}>{roman?<><path d="M-15 -18Q0 -23 15 -18V17Q0 23 -15 17Z" fill={dark?'#730F17':'#A11111'} stroke="#79302D" strokeWidth="2.1"/><path d="M0 -17V17M-11 0H11M-9 -12L9 12M9 -12L-9 12" stroke="#C8A758" strokeWidth="2.5"/></>:<SpartanShield dark={dark}/>}</g></g>)}
     <path className="sparta-shield-crack" d="M1 -18L-4 -8 3 -2 -1 10 3 18 M3 -2L-6 3 -17 -1 M3 -2L8 5 17 0"/>
   </g>;
 }
@@ -564,12 +597,18 @@ function SpartaBlock({from,to,attacker,dark}:{from:Point;to:Point;attacker?:stri
   const ux=(to.x-from.x)/length,uy=(to.y-from.y)/length;
   const contact={x:to.x-ux*28,y:to.y-uy*28};
   const travel={'--lunge-x':contact.x-from.x-ux*36+'px','--lunge-y':contact.y-from.y-uy*36+'px'} as CSSProperties;
-  return <g style={{"--shot-hit":BALLISTA_HIT_MS+"ms"} as CSSProperties} className={attacker?'sparta-parry':'sparta-projectile'}>
+  // The held shield is centered on (36,64) in the sprite, drawn at 88% of a square.
+  const lift={
+    '--held-x':to.x-contact.x+(36-49.5)*.88+'px',
+    '--held-y':to.y-contact.y+(64-46.5)*.88+'px',
+    '--block-hit':(attacker?450:BALLISTA_HIT_MS)+'ms'
+  } as CSSProperties;
+  return <g style={lift} className={attacker?'sparta-parry':'sparta-projectile'}>
     {attacker&&<g transform={'translate('+from.x+' '+from.y+')'}>
       <g className="guard-attacker" style={travel}><image href={attacker} x="-43" y="-43" width="86" height="86"/></g>
     </g>}
     <g transform={'translate('+contact.x+' '+contact.y+')'}>
-      <ShieldBreak x={0} y={0} dark={dark}/>
+      <g className="sparta-lift"><ShieldBreak x={0} y={0} dark={dark}/></g>
       {attacker&&<>
         <circle className="guard-impact-ring" r="31"/>
         {Array.from({length:10},(_,i)=><g key={i} transform={'rotate('+36*i+')'}><path className="guard-impact-spark" d="M0 -21V-54"/></g>)}

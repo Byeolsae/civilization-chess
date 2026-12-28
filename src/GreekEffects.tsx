@@ -39,19 +39,55 @@ export function ShockMark(){
   </svg>;
 }
 
-export function GroundSlam(){
+// Fist contact in the same 100-unit square used by the board fracture layer.
+export function slamArm(x:number,y:number,side:number){
+  const edge=side<0 ? x===50 : x===750;
+  const scale=edge ? .35 : y===50 ? .69 : y===750 ? .88 : 1;
+  const shoulder=edge ? 17 : 22;
+  return {scale,shoulder,hitX:side*(shoulder+30*scale),hitY:7+45*scale};
+}
+
+export function GroundSlam({dark,x,y}:{dark:boolean;x:number;y:number}){
+  const outline=dark?'#173f4a':'#215262';
+  const skin=dark?'#347989':'#f3efe6';
+  const shade=dark?'#205462':'#b0cecc';
+  // Keep the outside fist inside the board even on a corner square.
   return <g style={{'--slam':MINOTAUR_HIT_MS+'ms'} as CSSProperties}>
-    <g className="minotaur-fist" stroke="#502819" strokeLinejoin="round" strokeWidth="4" fill="#e3974f">
-      <path d="M-23 -57H24V-19H-23Z" fill="#9b432b"/>
-      <path d="M-28 -49H29V-32H-28Z" fill="#ffda86"/>
-      <path d="M-31 -28L-17 -33H22L33 -22V5L23 14H-23L-33 4Z"/>
-      {[-28,-13,2,17].map((x,i)=><rect key={x} x={x} y={-13} width="15" height={i===3?23:28} rx="6" fill="#ffcd7b"/>)}
-      <path d="M-28 -24L-7 -26Q6 -21 -3 -12L-18 -9L-23 0Q-42 6 -39 -12Z"/>
-    </g>
-    <g className="slam-burst" stroke="#74351f" strokeWidth="3" fill="#ffda84">
-      <path d="M-24 18L-70 -12L-58 11L-95 7L-46 26L-67 36L-14 23M24 18L70 -12L58 11L95 7L46 26L67 36L14 23"/>
-      <path fill="#582617" d="M-34 20L-9 24L-24 37L-11 36L-21 56L7 31L21 37L14 26L34 20Z"/>
-    </g>
+    {[-1,1].map(side=>{
+      const {scale,shoulder}=slamArm(x,y,side);
+      return <g key={side} transform={'scale('+side+' 1)'}>
+        <g transform={'translate('+shoulder+' 7) scale('+scale+')'} stroke={outline} strokeWidth="3" strokeLinejoin="round">
+          <g transform="translate(30 45)">
+            <g className="slam-burst">
+              <ellipse rx="39" ry="10" fill="none" stroke="#fff1ba" strokeWidth="4"/>
+              <path d="M-9 0L-42 -30L-30 -6L-48 -10L-27 4L-8 3M5 0L37 -36L30 -10L56 -20L35 2L15 5Z" fill="#ffda84" stroke="#9e5524"/>
+              <path d="M-18 2L-3 6L-11 20L5 12L15 33L12 12L29 17L17 4Z" fill="#523927" stroke="none"/>
+            </g>
+          </g>
+          <g className="slam-arms">
+            <g className="slam-shoulder">
+              <path d="M0 -7Q7 -18 21 -10Q40 -15 41 2Q40 15 24 11L7 12L0 8Z" fill={skin}/>
+              <path d="M5 5Q15 9 23 3L35 8L24 10L7 11Z" fill={shade} stroke="none"/>
+              <g transform="translate(30 0)">
+                <g className="slam-elbow">
+                  <path d="M-10 2Q-10 -10 1 -10Q15 -10 14 8L10 28H-10Z" fill={skin}/>
+                  <path d="M-13 9H14L12 23H-12Z" fill="#bc803e"/>
+                  <path d="M-13 10H14M-12 21H12" stroke="#ffe0a2" strokeWidth="4"/>
+                  <path d="M0 10L5 15L0 21L-5 15Z" fill="#ffde88" strokeWidth="1.5"/>
+                  <g transform="translate(0 31)">
+                    <g className="slam-knuckles" fill={skin}>
+                      <path d="M-16 -5L-9 -10H12L20 -3V9L14 14H-12L-17 8Z"/>
+                      {[-15,-6,3,12].map((left,i)=><rect key={left} x={left} y="0" width="9" height={i===3?12:15} rx="3.5" strokeWidth="2.3"/>)}
+                      <path d="M-14 -7L-5 -6Q2 -4 -3 2L-10 3L-13 8Q-21 10 -21 3L-20 -2Z" fill={shade} strokeWidth="2.5"/>
+                    </g>
+                  </g>
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>;
+    })}
   </g>;
 }
 
