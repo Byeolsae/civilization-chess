@@ -368,6 +368,19 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
     const motion=piece?.animate([{opacity:0},{opacity:0}],{duration:TROJAN_ARRIVAL_MS});
     return ()=>{seat?.cancel();motion?.cancel()};
   },[cargo]);
+  const osiris = [...playing].reverse().find(e => e.skill === 'osiris');
+  useLayoutEffect(() => {
+    if (!osiris || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const square = layer.current?.closest('.board')?.querySelector(`[data-square="${osiris.to}"]`);
+    // Reveal the actual sprite in step with the rising light, including special pieces.
+    const reveal = square?.querySelector('.piece')?.animate([
+      {clipPath:'inset(100% 0 0)', filter:'brightness(2.2)'},
+      {clipPath:'inset(100% 0 0)', offset:.16},
+      {clipPath:'inset(0% 0 0)', filter:'brightness(1.7)', offset:.76},
+      {clipPath:'inset(0% 0 0)', filter:'brightness(1)'},
+    ], {duration:1000});
+    return () => reveal?.cancel();
+  }, [osiris]);
   const charm = [...playing].reverse().find(e => e.skill === 'cleopatra');
   useLayoutEffect(() => {
     if (!charm || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -405,7 +418,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       ...effects
     ].slice(-8));
     setAnnouncement(effects.map(e => e.skill === 'pilum-end' || e.skill === 'siege-end' || e.skill === 'vesta-out' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
-    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'judgment') ? 1700 : effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='shield'||e.skill==='olympics'||e.skill==='minotaur') ? 1700 : effects.some(e => ['osiris', 'revive', 'anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => e.skill === 'cleopatra') ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads') ? 1850 : 1250);
+    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'judgment') ? 1700 : effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='shield'||e.skill==='olympics'||e.skill==='minotaur') ? 1700 : effects.some(e => ['anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => ['cleopatra', 'osiris', 'revive'].includes(e.skill)) ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads') ? 1850 : 1250);
     timers.current.add(timer);
   }, [game, count, flipped, placement]);
   useLayoutEffect(() => () => { timers.current.forEach(clearTimeout); timers.current.clear(); }, []);
@@ -466,7 +479,8 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
   if (e.skill==='shield' && e.shieldStyle==='sparta') return <SpartaBlock from={from} to={to} attacker={ghostSrc} dark={e.shieldOwner==='b'}/>;
   if (e.skill === 'shield') return <ShieldBreak x={to.x} y={to.y} dark={e.shieldOwner==='b'} roman={e.shieldStyle==='praetorian'}/>;
   if (e.skill === 'hades') return <HadesPortal souls={soulSrcs ?? []}/>;
-  if (e.skill === 'osiris' || e.skill === 'revive') return <ResurrectionBurst x={to.x} y={to.y}/>;
+  if (e.skill === 'osiris') return <OsirisReturn {...to}/>;
+  if (e.skill === 'revive') return <MummyReturn {...to} square={e.to}/>;
   if (e.skill === 'anubis' || e.skill === 'judgment') return <>{e.squares.map(square => {
     const point = boardPoint(square, flipped);
     if (e.skill === 'judgment') return <JudgmentDeath key={square} {...point} src={ghostSrc}/>;
@@ -478,18 +492,78 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
   return null;
 }
 
-function ResurrectionBurst({x,y}:{x:number;y:number}) {
-  const id=useId().replace(/:/g,'');
-  return <g transform={`translate(${x} ${y})`} className="resurrection-burst">
-    <defs><linearGradient id={`${id}-pillar`} x1="0" y1="1" x2="0" y2="0"><stop stopColor="#fff7d2" stopOpacity=".95"/><stop offset=".4" stopColor="#f3cf7b" stopOpacity=".42"/><stop offset="1" stopColor="#77f1e8" stopOpacity="0"/></linearGradient><radialGradient id={`${id}-halo`}><stop stopColor="#fff9d6" stopOpacity=".8"/><stop offset=".5" stopColor="#e3bf69" stopOpacity=".24"/><stop offset="1" stopColor="#e3bf69" stopOpacity="0"/></radialGradient></defs>
-    <circle className="resurrection-halo" r="100" fill={`url(#${id}-halo)`}/>
-    <path className="resurrection-pillar" d="M-38 30 L-64 -190 Q0 -220 64 -190 L38 30Z" fill={`url(#${id}-pillar)`}/>
-    <g className="resurrection-seal"><ellipse rx="65" ry="24" cy="28"/><ellipse rx="48" ry="17" cy="28"/><path d="M-76 28H-58 M58 28H76 M0 0V13 M0 43V55 M-48 9L-38 17 M48 9L38 17 M-48 47L-38 39 M48 47L38 39"/></g>
-    {[0,1,2].map(i=><ellipse key={i} className="resurrection-wave" style={{animationDelay:`${i*180}ms`}} rx="80" ry="32" cy="28"/>)}
-    <g className="resurrection-ankh"><ellipse cx="0" cy="-77" rx="12" ry="18"/><path d="M0 -59V-16 M-20 -46H20"/></g>
-    {Array.from({length:18},(_,i)=>{const angle=i*2.399;return <circle key={i} className="resurrection-spark" cx={Math.cos(angle)*42} cy={18+Math.sin(angle)*13} r={i%3===0?3:1.8} style={{'--spark-x':`${Math.cos(angle)*28}px`,'--spark-y':`${-85-(i%5)*22}px`,animationDelay:`${i*65}ms`} as CSSProperties}/>;})}
+function OsirisReturn({x,y}:{x:number;y:number}) {
+  const edge = x === 50 || x === 750;
+  const crestY = y === 50 ? 73 : -68;
+  return <g transform={`translate(${x} ${y})`} className="osiris-return">
+    <g transform="translate(0 34)">
+      <g className="osiris-altar" stroke="#ffe096" strokeWidth="2">
+        <ellipse rx="46" ry="12" fill="#134949" fillOpacity=".85"/>
+        <ellipse rx="35" ry="7" fill="none" stroke="#73ffe1"/>
+        <path d="M-45 0H-32M32 0H45M0 5L5 10 0 15 -5 10Z" fill="#ffda71"/>
+      </g>
+    </g>
+    <g className="osiris-light">
+      <path d="M-42 0Q0 -7 42 0Q0 7 -42 0" fill="#ffffcd"/>
+      <path d="M-37 0L-34 -8 -31 0 -34 8ZM31 0L34 -8 37 0 34 8Z" fill="#99ffe6"/>
+    </g>
+    {Array.from({length:16},(_,i)=>
+      <g key={i} transform={`translate(${(i%2?1:-1)*(20+i*7%25)} 32)`}>
+        <path className="osiris-mote" style={{animationDelay:120+i*46+'ms'}}
+          fill={i%3?'#fff5b4':'#78ffe1'} d="M0 -6L2 0 0 6 -2 0Z"/>
+      </g>)}
+    <g transform={`translate(0 ${crestY}) scale(${edge ? .62 : .87})`}>
+      <g className="osiris-crest" stroke="#ffda7e" strokeLinejoin="round">
+        {[-1,1].map(side=><g key={side} transform={`scale(${side} 1)`}>
+          <g className="osiris-wing" strokeWidth="2">
+            {Array.from({length:5},(_,i)=><path key={i}
+              transform={`rotate(${i*9} 9 0) scale(${1-i*.09} 1)`}
+              fill={i%2?'#158b89':'#123f56'} d="M9 0Q22 -11 41 -10L76 -24Q64 -3 39 -2L9 6Z"/>)}
+            <path fill="#196464" d="M6 -5Q18 -16 38 -11Q28 4 9 9Z"/>
+          </g>
+        </g>)}
+        <circle r="16" strokeWidth="2" fill="#113c41"/>
+        <path d="M0 0C-22 -25 22 -25 0 0V22M-11 0H11" strokeWidth="5" fill="none"/>
+      </g>
+    </g>
   </g>;
 }
+
+function MummyReturn({x,y,square}:{x:number;y:number;square:string}) {
+  const root = useRef<SVGGElement>(null);
+  useLayoutEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const piece = root.current?.closest('.board')?.querySelector(`[data-square="${square}"] .piece`);
+    const rise = piece?.animate([
+      {clipPath:'inset(0 0 100%)', transform:'translateY(50%)', opacity:0},
+      {clipPath:'inset(0 0 100%)', transform:'translateY(50%)', opacity:0, offset:.2},
+      {clipPath:'inset(0 0 0%)', transform:'translateY(-3%)', opacity:1, offset:.85},
+      {clipPath:'inset(0 0 0%)', transform:'translateY(0)', opacity:1},
+    ], {duration:640});
+    return () => rise?.cancel();
+  }, [square]);
+  return <g ref={root} transform={`translate(${x} ${y})`} className="mummy-return">
+    <g transform="translate(0 33)">
+      <g className="mummy-sand">
+        <path fill="#81512c" d="M-43 1Q-22 -8 0 -5Q26 -9 43 1Q6 13 -43 1Z"/>
+        <path fill="#efb95f" d="M-46 2L-32 -5 -21 -3 -12 -6 7 0 20 -4 27 -3 39 -5 46 2Q5 12 -46 2Z"/>
+        <path fill="#ffe6a0" d="M-37 2L-29 -2 -16 1 4 3 26 -1 36 2Q1 8 -37 2Z"/>
+      </g>
+      {Array.from({length:20},(_,i)=><path key={i} className="mummy-grain"
+        fill={['#9b653a','#ffdf89','#dfa34d'][i%3]} d="M-3 0L0 -3 4 0 0 3Z"
+        style={{'--dx':(i%2?1:-1)*(18+i*7%31)+'px','--dy':-(10+i*13%32)+'px',animationDelay:(100+i*21)+'ms'} as CSSProperties}/>)}
+    </g>
+    {[20,10,1,-9,-29].map((height,i)=>
+      <g key={height} transform={`translate(0 ${height}) scale(${i%2?-1:1} 1) rotate(${i===4 ? -7 : 12}) scale(${[.84,.76,.82,.67,.67][i]} 1)`}>
+        <g className="mummy-linen" style={{animationDelay:(210+i*62)+'ms'}} fill="none">
+          {['#705039','#ffe9b7','#fff8dc'].map((stroke,j)=>
+            <path key={stroke} stroke={stroke} strokeWidth={[11,8,2][j]} pathLength="100"
+              d="M-68 5Q-51 -14 -31 -5C-8 7 11 4 25 -1S49 -13 67 -24"/>)}
+        </g>
+      </g>)}
+  </g>;
+}
+
 function JudgmentScales() {
   return <g className="sentence-scale" stroke="#ffda87" strokeWidth="3" strokeLinejoin="round" fill="#291932">
     <path d="M-9 24L0 -16 9 24Z M-18 25H18"/>

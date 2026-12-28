@@ -1,7 +1,26 @@
 .board{position:relative}.skill-effects{position:absolute;inset:0;pointer-events:none;z-index:10;overflow:hidden}.skill-fx-svg{display:block;width:100%;height:100%;overflow:hidden}.fx-wave{stroke-width:6;animation:fx-water-opacity var(--wave-duration,.9s) linear both}.skill-fx-title{position:absolute;top:3%;left:50%;transform:translateX(-50%);background:#17251dec;border:1px solid #eed6a3;color:#fff0cd;border-radius:999px;padding:8px 18px;font-size:clamp(11px,2vw,15px);font-weight:700;white-space:nowrap;box-shadow:0 4px 20px #0005;animation:fx-title 1.25s both}.skill-effects .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@keyframes fx-rise{0%{transform:translateY(20px);opacity:0}35%{opacity:1}100%{transform:translateY(-25px);opacity:0}}@keyframes fx-title{0%,100%{opacity:0}15%,75%{opacity:1}}@media(prefers-reduced-motion:reduce){.skill-effects *{animation:none!important}.fx-wave{display:none}.skill-fx-title{opacity:1}}
-.resurrection-burst{pointer-events:none;animation:resurrection-life 2.55s both}.resurrection-pillar{mix-blend-mode:screen;animation:resurrection-pillar 2.3s ease-out both;transform-origin:0 30px}.resurrection-seal,.resurrection-wave,.resurrection-ankh{fill:none;stroke:#fff0ad;stroke-width:2.5;filter:drop-shadow(0 0 7px #ffda79)}.resurrection-seal{animation:resurrection-seal 2.4s ease-out both}.resurrection-wave{animation:resurrection-wave 1.8s ease-out both;transform-origin:0 28px}.resurrection-ankh{stroke-width:4;animation:resurrection-ankh 2.4s ease-out both}.resurrection-spark{fill:#fff8c6;filter:drop-shadow(0 0 4px #92ffec);animation:resurrection-spark 1.4s ease-out both}.resurrection-halo{animation:resurrection-halo 2s both}
-@keyframes resurrection-life{0%{opacity:0}10%,78%{opacity:1}100%{opacity:0}}@keyframes resurrection-pillar{0%{transform:scaleX(.1) scaleY(.1);opacity:0}25%{transform:scaleX(1) scaleY(1);opacity:1}70%{opacity:.85}100%{transform:scaleX(.5) scaleY(1.2);opacity:0}}@keyframes resurrection-seal{0%{opacity:0;transform:scale(.4)}22%,72%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.15)}}@keyframes resurrection-wave{0%{transform:scale(.4);opacity:0}15%{opacity:1}100%{transform:scale(1.7);opacity:0}}@keyframes resurrection-ankh{0%{opacity:0;transform:translateY(22px)}30%,65%{opacity:1}100%{opacity:0;transform:translateY(-35px)}}@keyframes resurrection-spark{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(var(--spark-x),var(--spark-y))}}@keyframes resurrection-halo{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.resurrection-burst .resurrection-pillar,.resurrection-burst .resurrection-spark,.resurrection-burst .resurrection-wave{display:none}.resurrection-burst{opacity:.8}}
+.mummy-sand{animation:mummy-sand 1.15s both}
+.mummy-grain{animation:mummy-scatter .57s ease-out both}
+.mummy-linen{stroke-dasharray:34 120;animation:mummy-unwind 1.04s both}
+@keyframes mummy-sand{
+  0%,100%{opacity:0;transform:scaleX(.2)}
+  22%,66%{opacity:1;transform:scaleX(1)}
+}
+@keyframes mummy-scatter{
+  0%{opacity:0}
+  45%{opacity:1;transform:translate(calc(var(--dx) * .68),var(--dy)) rotate(90deg)}
+  100%{opacity:0;transform:translate(var(--dx),4px) rotate(190deg) scale(.4)}
+}
+@keyframes mummy-unwind{
+  0%{opacity:0;stroke-dashoffset:4}
+  24%,52%{opacity:1;stroke-dashoffset:-32}
+  70%{opacity:1;stroke-dashoffset:-42}
+  100%{opacity:0;stroke-dashoffset:-99}
+}
+@media(prefers-reduced-motion:reduce){
+  .mummy-linen,.mummy-grain{display:none}
+  .mummy-sand{opacity:.6}
+}
 .sentence-shadow{animation:sentence-fade 1.36s both}
 .sentence-count{animation:sentence-fade .83s both}
 .sentence-scale{animation:sentence-fade 1.12s both;filter:drop-shadow(0 2px 2px #281224)}
@@ -124,3 +143,37 @@
 @keyframes ram-wave{0%{opacity:0;transform:scale(.2)}10%{opacity:1}100%{opacity:0;transform:scale(1.7)}}
 @keyframes ram-sparks{0%{opacity:0}10%{opacity:1}100%{opacity:0;transform:translateX(var(--reach)) scale(.35)}}
 @media(prefers-reduced-motion:reduce){.ram-trail,.ram-strike,.ram-contacts{display:none}}
+
+.osiris-altar{animation:osiris-seal 1.55s both}
+.osiris-light{animation:osiris-rise 1s linear both;filter:drop-shadow(0 0 5px #ffe598)}
+.osiris-mote{animation:osiris-drift .82s ease-out both}
+.osiris-crest{animation:osiris-open 1.36s .36s both;filter:drop-shadow(0 2px 2px #1a283c99)}
+.osiris-wing{animation:osiris-unfold .56s .47s ease-out both}
+@keyframes osiris-seal{
+  0%{opacity:0;transform:scale(.15)}
+  15%,65%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(.7)}
+}
+@keyframes osiris-rise{
+  0%,16%{opacity:0;transform:translateY(40px)}
+  24%,68%{opacity:1}
+  76%,100%{opacity:0;transform:translateY(-40px)}
+}
+@keyframes osiris-drift{
+  0%{opacity:0}
+  25%{opacity:1}
+  100%{opacity:0;transform:translateY(-84px) scale(.25)}
+}
+@keyframes osiris-open{
+  0%{opacity:0;transform:scale(.35)}
+  26%,70%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(.85)}
+}
+@keyframes osiris-unfold{
+  0%{transform:scaleX(.1) rotate(50deg)}
+  72%{transform:rotate(-8deg)}
+  100%{transform:rotate(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .osiris-light,.osiris-mote{display:none}
+}
