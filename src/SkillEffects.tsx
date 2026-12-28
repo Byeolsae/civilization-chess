@@ -1,6 +1,6 @@
 import Praetorian from './Praetorian';
 import { CharmHeart, charmHeartPath } from './CharmHeart';
-import { UnderworldGate, UnderworldSeal } from './UnderworldGate';
+import { HadesPortal } from './UnderworldGate';
 import { slamContact } from './GreekEffects';
 import { CHARGE_WINDUP, chargeTiming, roadHitMs, TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, zeusHitMs, ZEUS_EFFECT_MS, MINOTAUR_HIT_MS } from './skillTiming';
 import { PyramidBorders, WorldEffect } from './WorldEffects';
@@ -11,7 +11,7 @@ import SiegeWall from './SiegeWall';
 import { scheduleMoveTaps } from './pieceSound';
 import { MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
 import BallistaShot from './BallistaShot';
-import { SPHINX_HIT_MS, BALLISTA_EFFECT_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, BALLISTA_DESTRUCTION_MS, BALLISTA_COOLDOWN_FADE_MS, POSEIDON_WAVE_MS, POSEIDON_RISE_MS, POSEIDON_WALL_MS, POSEIDON_RETURN_MS, POSEIDON_EFFECT_MS } from './skillTiming';
+import { HADES_EFFECT_MS, SPHINX_HIT_MS, BALLISTA_EFFECT_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, BALLISTA_DESTRUCTION_MS, BALLISTA_COOLDOWN_FADE_MS, POSEIDON_WAVE_MS, POSEIDON_RISE_MS, POSEIDON_WALL_MS, POSEIDON_RETURN_MS, POSEIDON_EFFECT_MS } from './skillTiming';
 import { createPortal } from 'react-dom';
 import { civilizationAppearance } from './civilizations';
 import type { Players } from './game';
@@ -429,7 +429,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       ...effects
     ].slice(-8));
     setAnnouncement(effects.map(e => e.skill === 'duel-timeout' || e.skill === 'pilum-end' || e.skill === 'siege-end' || e.skill === 'vesta-out' ? labels[e.skill] : `${abilityNames[e.skill] ?? labels[e.skill] ?? '스킬'} 발동`).join(' · '));
-    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'judgment') ? 1700 : effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='legion'||e.skill==='shield'||e.skill==='olympics'||e.skill==='minotaur') ? 1700 : effects.some(e => ['anubis', 'hades'].includes(e.skill)) ? 2600 : effects.some(e => ['cleopatra', 'osiris', 'revive'].includes(e.skill)) ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads'||e.skill==='twelve-tables') ? 1850 : effects.some(e=>e.skill==='zeus') ? ZEUS_EFFECT_MS : 1250);
+    const timer = setTimeout(() => { setPlaying(current => current.filter(e => !effects.some(next => next.id === e.id))); timers.current.delete(timer); }, effects.some(e => e.skill === 'judgment') ? 1700 : effects.some(e => e.skill === 'geobukseon') ? 850 : effects.some(e => e.skill === 'ballista') ? BALLISTA_EFFECT_MS : effects.some(e => e.skill === 'guard-block'||e.skill==='legion'||e.skill==='shield'||e.skill==='olympics'||e.skill==='minotaur') ? 1700 : effects.some(e => e.skill === 'hades') ? HADES_EFFECT_MS : effects.some(e => e.skill === 'anubis') ? 2600 : effects.some(e => ['cleopatra', 'osiris', 'revive'].includes(e.skill)) ? 1900 : effects.some(e => e.skill === 'poseidon') ? POSEIDON_EFFECT_MS : effects.some(e=>e.skill==='roads'||e.skill==='twelve-tables') ? 1850 : effects.some(e=>e.skill==='zeus') ? ZEUS_EFFECT_MS : 1250);
     timers.current.add(timer);
   }, [game, count, flipped, placement]);
   useLayoutEffect(() => () => { timers.current.forEach(clearTimeout); timers.current.clear(); }, []);
@@ -715,17 +715,7 @@ function CharmFlight({from,to,originalSrc}:{from:{x:number;y:number};to:{x:numbe
   </g>;
 }
 
-function HadesPortal({souls}:{souls:string[]}) {
-  return <g className="hades-scene">
-    <rect className="hades-dim" width="800" height="800"/>
-    <g transform="translate(400 400)">
-      <UnderworldGate/>
-      {souls.map((src,i)=><g key={i} className="hades-soul" style={{'--soul-x':`${(i-1)*184}px`,'--soul-y':`${i===1?135:45}px`,animationDelay:`${310+i*110}ms`} as CSSProperties}><image href={src} x="-40" y="-40" width="80" height="80"/></g>)}
-      {[0,1,2,3,4,5].map(i=><path key={i} className="hades-ember" d="M0 8Q-10 0 0 -15Q10 0 0 8" style={{'--ember-x':`${(i-2.5)*35}px`,animationDelay:`${510+i*98}ms`} as CSSProperties}/>)}
-      <UnderworldSeal/>
-    </g>
-  </g>;
-}
+
 
 function SpartanShield({dark}:{dark:boolean}){
   return <><ellipse rx="17" ry="18.5" fill={dark?'#7fb6b0':'#2f6f7e'} stroke={dark?'#173f4a':'#2f6f7e'} strokeWidth="2.1"/><path d="M-9 8L0 -10 9 8" fill="none" stroke="#d9b98c" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round"/></>;

@@ -1,4 +1,4 @@
-import { POSEIDON_RISE_MS, BALLISTA_HIT_MS, MARS_HIT_MS, MINOTAUR_HIT_MS, ZEUS_HIT_MS, chargeTiming } from './skillTiming';
+import { HADES_CLOSE_MS, POSEIDON_RISE_MS, BALLISTA_HIT_MS, MARS_HIT_MS, MINOTAUR_HIT_MS, ZEUS_HIT_MS, chargeTiming } from './skillTiming';
 import type { AbilityAction } from './AbilityGame';
 import type { Color, Move } from 'chess.js';
 import { audioContext } from './musicOutput';
@@ -118,6 +118,7 @@ export function scheduleMoveTaps(sound: 'move-self'|'move-opponent', offsets: nu
 
 export function skillTapOffset(action:AbilityAction) {
   switch(action.skill){
+    case 'hades': return HADES_CLOSE_MS;
     case 'poseidon': return POSEIDON_RISE_MS;
     case 'zeus': return ZEUS_HIT_MS;
     case 'minotaur': return MINOTAUR_HIT_MS;

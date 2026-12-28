@@ -1,21 +1,45 @@
-.hades-scene{animation:hades-life 2.6s both}
-.hades-dim{fill:#090719;opacity:.57}
-.hades-gate{animation:hades-arrive .36s ease-out both;filter:drop-shadow(0 8px 10px #0e051cd9)}
-.underworld-door{animation:open-underworld 2.6s ease-in-out both}
+.hades-scene{animation:hades-life var(--hades-duration) both}
+.hades-dim{fill:#090719;opacity:.72}
+.hades-gate{animation:hades-arrive .39s ease-out both;filter:drop-shadow(0 8px 10px #0e051cd9)}
+.hades-impact{animation:hades-impact .26s var(--hades-close) ease-out}
+.underworld-door{animation:open-underworld var(--hades-close) both}
 .underworld-fire{filter:drop-shadow(0 0 8px #ae72ff);animation:hades-flame .34s ease-in-out infinite alternate}
-.hades-soul{animation:hades-soul 1.16s ease-in both;filter:drop-shadow(0 0 8px #bd8dff)}
-.hades-ember{fill:#e2caff;animation:hades-ember 1.12s ease-out both}
-.hades-seal{animation:hades-seal .48s 1.97s both;filter:drop-shadow(0 0 7px #c289fc)}
-@keyframes hades-life{0%,100%{opacity:0}9%,88%{opacity:1}}
-@keyframes hades-arrive{from{transform:translateY(25px) scale(.93);opacity:0}to{transform:none;opacity:1}}
-@keyframes open-underworld{0%,14%,77%,100%{transform:translateX(0)}32%,66%{transform:translateX(88px)}}
-@keyframes hades-flame{from{transform:scale(.92,1.05) skewX(4deg)}to{transform:scale(1,.87) skewX(-5deg)}}
-@keyframes hades-soul{
-  0%,32%{transform:translate(var(--soul-x),var(--soul-y)) scale(1)}
-  0%,100%{opacity:0}
-  18%,78%{opacity:1}
-  100%{transform:translate(0,30px) scale(.04)}
+.hades-eclipse{filter:drop-shadow(0 0 9px #ce89ff);animation:hades-breathe .65s ease-in-out infinite alternate}
+.hades-ash{animation:hades-ash 1.15s linear infinite}
+.hades-soul{offset-rotate:0deg;animation:hades-soul .66s cubic-bezier(.45,0,.68,.55) both}
+.hades-spirit{animation:hades-rise .32s ease-out both;filter:drop-shadow(0 0 6px #cbabff)}
+.hades-trail{stroke-dasharray:1;animation:hades-trail .76s ease-in both}
+.hades-ripple{animation:hades-ring .24s ease-out both}
+.hades-chain{animation:hades-chain .16s ease-out both}
+.hades-seal{animation:hades-seal .29s calc(var(--hades-close) + 145ms) both;filter:drop-shadow(0 0 7px #c289fc)}
+.hades-pulse{animation:hades-ring .3s calc(var(--hades-close) + 225ms) ease-out both}
+@keyframes hades-life{0%,100%{opacity:0}10%,90%{opacity:1}}
+@keyframes hades-arrive{from{transform:translateY(60px) scale(.76);opacity:0}to{transform:none;opacity:1}}
+@keyframes open-underworld{
+  0%,19%{transform:translateX(0)}
+  26%{transform:translateX(7px);animation-timing-function:ease-out}
+  44%,88%{transform:translateX(91px);animation-timing-function:ease-in}
+  100%{transform:translateX(0)}
 }
-@keyframes hades-ember{0%{opacity:0;transform:translate(var(--ember-x),105px)}25%{opacity:.9}100%{opacity:0;transform:translate(var(--ember-x),-95px) scale(.2)}}
-@keyframes hades-seal{0%{opacity:0;transform:scale(1.33)}34%{opacity:1;transform:scale(.94)}60%,100%{opacity:1;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){.underworld-fire{animation:none}.hades-soul,.hades-ember{display:none}.hades-scene,.hades-seal{opacity:1}}
+@keyframes hades-impact{20%{transform:scale(1.035) translateY(3px)}52%{transform:scale(.99) translateY(-2px)}}
+@keyframes hades-flame{from{transform:scale(.92,1.05) skewX(4deg)}to{transform:scale(1,.87) skewX(-5deg)}}
+@keyframes hades-breathe{to{transform:scale(.89) rotate(12deg)}}
+@keyframes hades-ash{from{opacity:0}25%,65%{opacity:.9}to{opacity:0;transform:translateY(-235px)}}
+@keyframes hades-rise{from{opacity:0;transform:translateY(34px) scale(.5)}to{opacity:1}}
+@keyframes hades-soul{
+  from{offset-distance:0%;opacity:1}
+  70%{opacity:1}
+  to{offset-distance:100%;opacity:0;transform:scale(.08)}
+}
+@keyframes hades-trail{
+  0%{stroke-dashoffset:1;opacity:0}
+  65%{stroke-dashoffset:.38;opacity:.7}
+  100%{stroke-dashoffset:-1;opacity:0}
+}
+@keyframes hades-ring{from{opacity:0;transform:scale(.4)}20%{opacity:1}to{opacity:0;transform:scale(2.3)}}
+@keyframes hades-chain{from{opacity:0;transform:scale(.08,1.5)}75%{opacity:1;transform:scale(1.07,.95)}to{transform:none}}
+@keyframes hades-seal{from{opacity:0;transform:scale(1.95)}30%{opacity:1;transform:scale(.86)}60%,100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+  .hades-scene,.hades-scene *{animation:none}
+  .hades-soul,.hades-trail,.hades-ripple,.hades-pulse,.hades-ash{display:none}
+}

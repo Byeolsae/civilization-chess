@@ -17,6 +17,9 @@ function step(id:string,index=1){
   const last=game.history({verbose:true}).at(-1) as {targetSquares?:Square[]}|undefined;
   return [...(action?skillEffects(action,old,game.state,last?.targetSquares):[]),...passiveVisuals(old,game.state,game.loadouts,action)];
 }
+test('Hades shows the three selected graves in the seal',()=>{
+  assert.deepEqual(step('hades')[0].souls?.map(s=>s.type).sort(),['b','n','p']);
+});
 test('wave splashes only at displaced pieces',()=>{
   assert.deepEqual(step('poseidon')[0].waveHits?.sort(),['c5','e5']);
 });
@@ -60,7 +63,7 @@ test('wave pushes in order from each edge regardless of board orientation',()=>{
 });
 
 test("Greek skill impacts complete before the next untimed move",()=>{
-  for(const [id,duration] of [["trojan",TROJAN_READY_MS],["olympics",1300],["minotaur",1520],["sparta",1450],["nile",0]] as const){
+  for(const [id,duration] of [["hades",2800],["trojan",TROJAN_READY_MS],["olympics",1300],["minotaur",1520],["sparta",1450],["nile",0]] as const){
     const {game,steps}=createSkillScenario(id)!;
     steps[0].run(game);
     assert.equal(greekActionDuration(game,0),duration);

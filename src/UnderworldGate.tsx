@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { HADES_CLOSE_MS, HADES_EFFECT_MS } from './skillTiming';
+import { type CSSProperties, useId } from 'react';
 import './underworldGate.css';
 
 const gold='#ecc884', bronze='#ac7746', stone='#302940', ink='#110e20';
@@ -57,7 +58,7 @@ function Pediment(){
   </g>;
 }
 
-export function UnderworldGate(){
+function UnderworldGate(){
   const id=useId();
   return <g className="hades-gate">
     <defs>
@@ -68,8 +69,16 @@ export function UnderworldGate(){
     </defs>
     <g clipPath={'url(#'+id+')'}>
       <rect x="-90" y="-126" width="180" height="252" fill={'url(#'+id+'-mist)'}/>
-      <circle cy="-44" r="28" fill="#d9bdff"/>
-      <circle cy="-50" cx="6" r="24" fill="#281d48"/>
+      <g transform="translate(0 -26)">
+        <g className="hades-eclipse">
+          <circle r="48" stroke="#ab7ce0" strokeWidth="1.5" fill="none"/>
+          <circle r="41" stroke="#e5c4ff" strokeWidth="5" strokeDasharray="1 9.73" fill="none"/>
+          <circle r="32" fill="#130d26" stroke="#fbe8ff" strokeWidth="3"/>
+          <path fill="#d4abff" d="M-29 1Q0 52 29 1A29 29 0 0 1-29 1"/>
+        </g>
+      </g>
+      {Array.from({length:16},(_,i)=><circle key={i} className="hades-ash" cx={i*47%160-80} cy="112" r={1+i%3}
+        fill="#f3d9ff" style={{animationDelay:-i*137+'ms'}}/>)}
       {sides.map(s=><g key={s} transform={'scale('+s+' 1)'}>
         <path d="M0 44L25 16L37 19L53 -22L62 -11L90 -70V126H0Z" fill="#24193f"/>
         <path d="M0 52L24 42L51 13L69 19L90 -16V126H0Z" fill={ink}/>
@@ -85,15 +94,55 @@ export function UnderworldGate(){
   </g>;
 }
 
-export function UnderworldSeal(){
-  return <g className="hades-seal">
-    {sides.map(s=><g key={s} transform={'rotate('+s*25+')'}>
-      {Array.from({length:13},(_,i)=><rect key={i} x={i*15-101} y={i%2?-4:-7} width="22" height={i%2?8:14} rx="6" fill={ink} stroke={i%2?bronze:gold} strokeWidth="3"/>)}
+function UnderworldSeal(){
+  return <>
+    {[25,-25].map((angle,i)=><g key={angle} transform={'rotate('+angle+')'}>
+      <g className="hades-chain" style={{animationDelay:`${HADES_CLOSE_MS+i*55}ms`}}>
+        {Array.from({length:17},(_,j)=><rect key={j} x={j*15-131} y={j%2?-4:-7} width="22" height={j%2?8:14}
+          rx="6" fill={ink} stroke={j%2?bronze:gold} strokeWidth="3"/>)}
+      </g>
     </g>)}
-    <circle r="35" fill={ink} stroke={gold} strokeWidth="3"/>
-    <circle r="29" fill="#42265b" stroke={bronze} strokeWidth="2"/>
-    <path d="M0 -25L18 0L0 25L-18 0Z" fill="#c69aff" stroke={gold} strokeWidth="2"/>
-    <path d="M0 -25V25L-18 0Z" fill="#f4dcff"/>
-    <path d="M0 -11L6 0L0 11L-6 0Z" fill="#512977"/>
+    <circle className="hades-pulse" fill="none" stroke="#ffedb9" strokeWidth="4" r="44"/>
+    <g className="hades-seal">
+      <circle r="40" fill={ink} stroke={gold} strokeWidth="3"/>
+      <circle r="33" fill="#42265b" stroke={bronze} strokeWidth="2"/>
+      <path d="M0 -28L21 0L0 28L-21 0Z" fill="#c69aff" stroke={gold} strokeWidth="2"/>
+      <path d="M0 -28V28L-21 0Z" fill="#f4dcff"/>
+      <path d="M0 -13L7 0L0 13L-7 0Z" fill="#512977"/>
+    </g>
+  </>;
+}
+
+function Soul({src,index}:{src:string;index:number}){
+  const side=index-1;
+  const x=side*178, y=side?100:160;
+  const route=`M${x} ${y} C${x*1.25} ${y-120} ${side*52} 110 0 -26`;
+  const start=695+index*170;
+  return <g>
+    <path d={route} className="hades-trail" pathLength="1" stroke="#d9b8ff" strokeWidth="4" strokeLinecap="round"
+      fill="none" style={{animationDelay:start+'ms'}}/>
+    <g className="hades-soul" style={{offsetPath:`path('${route}')`,animationDelay:start+'ms'}}>
+      <g className="hades-spirit" style={{animationDelay:(250+index*70)+'ms'}}>
+        <circle r="43" fill="#231639" stroke="#d2a4ff" strokeWidth="2"/>
+        <circle r="49" fill="none" stroke="#b48aed" strokeDasharray="36 15.3" strokeWidth="2"/>
+        <image href={src} x="-37" y="-37" width="74" height="74"/>
+      </g>
+    </g>
+    <g transform="translate(0 -26)">
+      <circle className="hades-ripple" r="30" fill="none" stroke="#fff1ff" strokeWidth="4" style={{animationDelay:(start+570)+'ms'}}/>
+    </g>
+  </g>;
+}
+
+export function HadesPortal({souls}:{souls:string[]}) {
+  return <g className="hades-scene" style={{'--hades-duration':HADES_EFFECT_MS+'ms','--hades-close':HADES_CLOSE_MS+'ms'} as CSSProperties}>
+    <rect className="hades-dim" width="800" height="800"/>
+    <g transform="translate(400 396)">
+      <g className="hades-impact">
+        <UnderworldGate/>
+        {souls.map((src,i)=><Soul key={i} src={src} index={i}/>)}
+        <UnderworldSeal/>
+      </g>
+    </g>
   </g>;
 }

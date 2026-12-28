@@ -295,7 +295,7 @@ function GameSession({online,practice,onReset,onExit}: {
     const action = newAction && game instanceof AbilityGame ? JSON.parse(game.history().at(-1)!) as AbilityAction : undefined;
     const blockedRoyalAttack=action?.kind==='move' && game instanceof AbilityGame && game.unit(action.to)?.type==='k' && !!game.unit(action.from);
     const greekDelay=newAction && game instanceof AbilityGame ? greekActionDuration(game,history.length-1) : 0;
-    const delay = newAction ? blockedRoyalAttack ? 1800 : greekDelay ? greekDelay : action?.skill === 'ballista' ? BALLISTA_EFFECT_MS + 120 : action?.skill === 'hades' ? 2800 : lastMove?.flags.includes('s') ? 1300 : game instanceof AbilityGame && game.state.vesta?.[game.turn()]?.count && lastMove?.san.includes('성화 계승') ? 990 : previous.disarmed && !disarmed ? MARS_RESTORE_MS : previous.sieges > sieges ? 650 : 360 : 0;
+    const delay = newAction ? blockedRoyalAttack ? 1800 : greekDelay ? greekDelay : action?.skill === 'ballista' ? BALLISTA_EFFECT_MS + 120 : lastMove?.flags.includes('s') ? 1300 : game instanceof AbilityGame && game.state.vesta?.[game.turn()]?.count && lastMove?.san.includes('성화 계승') ? 990 : previous.disarmed && !disarmed ? MARS_RESTORE_MS : previous.sieges > sieges ? 650 : 360 : 0;
     const timer = setTimeout(() => {
       dragRef.current = null; setDragVisual(null); setSelected(null);
       setFlipped((placementOwner ?? turn) === 'b');

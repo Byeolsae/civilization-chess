@@ -1,4 +1,6 @@
 import type { AbilityGame } from './AbilityGame';
+export const HADES_EFFECT_MS = 2600;
+export const HADES_CLOSE_MS = 1930;
 export const POSEIDON_RISE_MS = 180;
 export const POSEIDON_WAVE_MS = 640;
 export const POSEIDON_WALL_MS = POSEIDON_RISE_MS + POSEIDON_WAVE_MS;
@@ -48,6 +50,7 @@ export const TROJAN_READY_MS = TROJAN_ARRIVAL_MS + 230;
 export function greekActionDuration(game:AbilityGame,ply:number){
   const {before,action}=game.analysisStep(ply);
   if(action.skill==="trojan" || action.skill==="deploy")return TROJAN_READY_MS;
+  if(action.skill==="hades")return HADES_EFFECT_MS+200;
   if(action.skill==="poseidon")return POSEIDON_EFFECT_MS+120;
   if(action.skill==="zeus")return ZEUS_EFFECT_MS;
   if(action.skill==="minotaur")return 1520;
