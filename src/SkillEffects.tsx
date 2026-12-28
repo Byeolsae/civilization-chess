@@ -1,4 +1,5 @@
-import { slamArm, UnderworldDoors } from './GreekEffects';
+import { UnderworldGate, UnderworldSeal } from './UnderworldGate';
+import { slamArm } from './GreekEffects';
 import { TROJAN_RAMP_MS, TROJAN_ARRIVAL_MS, ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
 import { WorldEffect } from './WorldEffects';
 import { passiveVisuals } from './passiveVisuals';
@@ -546,16 +547,10 @@ function HadesPortal({souls}:{souls:string[]}) {
   return <g className="hades-scene">
     <rect className="hades-dim" width="800" height="800"/>
     <g transform="translate(400 400)">
-      <g className="hades-gate">
-        <path className="hades-void" d="M-100 115V-65Q-100 -168 0 -168Q100 -168 100 -65V115Z"/>
-        <path className="hades-arch" d="M-113 115V-68Q-113 -180 0 -180Q113 -180 113 -68V115 M-132 115H132 M-88 115V-66Q-88 -150 0 -150Q88 -150 88 -66V115"/>
-        <path className="hades-runes" d="M-112 -55H-88 M-112 -17H-88 M-112 22H-88 M-112 62H-88 M88 -55H112 M88 -17H112 M88 22H112 M88 62H112 M-44 -161L-38 -141 M44 -161L38 -141 M0 -180V-151"/>
-        <path className="hades-crown" d="M-30 -180L-45 -206 -12 -197 0 -223 12 -197 45 -206 30 -180Z"/>
-      </g>
-      <UnderworldDoors/>
-      {souls.map((src,i)=><g key={i} className="hades-soul" style={{'--soul-x':`${(i-1)*155}px`,'--soul-y':`${i===1?95:25}px`,animationDelay:`${260+i*160}ms`} as CSSProperties}><image href={src} x="-40" y="-40" width="80" height="80"/></g>)}
-      {[0,1,2,3,4,5].map(i=><path key={i} className="hades-ember" d="M0 8Q-10 0 0 -15Q10 0 0 8" style={{'--ember-x':`${(i-2.5)*35}px`,animationDelay:`${i*120}ms`} as CSSProperties}/>)}
-      <g className="hades-seal"><circle r="57"/><path d="M-22 -8V-23A22 22 0 0 1 22 -23V-8 M-30 -8H30V33H-30Z M0 4V20"/></g>
+      <UnderworldGate/>
+      {souls.map((src,i)=><g key={i} className="hades-soul" style={{'--soul-x':`${(i-1)*184}px`,'--soul-y':`${i===1?135:45}px`,animationDelay:`${310+i*110}ms`} as CSSProperties}><image href={src} x="-40" y="-40" width="80" height="80"/></g>)}
+      {[0,1,2,3,4,5].map(i=><path key={i} className="hades-ember" d="M0 8Q-10 0 0 -15Q10 0 0 8" style={{'--ember-x':`${(i-2.5)*35}px`,animationDelay:`${510+i*98}ms`} as CSSProperties}/>)}
+      <UnderworldSeal/>
     </g>
   </g>;
 }

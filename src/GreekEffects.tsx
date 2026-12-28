@@ -1,23 +1,6 @@
-import { useId, type CSSProperties } from 'react';
+import { type CSSProperties } from 'react';
 import { ZEUS_HIT_MS, MINOTAUR_HIT_MS } from './skillTiming';
 import './greekEffects.css';
-
-export function UnderworldDoors(){
-  const arch=useId();
-  return <>
-    <defs><clipPath id={arch}><path d="M-87 110V-62C-87 -175 87 -175 87 -62V110Z"/></clipPath></defs>
-    <g clipPath={'url(#'+arch+')'}>
-      {[-1,1].map(side=><g key={side} transform={'scale('+side+' 1)'}>
-        <g className="underworld-door">
-          <rect y="-150" width="93" height="270" fill="#241938" stroke="#dcbeff" strokeWidth="4"/>
-          <path d="M12 -112L74 -51V95H12ZM20 -87L65 -45V85H20Z" fill="#714c98" stroke="#c096eb" strokeWidth="2"/>
-          <path d="M0 -46L35 -7L0 33" stroke="#dcbb89" fill="#362442" strokeWidth="4"/>
-          <circle cx="13" cy="-6" r="6" fill="#ffde9a"/>
-        </g>
-      </g>)}
-    </g>
-  </>;
-}
 
 export function ThunderHit({index}:{index:number}){
   const ms=ZEUS_HIT_MS+index*135;

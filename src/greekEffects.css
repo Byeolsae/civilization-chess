@@ -1,5 +1,3 @@
-.underworld-door{animation:open-underworld 2.45s ease-in-out both}
-@keyframes open-underworld{0%,16%,78%,100%{transform:translateX(0)}33%,64%{transform:translateX(83px)}}
 
 .thunder-flash{animation:thunder-flash .28s var(--hit) both}
 .thunder-arc{filter:drop-shadow(0 0 3px #008aff);animation:thunder-arc .55s var(--hit) both}
