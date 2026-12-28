@@ -38,8 +38,10 @@ type ExtraPiece = AbilityPiece & {
   legionSpent?: boolean;
   duelUses?: number;
 };
+export const DUEL_ENTRY_MS = 1400;
 export const DUEL_TURN_MS = 5000;
 type Duel = {
+  entryMs: number;
   remainingMs: number;
   attacker: string;
   defender: string;
@@ -64,6 +66,7 @@ type State = AbilityState & {
 };
 export type PassivePlacement = { square: Square; axis: "row" | "column"; law?: never } | { law: RomanLaw; square?: never; axis?: never };
 export type AbilitySave = {
+  duelEntryMs?: number;
   duelMs?: number;
   vestaRule?: 2;
   chargeSeed?: number;
@@ -275,7 +278,7 @@ export class AbilityGame extends Chess {
   save(): AbilitySave {
     return {
       version: 1,
-      ...(this.state.duel && {duelMs:this.state.duel.remainingMs}),
+      ...(this.state.duel && {duelMs:this.state.duel.remainingMs,duelEntryMs:this.state.duel.entryMs}),
       ...(!this.state.legacyVesta && (this.has("w","vesta") || this.has("b","vesta")) && {vestaRule: 2 as const}),
       ...(this.state.chargeSeed !== undefined && { chargeSeed: this.state.chargeSeed }),
       ...(this.placements ? { placements: structuredClone(this.placements) } : {}),
@@ -342,6 +345,11 @@ export class AbilityGame extends Chess {
         game.state.clocks[c] = data.clocks[c];
         if (data.clocks[c] === 0) game.state.timedOut = c;
       }
+    if (game.state.duel) {
+      const entry = data.duelEntryMs ?? 0;
+      if (!Number.isFinite(entry) || entry < 0 || entry > DUEL_ENTRY_MS || (entry && (game.state.duel.actions || data.duelMs !== DUEL_TURN_MS))) throw Error("Invalid duel entrance");
+      game.state.duel.entryMs = entry;
+    }
     if (game.state.duel && data.duelMs !== undefined) {
       if (!Number.isFinite(data.duelMs) || data.duelMs <= 0 || data.duelMs > DUEL_TURN_MS) throw Error("Invalid duel clock");
       game.state.duel.remainingMs = data.duelMs;
@@ -364,6 +372,9 @@ export class AbilityGame extends Chess {
     if (this.agreedDraw || this.placementOwner() || this.state.timedOut || !Number.isFinite(ms) || ms < 0) return false;
     const duel = this.state.duel;
     if (duel) {
+      const entering = Math.min(duel.entryMs,ms);
+      duel.entryMs -= entering;
+      ms -= entering;
       if (ms < duel.remainingMs) { duel.remainingMs -= ms; return false; }
       const excess = ms - duel.remainingMs;
       this.commit(this.duelTimeoutAction());
@@ -1470,6 +1481,7 @@ export class AbilityGame extends Chess {
         positions: { [p.id]: c === "w" ? "b2" : "g7", [q.id]: c === "w" ? "g6" : "b3" },
         actions: 0,
         initiator: c,
+        entryMs: DUEL_ENTRY_MS,
         remainingMs: DUEL_TURN_MS,
       };
       p.square = null;
@@ -1488,6 +1500,7 @@ export class AbilityGame extends Chess {
       if (a.to === d.positions[enemy]) losers.add(enemy);
       d.positions[id] = a.to;
     }
+    d.entryMs = 0;
     d.actions++;
     if (!losers.size && d.actions === 4) {
       for (const participant of [d.attacker,d.defender]) {

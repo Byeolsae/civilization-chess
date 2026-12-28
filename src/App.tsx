@@ -197,8 +197,13 @@ function GameSession({online,practice,onReset,onExit}: {
   // Interpolate the displayed clock only. The server decides the outcome.
   useEffect(()=>{
     if(settings.mode!=='online'||!(game instanceof AbilityGame)||!game.state.duel||online.room?.variant?.duelMs===undefined)return;
-    const duel=game.state.duel, deadline=performance.now()+online.room.variant.duelMs;
-    const timer=setInterval(()=>{duel.remainingMs=Math.max(1,deadline-performance.now());},50);
+    const duel=game.state.duel, opens=performance.now()+(online.room.variant.duelEntryMs??0);
+    const deadline=opens+online.room.variant.duelMs;
+    const timer=setInterval(()=>{
+      const now=performance.now();
+      duel.entryMs=Math.max(0,opens-now);
+      duel.remainingMs=Math.max(1,deadline-Math.max(opens,now));
+    },50);
     return ()=>clearInterval(timer);
   },[online.room,game,settings.mode]);
   const [draw,setDraw]=useState<'offer'|'rejected'|null>(null);

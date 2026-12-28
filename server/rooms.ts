@@ -101,6 +101,7 @@ export async function commandRoom(store:RoomStore,id:string,token:string,expecte
        const quiz=room.quiz;if(!quiz||quiz.color!==color)throw new RoomError(409,'진행 중인 문제가 없습니다.');
        game.perform({...quiz.action,quiz:now<=quiz.expiresAt&&command.answer===quiz.answer});room.quiz=null;
      }else if(command.kind==='action'){
+       if(game.state.duel?.entryMs)throw new RoomError(409,'콜로세움 입장 중입니다.');
        if(room.quiz)throw new RoomError(409,'스핑크스 문제에 먼저 답해주세요.');
        // Resolve the canonical legal action; never accept a client-supplied quiz result.
        const submitted={...command.action};delete submitted.quiz;

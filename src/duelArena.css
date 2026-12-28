@@ -7,11 +7,8 @@
 .duel-overlay{isolation:isolate;background:linear-gradient(#19110c55,#110d0bd9);backdrop-filter:none}.colosseum-scenery{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#1c140c33,#1a140950);opacity:.88}.duel-arena{position:relative;background:linear-gradient(135deg,#31271ef2,#181612f5);border-color:#c4a775;box-shadow:0 30px 100px #000b,0 0 50px #d2923220;animation:arena-enter .65s ease-out both}.arena-floor{position:relative;padding:12px;border-radius:8px;background:radial-gradient(ellipse,#b29760,#655337);box-shadow:inset 0 0 18px #241a0e,inset 0 0 0 3px #c1a476}.colosseum-board{position:relative;z-index:1;border-color:#5e4d34;box-shadow:0 4px 12px #22170b99,0 0 0 2px #c4a36d}.duel-square.light{background-color:#c9b58c;background-image:url('/terrain-sand.svg');background-size:800% 800%;background-blend-mode:soft-light}.duel-square.dark{background-color:#958061;background-image:url('/terrain-sand.svg');background-size:800% 800%;background-blend-mode:soft-light}.duel-square.collapsed{background:#292117;box-shadow:inset 0 0 12px #100e0b}.duel-square.duel-moving{z-index:6;overflow:visible}.duel-drag-origin>.piece{opacity:.18}.duel-drop-target{box-shadow:inset 0 0 0 3px #fff0bc!important}.duel-drag-piece{position:fixed;z-index:1000;pointer-events:none;transform:translate(-50%,-50%);display:grid;place-items:center;filter:drop-shadow(0 10px 5px #0007)}.duel-drag-piece .piece{width:94%;height:94%;transition:none}.arena-dust{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse,#cfb78466,transparent 70%);z-index:3}.arena-collapse .arena-floor{animation:arena-rumble .5s ease-out}.arena-collapse .collapsed{animation:arena-stone-fall .65s ease-out both}.arena-collapse .arena-dust{animation:arena-dust-rise .9s ease-out both}.duel-square.danger{animation:arena-edge-warning 1.4s ease-in-out infinite}.live-demo-stage .colosseum-scenery,.embedded-duel .colosseum-scenery{display:none}.live-demo-stage .arena-floor,.embedded-duel .arena-floor{padding:6px}.live-demo-stage .duel-arena,.embedded-duel .duel-arena{animation:none}@keyframes arena-enter{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}@keyframes arena-rumble{0%,100%{transform:none}20%{transform:translate(-3px,2px)}40%{transform:translate(3px,-2px)}60%{transform:translate(-2px,1px)}80%{transform:translate(1px,0)}}@keyframes arena-stone-fall{0%{filter:brightness(1.6);opacity:.8}45%{filter:brightness(.7);opacity:.35}100%{filter:none;opacity:1}}@keyframes arena-dust-rise{0%{opacity:0;transform:scale(.92)}30%{opacity:.65}100%{opacity:0;transform:scale(1.08)}}@keyframes arena-edge-warning{50%{box-shadow:inset 0 0 0 2px #efba78,inset 0 0 14px #b9633444}}@media(max-width:540px){.arena-floor{padding:7px}.colosseum-scenery{background-size:auto 100%}.duel-arena{width:100%}}@media(prefers-reduced-motion:reduce){.duel-arena,.arena-collapse .arena-floor,.arena-collapse .collapsed,.arena-collapse .arena-dust,.duel-square.danger{animation:none}}
 
 /* Colosseum: keep the full board interactive during the entrance. */
-.duel-overlay:not(.embedded-duel) .duel-arena{width:min(100%,max(350px,calc(100dvh - 220px)),640px);animation-duration:.24s;padding:clamp(10px,1.7vh,18px);border:2px solid #bc9159;border-radius:6px;background:#231b19;box-shadow:inset 0 0 0 4px #382723,0 16px 70px #000b}
-.duel-overlay:not(.embedded-duel) .colosseum-board{width:min(100%,max(230px,calc(100dvh - 305px)))}
 .duel-arena header>svg{color:#ffdc91}
 .duel-arena header>b{color:#f6cb82;font-variant-numeric:tabular-nums}
-.duel-overlay:not(.embedded-duel) .duel-phase{margin:9px 0}
 .duel-countdown{display:flex;align-items:center;gap:8px;color:#ffda8b;font-size:19px;margin-top:8px;font-variant-numeric:tabular-nums}
 .duel-countdown.urgent{color:#ff7863}
 .duel-countdown strong{min-width:4.2ch}
@@ -19,17 +16,98 @@
 .duel-seconds i{flex:1;height:9px;background:#524039}
 .duel-seconds b{display:block;height:100%;background:currentColor;transform-origin:left}
 .duel-square.acting::after{content:"";position:absolute;inset:1px;pointer-events:none;border:3px solid #ffdf86;animation:arena-mark .45s ease-out both}
-.duel-clash{position:absolute;z-index:5;pointer-events:none;width:47%;height:47%;top:26.5%;left:26.5%;filter:drop-shadow(0 3px 4px #311712bb);animation:duel-clash .76s both}
-.clash-blade{animation:duel-blade .43s both}
-.clash-ring{animation:duel-ring .49s .2s both}
-.clash-flare{animation:duel-flash .28s .21s both}
 .arena-collapse .collapsed{animation-delay:var(--fall-delay)}
-@keyframes duel-clash{0%,62%{opacity:1}100%{opacity:0;transform:scale(1.09)}}
-@keyframes duel-blade{0%{opacity:0;transform:translate(-85px,-55px) rotate(-52deg)}50%{opacity:1;transform:rotate(6deg)}72%{transform:rotate(-5deg)}100%{transform:none}}
-@keyframes duel-ring{0%{opacity:0;transform:scale(.35)}28%{opacity:1}100%{opacity:0;transform:scale(1.24)}}
-@keyframes duel-flash{0%{opacity:0;transform:scale(.1)}20%{opacity:1}100%{opacity:0;transform:scale(1.35)}}
 @keyframes arena-mark{from{transform:scale(1.45);opacity:0}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){.duel-clash{display:none}.duel-square.acting::after{animation:none}}
+@media(prefers-reduced-motion:reduce){.duel-square.acting::after{animation:none}}
 .duel-fallen{animation:duel-fall 1.1s both}
 @keyframes duel-fall{0%{opacity:0;transform:scale(1.16)}15%,58%{opacity:1;transform:none}100%{opacity:0;transform:translateY(12px) scale(.8)}}
-@media(max-height:780px){.duel-overlay:not(.embedded-duel) :is(.duel-undo,.duel-wait,.duel-instructions){margin-top:5px}.duel-undo{padding:6px 12px}}
+
+/* Live duels fill the viewport independently of the scaled match layout. */
+body:has(.live-colosseum){overflow:hidden}
+.live-colosseum.duel-overlay{
+  --inset:clamp(14px,3vw,64px);
+  --hud:clamp(78px,11dvh,132px);
+  --foot:clamp(62px,9dvh,110px);
+  --size:min(calc(100vw - 42px),calc(100dvh - var(--hud) - var(--foot) - 24px));
+  z-index:2000;padding:0;overflow:hidden;background:#1a110e;
+  display:block;color:#fff4d8;
+}
+.live-colosseum .colosseum-scenery{
+  position:absolute;opacity:1;
+  background:center 53% / cover no-repeat url('/media/rome/colosseum.webp');
+}
+.live-colosseum::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#100d17f2,transparent 23%,transparent 72%,#160e0aee),radial-gradient(ellipse,#27120800 42%,#220b053d);
+}
+.live-colosseum .duel-arena{
+  width:100%;height:100%;padding:0;margin:0;max-width:none;
+  background:none;border:0;border-radius:0;box-shadow:none;
+  display:grid;grid-template-rows:var(--hud) 1fr var(--foot);
+  grid-template-columns:1fr min(34vw,520px) 1fr;
+  align-items:center;animation:none;
+  text-shadow:0 2px 6px #160c06;
+}
+.live-colosseum .duel-arena>header{
+  grid-area:1/1;justify-self:start;margin-left:var(--inset);gap:12px;
+}
+.live-colosseum header>svg{width:clamp(24px,2.4vw,48px);height:auto}
+.live-colosseum header h2{margin:0;font-size:clamp(19px,1.8vw,36px);letter-spacing:.04em}
+.live-colosseum header p{color:#ffebbf;opacity:1;margin:3px 0 0;font-size:clamp(11px,.88vw,16px)}
+.live-colosseum header>b{margin:0 0 0 6px;color:#ffdc91;font-size:clamp(14px,1.25vw,24px)}
+.live-colosseum .duel-phase{
+  grid-area:1/3;justify-self:end;text-align:right;margin:0 var(--inset) 0 0;
+  display:flex;flex-direction:column-reverse;gap:3px;
+  font-size:clamp(11px,.88vw,16px);color:#ffebbf;
+}
+.live-colosseum .duel-phase span{font-size:clamp(17px,1.55vw,28px);font-weight:800;color:#fff7dd}
+.live-colosseum .duel-countdown{
+  grid-area:1/2;margin:0;gap:12px;font-size:clamp(23px,2.1vw,38px);
+  justify-self:stretch;
+}
+.live-colosseum .duel-seconds i{height:clamp(8px,1.15dvh,15px);background:#24140abf;box-shadow:0 0 0 1px #ffdf933d}
+.live-colosseum .arena-floor{
+  grid-area:2/1/3/-1;justify-self:center;padding:8px;
+  width:calc(var(--size) + 16px);border-radius:1px;
+  background:#674028;box-shadow:0 0 0 2px #f4cb82,inset 0 0 0 3px #371c12,0 12px 35px #251208b0;
+}
+.live-colosseum .colosseum-board{width:100%;border:2px solid #392317;box-shadow:0 0 0 1px #cb9559;text-shadow:none}
+.live-colosseum .duel-instructions,.live-colosseum .duel-wait{
+  grid-area:3/1/4/-1;margin:0;justify-self:center;font-size:clamp(13px,1.02vw,19px);font-weight:650;
+}
+.live-colosseum .duel-instructions:has(~.duel-wait){display:none}
+.live-colosseum .duel-undo,.live-colosseum .primary-button{
+  grid-area:3/1;margin:0 0 0 var(--inset);justify-self:start;
+  background:#1b100bc9;border:1px solid #e6c89199;color:#ffe8b7;
+}
+.live-colosseum .primary-button{grid-column:3;justify-self:end;margin:0 var(--inset) 0 0}
+body>.duel-drag-piece{z-index:2100}
+.live-colosseum.is-arriving .colosseum-scenery{animation:arena-arrival var(--entry-time) var(--entry-offset) both}
+.live-colosseum.is-arriving .duel-arena{animation:arena-board-in var(--entry-time) var(--entry-offset) both}
+@keyframes arena-arrival{0%,30%{transform:scale(1.14)}100%{transform:none}}
+@keyframes arena-board-in{0%,48%{opacity:0;transform:translateY(3%) scale(.91)}76%,100%{opacity:1;transform:none}}
+@media(max-width:850px) and (min-height:541px){
+  .live-colosseum.duel-overlay{--hud:122px;--foot:106px}
+  .live-colosseum .duel-arena{grid-template-columns:1fr 1fr;grid-template-rows:72px 50px 1fr 42px 64px}
+  .live-colosseum .duel-countdown{grid-area:2/1/3/-1;margin:0 var(--inset);align-self:start}
+  .live-colosseum .duel-phase{grid-area:1/2}
+  .live-colosseum .arena-floor{grid-area:3/1/4/-1}
+  .live-colosseum .duel-instructions,.live-colosseum .duel-wait{grid-area:4/1/5/-1;padding-inline:8px}
+  .live-colosseum .duel-undo{grid-area:5/1}
+  .live-colosseum .primary-button{grid-area:5/2}
+  .live-colosseum header>svg,.live-colosseum header p{display:none}
+  .live-colosseum .duel-arena>header{gap:2px}
+  .live-colosseum header h2,.live-colosseum .duel-phase span{font-size:clamp(13px,3.8vw,20px)}
+  .live-colosseum .colosseum-scenery{background-size:145% 100%}
+}
+@media(max-height:540px){
+  .live-colosseum.duel-overlay{--hud:46px;--foot:44px;--inset:10px}
+  .live-colosseum header>svg,.live-colosseum header p{display:none}
+  .live-colosseum header h2,.live-colosseum .duel-phase span,.live-colosseum header>b{font-size:13px}
+  .live-colosseum .duel-countdown{font-size:17px}
+  .live-colosseum .duel-instructions,.live-colosseum .duel-wait{max-width:52vw;font-size:11px}
+  .live-colosseum .duel-arena>header{gap:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .live-colosseum.is-arriving .colosseum-scenery,.live-colosseum.is-arriving .duel-arena{animation:none}
+}

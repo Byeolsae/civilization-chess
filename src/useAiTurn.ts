@@ -56,7 +56,7 @@ export function useAiTurn(game: Chess, revision: number, enabled: boolean, diffi
         watchdog = setTimeout(fail, 15000);
         worker.postMessage({ history, difficulty, ...(game instanceof AbilityGame ? { variant: game.save() } : {}) } satisfies AiRequest);
       } catch { fail(); }
-    }, wait || 350);
+    }, (wait || 350) + (game instanceof AbilityGame ? game.state.duel?.entryMs ?? 0 : 0));
     cancelRef.current = cancel;
     return cancel;
   }, [game, revision, enabled, difficulty, attempt, setRevision]);
