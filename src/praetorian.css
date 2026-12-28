@@ -1,0 +1,38 @@
+.praetorian-lift {
+  animation: praetorian-lift 450ms calc(var(--brace) - 450ms) both;
+  filter: drop-shadow(0 3px 2px #32170e88);
+}
+.praetorian-trail { animation: praetorian-trail 410ms 50ms both; }
+.praetorian-solid { animation: praetorian-switch 1ms calc(var(--brace) + 115ms) steps(1) both; }
+.praetorian-crack { animation: praetorian-crack 210ms var(--brace) both; }
+.praetorian-shard { animation: praetorian-shatter 570ms calc(var(--brace) + 115ms) ease-out both; }
+.praetorian-wreath { animation: praetorian-wreath 970ms 610ms both; }
+.praetorian .guard-protected { animation-delay: 830ms; animation-duration: 800ms; }
+@keyframes praetorian-lift {
+  0%,12% { transform: translate(var(--guard-x),var(--guard-y)) scale(.45); }
+  75% { transform: scale(1.09); }
+  100% { transform: none; }
+}
+@keyframes praetorian-trail {
+  from { opacity:0; stroke-dasharray:0 1; }
+  55% { opacity:.9; stroke-dasharray:1 1; }
+  to { opacity:0; stroke-dasharray:1 1; stroke-dashoffset:-1; }
+}
+@keyframes praetorian-switch { from {opacity:1} to {opacity:0} }
+@keyframes praetorian-crack {
+  0%,100% { opacity:0; }
+  18%,60% { opacity:1; }
+}
+@keyframes praetorian-shatter {
+  0% { opacity:0; transform:none; }
+  .1%,30% { opacity:1; }
+  100% { opacity:0; transform:translate(var(--sx),var(--sy)) rotate(var(--spin)) scale(.68); }
+}
+@keyframes praetorian-wreath {
+  0% { opacity:0; transform:scale(.75); }
+  24%,76% { opacity:1; transform:none; }
+  100% { opacity:0; transform:scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .praetorian-shard,.praetorian-trail {display:none}
+}

@@ -3,6 +3,22 @@ import assert from 'node:assert/strict';
 import { AbilityGame } from '../src/AbilityGame';
 import { boardPoint, impactPoint, skillEffects } from '../src/skillEffectEvents';
 const none = { passive: 'pending', active: 'pending', piece: 'pending' };
+test('Praetorian stops a bolt at the raised shield on either board orientation', () => {
+  const game=new AbilityGame({w:{...none,piece:'ballista'},b:{...none,piece:'praetorian'}},'7k/8/8/8/n7/8/8/R6K w - - 0 1');
+  const before=structuredClone(game.state);
+  const action=game.actions().find(a=>a.skill==='ballista' && a.from==='a1' && a.to==='a4')!;
+  game.perform(action);
+  const events=skillEffects(action,before,game.state);
+  const bolt=events.find(e=>e.skill==='ballista')!;
+  assert.equal(bolt.blocked,true);
+  assert.equal(bolt.victim,undefined);
+  assert.equal(events.find(e=>e.skill==='shield')?.ranged,true);
+  for(const flipped of [false,true]){
+    const target=boardPoint('a4',flipped);
+    assert.equal(impactPoint(bolt,flipped).y,target.y+(flipped?-47:47));
+  }
+});
+
 test('ballista keeps the captured sprite for impact, but never kills a shield survivor visually', () => {
   for (const protectedPawn of [false, true]) {
     const game = new AbilityGame({w:{...none,piece:'ballista'},b:{...none,piece:protectedPawn?'sparta':'pending'}},'7k/8/8/8/p7/8/8/R6K w - - 0 1');
@@ -59,7 +75,10 @@ test('royal interception identifies attacker, king and guard separately from dir
  assert.deepEqual(events[0].squares,['d2']);assert.equal(events[0].victim?.type,'r');assert.equal(events[0].shieldStyle,'praetorian');
  const direct=new AbilityGame({w:{...none,piece:'praetorian'},b:none},'7k/8/8/8/3r4/8/3N4/K7 b - - 0 1');
  const previous=structuredClone(direct.state),hit={kind:'move' as const,from:'d4' as const,to:'d2' as const};
- direct.perform(hit);assert.equal(skillEffects(hit,previous,direct.state)[0].skill,'shield');
+ direct.perform(hit);
+ const block=skillEffects(hit,previous,direct.state)[0];
+ assert.equal(block.skill,'shield');assert.equal(block.from,'d4');assert.equal(block.to,'d2');
+ assert.equal(block.victim?.type,'r');assert.equal(block.shieldStyle,'praetorian');
 });
 
 test('Caesar builds one perimeter, maintains it for two enemy turns and breaks it once', () => {
