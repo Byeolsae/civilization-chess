@@ -340,7 +340,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       {transform: 'translate(0,2px) scale(1.04,.94)',offset:BALLISTA_LAUNCH_MS/(BALLISTA_LAUNCH_MS+280)},
       {transform: `translate(${x}px,${y}px) scale(.97,1.03)`,offset:(BALLISTA_LAUNCH_MS+35)/(BALLISTA_LAUNCH_MS+280)},
       {transform:'translate(0,0) scale(1)',offset:1},
-    ],{duration:BALLISTA_LAUNCH_MS+280,easing:'ease-out'});
+    ],{duration:BALLISTA_LAUNCH_MS+280,easing:'linear'});
     // Strike in the bolt's direction, then rapidly damp the recoil. The delay is
     // shared with the projectile and victim so loading never shakes the board.
     const surface = board?.closest('.board-section') ?? board;
@@ -520,7 +520,7 @@ function Effect({ effect: e, flipped, ghostSrc, soulSrcs }: { effect: SkillEffec
       <ChargeContacts effect={e} flipped={flipped} victim={ghostSrc}/>
     </g>;
   }
-  if (e.skill === 'ballista') return <BallistaShot from={from} to={to} victim={ghostSrc}/>;
+  if (e.skill === 'ballista') return <BallistaShot blocked={e.blocked} from={from} to={to} victim={ghostSrc}/>;
   if (e.skill === 'guard-block') return <GuardBlock effect={e} flipped={flipped} attacker={ghostSrc}/>;
   if (e.skill==='shield' && e.shieldStyle==='sparta') return <SpartaBlock from={from} to={to} attacker={ghostSrc} dark={e.shieldOwner==='b'}/>;
   if (e.skill === 'shield') return <ShieldBreak x={to.x} y={to.y} dark={e.shieldOwner==='b'} roman={e.shieldStyle==='praetorian'}/>;
