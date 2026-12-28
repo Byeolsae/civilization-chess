@@ -73,3 +73,22 @@ test("Minotaur fists use the casting side even on a self-targeted slam",()=>{
   assert.equal(step("minotaur")[0].minotaurOwner,"w");
   assert.equal(step("twelve-tables",3).find(e=>e.skill==="minotaur")?.minotaurOwner,"b");
 });
+
+test('Legion marks only the blocking pawn and refreshes the line when it reforms',()=>{
+  const {game,steps}=createSkillScenario('legion')!;
+  const block=step('legion').find(e=>e.skill==='legion')!;
+  assert.equal(block.blocked,true);
+  assert.deepEqual(block.squares,['d4']);
+  steps[0].run(game);
+  assert.deepEqual(['c4','d4','e4'].map(s=>!!game.unit(s as Square)?.legionSpent),[false,true,false]);
+  for (const [from,to] of [['d4','d5'],['h8','g8'],['c4','c5'],['g8','h8']] as const)
+    game.move({from,to});
+  assert.equal(game.unit('d5')?.legion,false);
+  const old=structuredClone(game.state);
+  const action={kind:'move',from:'e4',to:'e5'} as const;
+  game.perform(action);
+  const formation=passiveVisuals(old,game.state,game.loadouts,action).find(e=>e.skill==='legion')!;
+  assert.equal(formation.blocked,undefined);
+  assert.deepEqual(formation.squares.sort(),['c5','d5','e5']);
+  assert.equal(game.unit('d5')?.legionSpent,false);
+});

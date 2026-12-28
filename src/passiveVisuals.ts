@@ -53,7 +53,7 @@ export function passiveVisuals(before:State, after:State, loadouts:AbilityGame['
     if(next.glory!==p.glory)emit(next.glory?'glory':'olympics',next.square);
     if(next.question && next.question.until!==p.question?.until)emit('philosophy',next.square);
     if(next.legion && !p.legion)formation.push(next.square);
-    if(next.legionSpent && !p.legionSpent)emit('legion',next.square);
+    if(next.legionSpent && !p.legionSpent)events.push({skill:'legion',from:action.from,to:next.square,squares:[next.square],blocked:true});
   }
   if(formation.length)emit('legion',formation[0],formation[0],formation);
   return events;

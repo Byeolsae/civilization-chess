@@ -1,3 +1,4 @@
+import { LegionBadge } from './Legion';
 import { ROAD_TILE_MS } from './skillTiming';
 import { translateUi } from './i18n';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
@@ -90,7 +91,7 @@ export default function BoardTerrain({game,square,row,column,flipped}:{game:Abil
     {translateUi(blessing && <span ref={glow} className="pyramid-blessing" style={{'--blessing-delay':`${-((row*3+column*5)%11)/3}s`} as CSSProperties} aria-hidden="true"><i/><i/><i/></span>)}
     {translateUi(center && <span className={`passive-pyramid ${building?'is-building':''}`} aria-hidden="true"><img src="/terrain/pyramid.svg" alt="" draggable={false}/></span>)}
     {translateUi(mask && <span className="desert-terrain" style={{backgroundPosition:`${column/7*100}% ${row/7*100}%`,maskImage:mask,WebkitMaskImage:mask,'--sand-origin':origin} as CSSProperties} aria-hidden="true"/>)}
-    {legion && <span className={`legion-formation ${linked(-1)?'linked-left':''} ${linked(1)?'linked-right':''} ${unit?.legionSpent?'is-spent':''}`} aria-label={translateUi(unit?.legionSpent?'군단 · 보호 소모':'군단 · 보호 가능')}><i/><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M3 3Q12 0 21 3V15Q20 22 12 26Q4 22 3 15Z"/><path className="legion-insignia" d="M12 6V19M8 10L12 6 16 10M8 15L12 19 16 15"/></svg></span>}
+    {legion && <span className={`legion-formation ${linked(-1)?'linked-left':''} ${linked(1)?'linked-right':''} ${unit?.legionSpent?'is-spent':''}`} aria-label={translateUi(unit?.legionSpent?'군단 · 보호 소모':'군단 · 보호 가능')}><i/><LegionBadge spent={!!unit?.legionSpent}/></span>}
     {translateUi((blessing||mask||roadMask) && <span className="terrain-square-state" aria-hidden="true"/>)}
   </>;
 }

@@ -1,0 +1,49 @@
+.legion-formation{
+  position:absolute;inset:0;pointer-events:none;z-index:3;
+}
+.legion-formation i{
+  position:absolute;bottom:11%;height:6%;left:40%;right:40%;
+  background:linear-gradient(#ffdf8c 0 22%,#981f31 22% 78%,#edbb56 78%);
+  box-shadow:0 1px 2px #4e291a99;animation:legion-link .35s ease-out both;
+}
+.legion-formation.linked-left i{left:0;transform-origin:right}
+.legion-formation.linked-right i{right:0;transform-origin:left}
+.legion-formation.linked-left.linked-right i{transform-origin:center}
+.legion-formation svg{
+  position:absolute;width:24%;height:30%;left:38%;bottom:0;
+  animation:legion-badge .38s both;
+}
+.legion-formation.is-spent i{background:repeating-linear-gradient(90deg,#655949 0 7%,transparent 7% 11%);box-shadow:none}
+@keyframes legion-link{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes legion-badge{from{opacity:0;transform:translateY(25%) scale(.5)}to{opacity:1;transform:none}}
+.legion-ready{animation:legion-ready .85s .22s both}
+@keyframes legion-ready{
+  0%{opacity:0;transform:translateY(32px) scale(.3)}
+  30%,55%{opacity:1;transform:translateY(5px) scale(.78)}
+  100%{opacity:0;transform:translateY(36px) scale(.36)}
+}
+.legion-raise{animation:legion-raise .18s calc(var(--hit) - 180ms) ease-out both}
+.legion-brace{animation:legion-brace .73s var(--hit) both}
+.legion-crack{animation:legion-crack .18s calc(var(--hit) + 115ms) both;stroke-dasharray:100}
+.legion-spark{animation:legion-spark .38s var(--hit) ease-out both}
+@keyframes legion-raise{
+  0%{opacity:0;transform:translateY(36px) scale(.32)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes legion-brace{
+  0%{transform:none}
+  12%{transform:translateY(6px) scale(1.13,.91);filter:brightness(2)}
+  32%{transform:translateY(-2px);filter:brightness(1)}
+  55%{opacity:1;transform:none}
+  100%{opacity:0;transform:translateY(36px) scale(.34);filter:grayscale(1)}
+}
+@keyframes legion-crack{from{stroke-dashoffset:100;opacity:0}to{stroke-dashoffset:0;opacity:1}}
+@keyframes legion-spark{
+  0%{opacity:0;transform:scale(.6)}
+  18%{opacity:1}
+  100%{opacity:0;transform:translateX(33px) scale(.75)}
+}
+@media(prefers-reduced-motion:reduce){
+  .legion-formation i,.legion-formation svg{animation:none}
+  .legion-ready,.legion-block{display:none}
+}

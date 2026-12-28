@@ -1,3 +1,4 @@
+import { LegionEffect } from './Legion';
 import { roadArc } from './passiveVisuals';
 import type { AbilityGame } from './AbilityGame';
 import { GloryAward, GroundSlam, ThunderHit } from './GreekEffects';
@@ -190,7 +191,7 @@ export function CitizenCrown({file}:{file:number}){
   </svg>;
 }
 
-function Lightning({points,blocked}:{points:Point[];blocked:boolean}){
+function Lightning({points,blocked,intercepted}:{points:Point[];blocked:boolean;intercepted:boolean}){
   return <g strokeLinejoin="bevel" fill="none">
     {points.map((p,i)=>{
       const start=i?points[i-1]:{x:p.x+(p.x>400?-60:60),y:0};
@@ -204,7 +205,7 @@ function Lightning({points,blocked}:{points:Point[];blocked:boolean}){
             <path d={'M'+length*.7+' -6 l12 -16 2 6 22 -21'} stroke="#d3ffff" strokeWidth="3"/>
           </g>
         </g>
-        <g transform={at(p)}>{!blocked&&<ThunderHit index={i}/>}{blocked?<g className="world-pop" style={delay(ms+70)}><path d="M-42 -12Q0 -53 42 -12V7Q29 36 0 42Q-29 36 -42 7Z" fill="#07536499" stroke={gold} strokeWidth="5"/><path d="M-19 4Q0 -14 19 4Q0 22 -19 4Z" fill={gold}/><circle cy="4" r="6" fill="#0c4653"/></g>:<Burst ms={ms+80} tint="#b9ffff"/>}</g>
+        {!(intercepted && i===points.length-1) && <g transform={at(p)}>{!blocked&&<ThunderHit index={i}/>}{blocked?<g className="world-pop" style={delay(ms+70)}><path d="M-42 -12Q0 -53 42 -12V7Q29 36 0 42Q-29 36 -42 7Z" fill="#07536499" stroke={gold} strokeWidth="5"/><path d="M-19 4Q0 -14 19 4Q0 22 -19 4Z" fill={gold}/><circle cy="4" r="6" fill="#0c4653"/></g>:<Burst ms={ms+80} tint="#b9ffff"/>}</g>}
       </g>;
     })}
   </g>;
@@ -295,7 +296,10 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
   const skill=e.skill;
   const here=(node:React.ReactNode)=><g transform={at(to)}>{node}</g>;
   switch(skill){
-    case 'zeus':return <Lightning points={pts} blocked={!!e.blocked && !e.legionBlock}/>;
+    case 'zeus':{
+      if(e.legionBlock && !e.squares.includes(e.legionBlock))pts.push(boardPoint(e.legionBlock,flipped));
+      return <Lightning points={pts} blocked={!!e.blocked} intercepted={!!e.legionBlock}/>;
+    }
     case 'poseidon':return <Tide direction={(e.direction??0)^(flipped?1:0)} to={to}/>;
     case 'trojan':case 'deploy':return <Embark from={from} to={to} boarding={skill==='trojan'} pawn={pawn}/>;
     case 'set':return <SandVortex center={to}/>;
@@ -308,7 +312,8 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
     case 'roads':return pts.length>1 ? <RoadConstruction tiles={pts}/> : <RoadLeap from={from} to={to}/>;
     case 'pyramid':return <PyramidBlessing center={to} tiles={pts}/>;
     case 'sphinx':return <SphinxWard from={from} to={to} ranged={!!e.ranged}/>;
-    case 'legion':case 'democracy':case 'answer':
+    case 'legion':return <g>{pts.map((p,i)=><g key={i} transform={at(p)}><LegionEffect impact={e.legionHitMs}/></g>)}</g>;
+    case 'democracy':case 'answer':
       return <g>{skill==='democracy'&&here(<Burst/>)}{pts.map((p,i)=><g key={i} transform={at(p)}>
         <g className="world-pop" style={delay(Math.min(5,i)*55)}>
           {skill==='democracy'?<DemocracyCrown/>:<Seal kind={skill}/>}
