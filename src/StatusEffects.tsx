@@ -1,7 +1,6 @@
 import { PhilosophyQuestion } from './Philosophy';
 import { SandFront } from './SandFront';
 import { CharmHeart } from './CharmHeart';
-import { CitizenCrown } from './WorldEffects';
 import { ShockMark } from './ZeusStrike';
 import { DisarmedMark } from './MarsStrike';
 import { VestaMark } from './VestaFlame';
@@ -42,8 +41,6 @@ export function PieceStatusEffects({game,square}:{game:AbilityGame;square:Square
   const p=game.unit(square);
   const fire=p && game.state.vesta?.[p.owner];
   const flame=p && fire?.carrier===p.id ? <VestaMark count={fire.count} bonus={game.state.vestaBonus===p.id}/> : null;
-  const crown=p?.type==='p' && game.loadouts[p.owner].passive==='democracy' && !game.lastActionKind && !game.placementOwner();
-  const mark=crown?<>{flame}<CitizenCrown file={square.charCodeAt(0)-97}/></>:flame;
   const [page,setPage]=useState(0);
   const trojan=!!p && p.type==='n' && game.loadouts[p.owner].piece==='trojan';
   const hasEffects=!!p && (['shock','stun','disarm'] as const).some(kind=>effectActive(game.state,p,kind)) || !!p?.charmed || !!p?.question;
@@ -74,10 +71,10 @@ export function PieceStatusEffects({game,square}:{game:AbilityGame;square:Square
     if(judgment)pages.push({id:'judgment',node:judgment});
     if(trophies)pages.push({id:'glory',node:trophies});
     if(hasEffects)pages.push({id:'effects',node:effects});
-    return <>{mark}<span className="piece-status-effects trojan-status" aria-hidden="true">{pages.map((item,index)=><span key={item.id} className={`trojan-status-page ${index===page%pages.length?'visible':''}`}>{item.node}</span>)}</span></>;
+    return <>{flame}<span className="piece-status-effects trojan-status" aria-hidden="true">{pages.map((item,index)=><span key={item.id} className={`trojan-status-page ${index===page%pages.length?'visible':''}`}>{item.node}</span>)}</span></>;
   }
-  if(!hasEffects&&!judgment&&!trophies)return mark;
-  return <>{mark}<span className={`piece-status-effects ${glory>0&&judgment?'alternating-stacks':''}`} aria-hidden="true">{judgment}{effects}{trophies}</span></>;
+  if(!hasEffects&&!judgment&&!trophies)return flame;
+  return <>{flame}<span className={`piece-status-effects ${glory>0&&judgment?'alternating-stacks':''}`} aria-hidden="true">{judgment}{effects}{trophies}</span></>;
 }
 export function Sandstorm({game,viewer,flipped}:{game:AbilityGame;viewer:Color;flipped:boolean}) {
   const until=game.state.stormUntil[viewer];

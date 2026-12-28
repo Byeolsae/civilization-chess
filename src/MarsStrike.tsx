@@ -37,7 +37,7 @@ export function MarsStrike({point,restore}:{point:Point;restore:boolean}) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const badge = frame.querySelector('.status-disarm');
     const reveal = reduced ? undefined : badge?.animate([{opacity:0},{opacity:1}],
-      {delay:MARS_HIT_MS+425,duration:150,fill:'backwards'});
+      {delay:MARS_HIT_MS+225,duration:150,fill:'backwards'});
     const shake = reduced ? undefined : frame.animate([0,8,-5,3,-2,0].map(y=>({translate:'0 '+y+'px'})),
       {delay:MARS_HIT_MS,duration:210});
     return ()=>{shake?.cancel();reveal?.cancel();};
@@ -74,7 +74,7 @@ export function MarsStrike({point,restore}:{point:Point;restore:boolean}) {
     {Array.from({length:14},(_,i)=><g key={i} transform={`rotate(${i*360/14})`}>
       <path className="mars-spark" style={{'--distance':-(54+i%4*13)+'px'} as CSSProperties} fill={i%2?'#ff8b27':'#ffdf79'} d="M0 -22L3 1 0 9 -3 1Z"/>
     </g>)}
-    <g transform="rotate(36)">
+    <g transform={restore || angle<0?'rotate(36)':'rotate(-36)'}>
       <g className="mars-forge">
         {[-1,1].map(side=><g key={side} transform={`scale(${side} 1)`}>
           <path className="mars-shear" d="M1 0L13 -5 51 0 15 4Z" fill={restore?'#fffbd1':'#ffb13c'}/>

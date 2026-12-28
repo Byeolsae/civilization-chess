@@ -1,4 +1,4 @@
-.mars-forge{--split:calc(var(--hit) + 290ms)}
+.mars-forge{--split:var(--hit)}
 .mars-restore .mars-forge{--split:410ms}
 .mars-shear{animation:mars-shear .29s var(--split) both}
 .mars-shard{animation:mars-shard .34s var(--split) both}
@@ -11,11 +11,11 @@
 .status-disarm .mars-tip path:first-child,.status-disarm .mars-hilt path:first-child{fill:#ffe6bb;stroke:#631323}
 .mars-seal{animation:mars-seal 650ms both}
 .mars-spear{filter:drop-shadow(0 0 6px #ff8e25);animation:mars-drop var(--hit) both,mars-fade 200ms var(--hit) forwards}
-.mars-flash{animation:mars-flash 220ms var(--hit) both}
+.mars-flash{animation:mars-flash 155ms var(--hit) both}
 .mars-spark{animation:mars-spark 390ms var(--hit) ease-out both}
-.mars-blade{filter:drop-shadow(0 0 4px #ffac35);animation:mars-blade 680ms calc(var(--hit) + 60ms) both}
-.mars-strike .mars-tip{animation:mars-tip 390ms calc(var(--hit) + 290ms) ease-out both}
-.mars-strike .mars-hilt{animation:mars-hilt 390ms calc(var(--hit) + 290ms) ease-out both}
+.mars-blade{filter:drop-shadow(0 0 4px #ffac35);animation:mars-blade 610ms calc(var(--hit) - 190ms) both}
+.mars-strike .mars-tip{animation:mars-tip 265ms var(--hit) ease-out both}
+.mars-strike .mars-hilt{animation:mars-hilt 265ms var(--hit) ease-out both}
 .mars-restore .mars-blade{animation:mars-repair 550ms 200ms both}
 .mars-restore .mars-tip{animation:mars-tip 220ms 200ms ease-out reverse both}
 .mars-restore .mars-hilt{animation:mars-hilt 220ms 200ms ease-out reverse both}
@@ -25,7 +25,7 @@
 @keyframes mars-fade{0%,30%{opacity:1}100%{opacity:0}}
 @keyframes mars-flash{0%{opacity:0;transform:scale(.1)}18%{opacity:1;transform:scale(.94)}100%{opacity:0;transform:scale(1.28)}}
 @keyframes mars-spark{0%{opacity:0;transform:translateY(-11px)}15%{opacity:1}100%{opacity:0;transform:translateY(var(--distance)) scale(.35)}}
-@keyframes mars-blade{0%{opacity:0;transform:scale(.55)}20%,68%{opacity:1;transform:scale(1.16)}100%{opacity:0;transform:scale(.82)}}
+@keyframes mars-blade{0%{opacity:0;transform:scale(.55)}22%,70%{opacity:1;transform:scale(1.08)}100%{opacity:0;transform:scale(.82)}}
 @keyframes mars-tip{from{transform:none}to{transform:translate(23px,-13px) rotate(39deg)}}
 @keyframes mars-hilt{from{transform:none}to{transform:translate(-21px,16px) rotate(-34deg)}}
 @keyframes mars-repair{0%,100%{opacity:0;transform:scale(.6)}20%,42%{opacity:1;transform:scale(.94)}55%{opacity:1;transform:scale(1.12);filter:brightness(1.7)}}

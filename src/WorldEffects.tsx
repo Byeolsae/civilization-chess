@@ -190,12 +190,6 @@ function DemocracyCrown(){
   </g>;
 }
 
-export function CitizenCrown({file}:{file:number}){
-  return <svg className="citizen-crown" viewBox="-50 -50 100 100" style={{animationDelay:file*67+"ms"}} aria-hidden="true">
-    <DemocracyCrown/>
-  </svg>;
-}
-
 function Embark({from,to,boarding,pawn}:{from:Point;to:Point;boarding:boolean;pawn?:string}){
   // Both directions use the same path from the pawn square to the horse.
   return <g className={boarding?"trojan-boarding":"trojan-deploy"} style={{"--ramp":TROJAN_RAMP_MS+"ms","--travel":TROJAN_TRAVEL_MS+"ms"} as CSSProperties}>
