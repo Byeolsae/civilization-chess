@@ -1,8 +1,9 @@
+import { roadArc } from './passiveVisuals';
 import type { AbilityGame } from './AbilityGame';
 import { GloryAward, GroundSlam, ThunderHit } from './GreekEffects';
 import { useId, type CSSProperties } from 'react';
 import { boardPoint, impactPoint, type SkillEffect } from './skillEffectEvents';
-import { NILE_TRAVEL_MS, SPHINX_HIT_MS, MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
+import { ROAD_TILE_MS, ROAD_LEAP_MS, NILE_TRAVEL_MS, SPHINX_HIT_MS, MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
 import './worldEffects.css';
 
 type Point = {x:number;y:number};
@@ -70,6 +71,45 @@ function PyramidBlessing({center,tiles}:{center:Point;tiles:Point[]}) {
       </g>
       <rect {...bounds} className="pyramid-wave" fill="#ffd24a" fillOpacity=".14" stroke="#fff4b1"
         strokeWidth="4" style={{transformOrigin:`${center.x}px ${center.y}px`}}/>
+    </g>
+  </g>;
+}
+
+function RoadConstruction({tiles}:{tiles:Point[]}) {
+  const horizontal = new Set(tiles.map(p=>p.x)).size>2;
+  const start = Math.min(...tiles.map(p=>horizontal?p.y:p.x))-50;
+  return <g transform={horizontal?`translate(0 ${start})`:`translate(${start+200} 0) rotate(90)`}>
+    <g className="road-front" style={{animationDuration:ROAD_TILE_MS*8+'ms'}}>
+      <g className="road-dust">
+        {count(24).map(i=><ellipse key={i} cx={-8-i*13%30} cy={i*8+8} rx={13+i%4*3} ry={10+i%5}
+          fill={i%3?'#e7c596':'#fce5b1'} opacity=".46"/>)}
+      </g>
+      {[7,193].map(y=><g key={y} transform={`translate(0 ${y})`}>
+        <path d="M-91 0L-9 -3 0 0 -9 3Z" fill="#ffec9a"/>
+        <path d="M-19 0L-9 -8 3 0 -9 8Z" fill="#ffdc78" stroke="#fff9dc" strokeWidth="2"/>
+      </g>)}
+      {count(14).map(i=><path key={i} transform={`translate(${-i*23%59} ${13+i*29%175})`}
+        fill={i%3?'#fff5cd':'#72553a'} d="M-4 0L0 -3 4 0 0 3Z"/>)}
+    </g>
+  </g>;
+}
+
+function RoadLeap({from,to}:{from:Point;to:Point}) {
+  const arc = roadArc(from,to);
+  const sweep = `M${from.x} ${from.y+23}Q${(from.x+to.x)/2+arc.x*2} ${(from.y+to.y)/2+23+arc.y*2} ${to.x} ${to.y+23}`;
+  return <g className="road-leap" style={{'--road-flight':ROAD_LEAP_MS+'ms'} as CSSProperties}>
+    <g className="road-trail" fill="none" strokeLinecap="round">
+      <path d={sweep} pathLength="100" stroke={red} strokeWidth="7"/>
+      <path d={sweep} pathLength="100" stroke={gold} strokeWidth="3"/>
+    </g>
+    <g transform={at(to)}>
+      <g className="road-arrival">
+        <ellipse cy="28" rx="39" ry="12" stroke={gold} strokeWidth="3" fill="none"/>
+        {[-1,1].map(side=><g key={side} transform={`scale(${side} 1)`}>
+          <path d="M17 37Q48 25 36 -14" stroke="#8b3821" strokeWidth="3" fill="none"/>
+          {count(4).map(i=><path key={i} transform={`rotate(${i*16-14})`} d="M38 5Q28 -1 31 -12Q41 -6 38 5ZM39 5Q40 -7 49 -10Q50 0 39 5Z" fill={gold} stroke="#87511c" strokeWidth="1.2"/>)}
+        </g>)}
+      </g>
     </g>
   </g>;
 }
@@ -265,15 +305,7 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
         <path d="M-10 -14H10M-10 -5H10M-10 4H5" stroke={gold} strokeWidth="3"/>
       </g>)}<Seal kind="legion"/></g><Burst ms={280}/></g>;
     case 'nile':return <NileFlow from={from} to={to}/>;
-    case 'roads':{
-      if(pts.length>1)return <g>{pts.map((p,i)=><g key={i} transform={at(p)}><path className="world-pop" style={delay((new Set(pts.map(q=>q.x)).size>2?p.x:p.y)*1.15)} d="M-28 1L0 -14L28 1L0 16Z" stroke={gold} fill={red} strokeWidth="3"/></g>)}</g>;
-      const l=Math.hypot(to.x-from.x,to.y-from.y);
-      return <g transform={at(from)+' rotate('+angle(from,to)+')'}>
-        <path className="world-route" pathLength="1" d={'M0 0Q'+l/2+' -55 '+l+' 0'} stroke={red} strokeWidth="13" fill="none"/>
-        <path className="world-route" pathLength="1" d={'M0 0Q'+l/2+' -55 '+l+' 0'} stroke={gold} strokeWidth="5" fill="none"/>
-        <g transform={'translate('+l+' 0)'}><Burst ms={310} tint={gold}/></g>
-      </g>;
-    }
+    case 'roads':return pts.length>1 ? <RoadConstruction tiles={pts}/> : <RoadLeap from={from} to={to}/>;
     case 'pyramid':return <PyramidBlessing center={to} tiles={pts}/>;
     case 'sphinx':return <SphinxWard from={from} to={to} ranged={!!e.ranged}/>;
     case 'legion':case 'democracy':case 'answer':

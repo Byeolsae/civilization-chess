@@ -3,6 +3,17 @@ import type { AbilityGame, AbilityAction } from './AbilityGame';
 import type { SkillEffect } from './skillEffectEvents';
 
 type State = AbilityGame['state'];
+// Midpoint offset in board units. Bend inward on the outer ranks and files.
+export function roadArc(a:{x:number;y:number},b:{x:number;y:number}){
+  if (a.x === b.x) return {x:a.x<400?52:-52,y:0};
+  return {x:0,y:a.y===50 && b.y===50?48:-48};
+}
+export function crossesOnRoad(from:Square,to:Square,via:Square|null) {
+  if(!via) return false;
+  const dx=to.charCodeAt(0)-from.charCodeAt(0), dy=Number(to[1])-Number(from[1]);
+  const x=via.charCodeAt(0)-from.charCodeAt(0), y=Number(via[1])-Number(from[1]);
+  return dx*y===dy*x && x*dx+y*dy>0 && x*x+y*y<dx*dx+dy*dy;
+}
 export function passiveVisuals(before:State, after:State, loadouts:AbilityGame['loadouts'], action?:AbilityAction) {
   const events:SkillEffect[]=[];
   function emit(skill:string,to:Square,from=to,squares=[to]){
@@ -24,12 +35,7 @@ export function passiveVisuals(before:State, after:State, loadouts:AbilityGame['
     if(passive==='nile' && mover.type==='p' && action.from[1]===action.to[1])
       emit('nile',action.to,action.from);
     if(passive==='roads' && 'rbq'.includes(mover.type) && before.zones.some(z=>z.kind==='road'&&z.owner===mover.owner&&z.squares.includes(action.to))){
-      const dx=action.to.charCodeAt(0)-action.from.charCodeAt(0),dy=Number(action.to[1])-Number(action.from[1]);
-      const crossed=units.some(p=>{
-        if(!p.square||p.owner!==mover.owner)return false;
-        const x=p.square.charCodeAt(0)-action.from.charCodeAt(0),y=Number(p.square[1])-Number(action.from[1]);
-        return dx*y===dy*x && x*dx+y*dy>0 && x*x+y*y<dx*dx+dy*dy;
-      });
+      const crossed=units.some(p=>p.owner===mover.owner && crossesOnRoad(action.from,action.to,p.square));
       if(crossed)emit('roads',action.to,action.from);
     }
     if(target?.question?.owner===mover.owner && target.question.until===before.turns[mover.owner] && passive==='philosophy' && !after.pieces[target.id].square)

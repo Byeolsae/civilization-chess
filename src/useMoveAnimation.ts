@@ -1,4 +1,6 @@
-import { NILE_TRAVEL_MS, wavePushDelay, POSEIDON_WAVE_MS } from './skillTiming';
+import { boardPoint } from './skillEffectEvents';
+import { roadArc, crossesOnRoad } from './passiveVisuals';
+import { ROAD_LEAP_MS, NILE_TRAVEL_MS, wavePushDelay, POSEIDON_WAVE_MS } from './skillTiming';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { Chess, Move, Square } from 'chess.js';
 import { AbilityGame } from './AbilityGame';
@@ -41,9 +43,24 @@ export function useMoveAnimation(board: RefObject<HTMLDivElement | null>, game: 
       target.classList.add('piece-in-motion');
       const nile = game instanceof AbilityGame && game.loadouts[move.color].passive === 'nile'
         && move.piece === 'p' && from[1] === to[1] && !wave;
-      const animation = nile ? piece.animate([
-        {transform:`translate(${origin.offsetLeft-target.offsetLeft}px,0)`},
-        {transform:`translate(${(origin.offsetLeft-target.offsetLeft)*.5}px,${-target.offsetHeight*.1}px)`,offset:.5},
+      const leap = game instanceof AbilityGame && !wave && 'rbq'.includes(move.piece)
+        && game.loadouts[move.color].passive === 'roads'
+        && game.state.zones.some(z=>z.kind==='road' && z.owner===move.color && z.squares.includes(to))
+        && Object.values(old.positions).some(s=>crossesOnRoad(from,to,s));
+      const dx = origin.offsetLeft-target.offsetLeft, dy = origin.offsetTop-target.offsetTop;
+      const leapFrames = () => {
+        const arc = roadArc(boardPoint(from,flipped),boardPoint(to,flipped));
+        const cell = target.offsetWidth;
+        return Array.from({length:13},(_,i)=>{
+          const t = i/12, lift = 4*t*(1-t);
+          const x = dx*(1-t)+arc.x*cell*lift/100;
+          const y = dy*(1-t)+arc.y*cell*lift/100;
+          return {transform:`translate(${x}px,${y}px) scale(${1+.17*lift})`};
+        });
+      };
+      const animation = leap ? piece.animate(leapFrames(),{duration:ROAD_LEAP_MS,easing:'ease-in-out'}) : nile ? piece.animate([
+        {transform:`translate(${dx}px,0)`},
+        {transform:`translate(${dx*.5}px,${-target.offsetHeight*.1}px)`,offset:.5},
         {transform:'translate(0,0)'},
       ],{duration:NILE_TRAVEL_MS,easing:'ease-in-out'}) : piece.animate([
         { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` },

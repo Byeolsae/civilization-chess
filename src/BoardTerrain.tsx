@@ -1,3 +1,4 @@
+import { ROAD_TILE_MS } from './skillTiming';
 import { translateUi } from './i18n';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Square } from 'chess.js';
@@ -34,6 +35,16 @@ export default function BoardTerrain({game,square,row,column,flipped}:{game:Abil
   },[center,game]);
   const roads = game.state.zones.filter(z=>z.kind==='road').flatMap(z=>z.squares);
   const road = roads.includes(square);
+  const curbs:number[] = [];
+  if (road) {
+    // Ignore seams inside the road, including intersections of two players' roads.
+    const paved = (r:number,c:number) => roads.includes(
+      (String.fromCharCode(97+(flipped?7-c:c))+(flipped?r+1:8-r)) as Square);
+    if(!paved(row-1,column))curbs.push(0);
+    if(!paved(row,column+1))curbs.push(90);
+    if(!paved(row+1,column))curbs.push(180);
+    if(!paved(row,column-1))curbs.push(270);
+  }
   // The shoulder is visual only; roads retain their original movement area.
   const roadMask = desertTerrainMask(square,roads,flipped)?.replaceAll('30%', '5%').replaceAll('90%', '20%');
   const hasRoad = !!roadMask;
@@ -46,9 +57,9 @@ export default function BoardTerrain({game,square,row,column,flipped}:{game:Abil
     // Follow the road's length rather than spreading out from the clicked tile.
     const zone=[...game.state.zones].reverse().find(z=>z.kind==='road'&&z.squares.some(s=>Math.abs(s.charCodeAt(0)-square.charCodeAt(0))<=1&&Math.abs(Number(s[1])-Number(square[1]))<=1));
     const axis=new Set(zone?.squares.map(s=>s[0])).size>2?'row':'column';
-    const delay=(axis==='row'?column:row)*210;
+    const delay=(axis==='row'?column:row)*ROAD_TILE_MS;
     setRoadConstruction({delay,axis});
-    const timer=setTimeout(()=>setRoadConstruction(null),delay+750);
+    const timer=setTimeout(()=>setRoadConstruction(null),delay+ROAD_TILE_MS+40);
     return ()=>clearTimeout(timer);
   },[hasRoad]);
   const unit = game.unit(square);
@@ -71,7 +82,11 @@ export default function BoardTerrain({game,square,row,column,flipped}:{game:Abil
     50+100*direction*(Number(square[1])-Number(source[1]))
   ].join('% ')+'%' : '50% 50%';
   return <>
-    {translateUi(roadMask && <span className={`passive-road ${road ? '' : 'road-shoulder'} ${roadConstruction?`is-paving paving-${roadConstruction.axis}`:''}`} style={{backgroundPosition:`${column%2*100}% ${row%2*100}%`,maskImage:roadMask,WebkitMaskImage:roadMask,'--paving-delay':`${roadConstruction?.delay??0}ms`} as CSSProperties} aria-hidden="true">{roadConstruction&&<>{[0,1,2].map(i=><span key={i} className="road-build-course" style={{clipPath:roadConstruction.axis==='row'?`inset(0 ${100-(i+1)*33.333}% 0 ${i*33.333}%)`:`inset(${i*33.333}% 0 ${100-(i+1)*33.333}% 0)`,'--course-delay':`${i*70}ms`} as CSSProperties}/>)}<i className="road-build-dust"/></>}</span>)}
+    {roadMask && <span className={`passive-road ${road?'':'road-shoulder'} ${roadConstruction?'is-paving paving-'+roadConstruction.axis:''}`}
+      style={{backgroundPosition:`${column%2*100}% ${row%2*100}%`,maskImage:roadMask,WebkitMaskImage:roadMask,
+        '--paving-delay':`${roadConstruction?.delay??0}ms`,'--tile-time':`${ROAD_TILE_MS}ms`} as CSSProperties} aria-hidden="true">
+      {curbs.map(angle=><i key={angle} className="road-curb" style={{'--curb-angle':angle+'deg'} as CSSProperties}/>)}
+    </span>}
     {translateUi(blessing && <span ref={glow} className="pyramid-blessing" style={{'--blessing-delay':`${-((row*3+column*5)%11)/3}s`} as CSSProperties} aria-hidden="true"><i/><i/><i/></span>)}
     {translateUi(center && <span className={`passive-pyramid ${building?'is-building':''}`} aria-hidden="true"><img src="/terrain/pyramid.svg" alt="" draggable={false}/></span>)}
     {translateUi(mask && <span className="desert-terrain" style={{backgroundPosition:`${column/7*100}% ${row/7*100}%`,maskImage:mask,WebkitMaskImage:mask,'--sand-origin':origin} as CSSProperties} aria-hidden="true"/>)}

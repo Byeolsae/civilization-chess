@@ -137,3 +137,25 @@
   .pyramid-rim.is-forming{animation:none}
   .pyramid-rays,.pyramid-wave{display:none}
 }
+
+.road-front{animation:road-front linear both}
+.road-dust{filter:blur(6px)}
+@keyframes road-front{
+  0%{opacity:0;transform:translateX(0)}
+  7%,94%{opacity:1}
+  100%{opacity:0;transform:translateX(800px)}
+}
+.road-trail{animation:road-trail var(--road-flight) ease-in-out both;stroke-dasharray:38 145}
+@keyframes road-trail{
+  0%{opacity:0;stroke-dashoffset:38}
+  25%,67%{opacity:.9}
+  100%{opacity:0;stroke-dashoffset:-75}
+}
+.road-arrival{animation:road-arrival .68s var(--road-flight) both;transform-origin:0 28px}
+@keyframes road-arrival{
+  0%{opacity:0;transform:scale(.62)}
+  26%{opacity:1;transform:scale(1.05)}
+  56%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(1.1)}
+}
+@media(prefers-reduced-motion:reduce){.road-front,.road-trail{display:none}}
