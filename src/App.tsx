@@ -9,7 +9,7 @@ import FullscreenButton from './FullscreenButton';
 import VersusScene, { MATCH_ENTRY_MS } from './VersusScene';
 import { romanLaws } from './romanLaws';
 import LawSelection from './LawSelection';
-import { greekActionDuration, BALLISTA_EFFECT_MS, MARS_RESTORE_MS, POSEIDON_EFFECT_MS } from './skillTiming';
+import { greekActionDuration, BALLISTA_EFFECT_MS, MARS_RESTORE_MS } from './skillTiming';
 import { translateUi, useLocale } from './i18n';
 import LanguageSwitch from './LanguageSwitch';
 import MatchHistory from './MatchHistory';
@@ -295,7 +295,7 @@ function GameSession({online,practice,onReset,onExit}: {
     const action = newAction && game instanceof AbilityGame ? JSON.parse(game.history().at(-1)!) as AbilityAction : undefined;
     const blockedRoyalAttack=action?.kind==='move' && game instanceof AbilityGame && game.unit(action.to)?.type==='k' && !!game.unit(action.from);
     const greekDelay=newAction && game instanceof AbilityGame ? greekActionDuration(game,history.length-1) : 0;
-    const delay = newAction ? blockedRoyalAttack ? 1800 : greekDelay ? greekDelay : action?.skill === 'poseidon' ? POSEIDON_EFFECT_MS + 120 : action?.skill === 'ballista' ? BALLISTA_EFFECT_MS + 120 : action?.skill === 'hades' ? 2800 : lastMove?.flags.includes('s') ? 1300 : game instanceof AbilityGame && game.state.vesta?.[game.turn()]?.count && lastMove?.san.includes('성화 계승') ? 990 : previous.disarmed && !disarmed ? MARS_RESTORE_MS : previous.sieges > sieges ? 650 : 360 : 0;
+    const delay = newAction ? blockedRoyalAttack ? 1800 : greekDelay ? greekDelay : action?.skill === 'ballista' ? BALLISTA_EFFECT_MS + 120 : action?.skill === 'hades' ? 2800 : lastMove?.flags.includes('s') ? 1300 : game instanceof AbilityGame && game.state.vesta?.[game.turn()]?.count && lastMove?.san.includes('성화 계승') ? 990 : previous.disarmed && !disarmed ? MARS_RESTORE_MS : previous.sieges > sieges ? 650 : 360 : 0;
     const timer = setTimeout(() => {
       dragRef.current = null; setDragVisual(null); setSelected(null);
       setFlipped((placementOwner ?? turn) === 'b');

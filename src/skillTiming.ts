@@ -1,5 +1,10 @@
 import type { AbilityGame } from './AbilityGame';
-export const POSEIDON_WAVE_MS = 570;
+export const POSEIDON_RISE_MS = 180;
+export const POSEIDON_WAVE_MS = 640;
+export const POSEIDON_WALL_MS = POSEIDON_RISE_MS + POSEIDON_WAVE_MS;
+export const POSEIDON_RETURN_MS = 380;
+export const POSEIDON_EFFECT_MS = POSEIDON_WALL_MS + POSEIDON_RETURN_MS + 100;
+
 export const CHARGE_WINDUP = 125;
 export function chargeTiming(length: number) {
   const run = 105 + length * .22;
@@ -16,8 +21,7 @@ export const BALLISTA_HIT_MS = BALLISTA_LAUNCH_MS + 260;
 export const BALLISTA_DESTRUCTION_MS = 700;
 export const BALLISTA_COOLDOWN_FADE_MS = 420;
 export const BALLISTA_EFFECT_MS = BALLISTA_HIT_MS + BALLISTA_DESTRUCTION_MS + BALLISTA_COOLDOWN_FADE_MS + 40;
-export const POSEIDON_RETURN_MS = 310;
-export const POSEIDON_EFFECT_MS = POSEIDON_WAVE_MS + POSEIDON_RETURN_MS + 100;
+
 
 export const MARS_HIT_MS = 480;
 export const MARS_RESTORE_MS = 800;
@@ -44,6 +48,7 @@ export const TROJAN_READY_MS = TROJAN_ARRIVAL_MS + 230;
 export function greekActionDuration(game:AbilityGame,ply:number){
   const {before,action}=game.analysisStep(ply);
   if(action.skill==="trojan" || action.skill==="deploy")return TROJAN_READY_MS;
+  if(action.skill==="poseidon")return POSEIDON_EFFECT_MS+120;
   if(action.skill==="zeus")return ZEUS_EFFECT_MS;
   if(action.skill==="minotaur")return 1520;
   if(action.kind!=="move")return 0;

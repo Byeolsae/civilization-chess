@@ -5,7 +5,7 @@ import type { AbilityState } from './abilityState';
 import { activeArea } from './activeTargeting';
 import { adjacentSquares } from './abilityState';
 
-export type SkillEffect = { law?: RomanLaw; ranged?: boolean; minotaurOwner?: Color; blocked?: boolean; legionBlock?:Square; legionHitMs?:number; siegeId?: string; chargeVictim?: Square; displacements?: {from:Square;to:Square|null}[]; skill: string; from: Square; to: Square; squares: Square[]; direction?: number; shieldOwner?: Color; shieldStyle?: string; stunned?: Square[]; souls?: { type: PieceSymbol; owner: Color; lives: number; revived: boolean }[]; victim?: { type: PieceSymbol; owner: Color; lives: number; revived: boolean } };
+export type SkillEffect = { waveHits?: Square[]; law?: RomanLaw; ranged?: boolean; minotaurOwner?: Color; blocked?: boolean; legionBlock?:Square; legionHitMs?:number; siegeId?: string; chargeVictim?: Square; displacements?: {from:Square;to:Square|null}[]; skill: string; from: Square; to: Square; squares: Square[]; direction?: number; shieldOwner?: Color; shieldStyle?: string; stunned?: Square[]; souls?: { type: PieceSymbol; owner: Color; lives: number; revived: boolean }[]; victim?: { type: PieceSymbol; owner: Color; lives: number; revived: boolean } };
 export function boardPoint(square: Square, flipped: boolean) {
   const x = square.charCodeAt(0) - 97, y = 8 - Number(square[1]);
   return { x: ((flipped ? 7 - x : x) + .5) * 100, y: ((flipped ? 7 - y : y) + .5) * 100 };
@@ -23,6 +23,9 @@ export function skillEffects(action: AbilityAction, before: AbilityState, after:
   if (action.kind === 'skill' && action.skill) {
     let squares = activeArea(action.skill, action.to, action.direction);
     if (action.skill === 'anubis' && action.id) squares = action.id.split(',').flatMap(id => after.pieces[id]?.square ? [after.pieces[id].square!] : []);
+    const waveHits = action.skill === 'poseidon' ? Object.values(before.pieces).flatMap(p =>
+      p.square && after.pieces[p.id]?.square && p.square !== after.pieces[p.id].square ? [p.square] : []
+    ) : undefined;
     const minotaurOwner = action.skill === 'minotaur' ? Object.values(before.pieces).find(p=>p.square===action.from)?.owner : undefined;
     if (action.skill === 'minotaur') squares = [action.from, ...adjacentSquares(action.from)];
     if (action.skill === 'zeus') squares = recordedHits ? (recordedHits.length ? recordedHits : [action.to]) : [action.to, ...Object.values(after.pieces).filter(p => p.square && p.effects.shock !== before.pieces[p.id]?.effects.shock).map(p => p.square!)];
@@ -37,7 +40,7 @@ export function skillEffects(action: AbilityAction, before: AbilityState, after:
     const hit = first && !first.to ? first : undefined;
     const guardAbsorbedBolt = action.skill==='ballista' && target?.type==='n' && after.pieces[target.id]?.square && after.pieces[target.id].lives<target.lives;
     const original = action.skill==='trojan' ? target : action.skill==='deploy' && action.id ? before.pieces[action.id] : hit ? Object.values(before.pieces).find(p => p.square === hit.from) : action.skill === 'cleopatra' || (action.skill === 'ballista' && target && !after.pieces[target.id]?.square) ? target : undefined;
-    result.push({ ...(minotaurOwner && {minotaurOwner}), ...(((action.skill==="zeus" && recordedHits?.length===0) || (action.skill==="ballista" && action.quiz===false) || guardAbsorbedBolt) && {blocked:true}), ...(siegeId && {siegeId}), ...(displacements && {displacements,chargeVictim:hit?.from}), skill: action.skill, from: action.from, to: action.to, direction: action.direction, squares: [...new Set(squares)], ...(action.skill === 'hades' ? { souls: (action.id ?? '').split(',').flatMap(id => before.pieces[id] ? [{ type: before.pieces[id].type, owner: before.pieces[id].owner, lives: before.pieces[id].lives, revived: before.pieces[id].revived }] : []) } : {}), ...(action.skill === 'minotaur' ? { stunned: Object.values(after.pieces).filter(p => p.square && p.effects.stun !== before.pieces[p.id]?.effects.stun).map(p => p.square!) } : {}), ...(original ? { victim: { type: original.type, owner: original.owner, lives: original.lives, revived: original.revived } } : {}) });
+    result.push({ ...(waveHits && {waveHits}), ...(minotaurOwner && {minotaurOwner}), ...(((action.skill==="zeus" && recordedHits?.length===0) || (action.skill==="ballista" && action.quiz===false) || guardAbsorbedBolt) && {blocked:true}), ...(siegeId && {siegeId}), ...(displacements && {displacements,chargeVictim:hit?.from}), skill: action.skill, from: action.from, to: action.to, direction: action.direction, squares: [...new Set(squares)], ...(action.skill === 'hades' ? { souls: (action.id ?? '').split(',').flatMap(id => before.pieces[id] ? [{ type: before.pieces[id].type, owner: before.pieces[id].owner, lives: before.pieces[id].lives, revived: before.pieces[id].revived }] : []) } : {}), ...(action.skill === 'minotaur' ? { stunned: Object.values(after.pieces).filter(p => p.square && p.effects.stun !== before.pieces[p.id]?.effects.stun).map(p => p.square!) } : {}), ...(original ? { victim: { type: original.type, owner: original.owner, lives: original.lives, revived: original.revived } } : {}) });
   }
   for (const p of Object.values(after.pieces)) {
     const old = before.pieces[p.id];

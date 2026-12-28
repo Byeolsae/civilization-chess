@@ -1,6 +1,6 @@
 import { boardPoint } from './skillEffectEvents';
 import { roadArc, crossesOnRoad } from './passiveVisuals';
-import { ROAD_LEAP_MS, NILE_TRAVEL_MS, wavePushDelay, POSEIDON_WAVE_MS } from './skillTiming';
+import { ROAD_LEAP_MS, NILE_TRAVEL_MS, wavePushDelay, POSEIDON_RISE_MS } from './skillTiming';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { Chess, Move, Square } from 'chess.js';
 import { AbilityGame } from './AbilityGame';
@@ -58,15 +58,19 @@ export function useMoveAnimation(board: RefObject<HTMLDivElement | null>, game: 
           return {transform:`translate(${x}px,${y}px) scale(${1+.17*lift})`};
         });
       };
-      const animation = leap ? piece.animate(leapFrames(),{duration:ROAD_LEAP_MS,easing:'ease-in-out'}) : nile ? piece.animate([
+      const animation = wave ? piece.animate([
+        {transform:`translate(${dx}px,${dy}px)`,easing:'ease-out'},
+        {transform:`translate(${dx*.42}px,${dy*.42}px) scale(1.09)`,offset:.21},
+        {transform:`translate(${-dx*.09}px,${-dy*.09}px) scale(.96)`,offset:.46,easing:'ease-out'},
+        {transform:'translate(0,0)'},
+      ],{duration:260,delay:POSEIDON_RISE_MS+wavePushDelay(from,to),fill:'backwards'}) : leap ? piece.animate(leapFrames(),{duration:ROAD_LEAP_MS,easing:'ease-in-out'}) : nile ? piece.animate([
         {transform:`translate(${dx}px,0)`},
         {transform:`translate(${dx*.5}px,${-target.offsetHeight*.1}px)`,offset:.5},
         {transform:'translate(0,0)'},
       ],{duration:NILE_TRAVEL_MS,easing:'ease-in-out'}) : piece.animate([
         { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` },
         { transform: 'translate(0, 0)' },
-      ], { duration: wave ? POSEIDON_WAVE_MS/4 : 280,
-        delay: wave ? wavePushDelay(from,to) : 0, fill:'backwards', easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)' });
+      ], { duration: 280, fill:'backwards', easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)' });
       const clear = () => target.classList.remove('piece-in-motion');
       animation.onfinish = clear;
       return () => { animation.cancel(); clear(); };

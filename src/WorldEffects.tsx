@@ -1,3 +1,4 @@
+import { PoseidonWave } from './PoseidonWave';
 import { ZeusStrike } from './ZeusStrike';
 import { TwelveTables } from './TwelveTables';
 import { LegionEffect } from './Legion';
@@ -6,7 +7,7 @@ import type { AbilityGame } from './AbilityGame';
 import { GloryAward, GroundSlam } from './GreekEffects';
 import { useId, type CSSProperties } from 'react';
 import { boardPoint, impactPoint, type SkillEffect } from './skillEffectEvents';
-import { roadHitMs, ROAD_LEAP_MS, NILE_TRAVEL_MS, SPHINX_HIT_MS, MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, POSEIDON_WAVE_MS } from './skillTiming';
+import { roadHitMs, ROAD_LEAP_MS, NILE_TRAVEL_MS, SPHINX_HIT_MS, MINOTAUR_HIT_MS, TROJAN_RAMP_MS, TROJAN_TRAVEL_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS } from './skillTiming';
 import './worldEffects.css';
 
 type Point = {x:number;y:number};
@@ -194,20 +195,6 @@ export function CitizenCrown({file}:{file:number}){
   </svg>;
 }
 
-function Tide({direction,to}:{direction:number;to:Point}){
-  const origin=[{x:0,y:to.y},{x:800,y:to.y},{x:to.x,y:800},{x:to.x,y:0}][direction];
-  return <g className="fx-wave" style={{'--wave-duration':POSEIDON_WAVE_MS+'ms'} as CSSProperties}>
-    <g transform={at(origin)+' rotate('+[0,180,-90,90][direction]+')'}>
-      <path fill="#1466aa88" d="M-286 -48H0V48H-264Q-96 30 -223 14Q-288 -4 -167 -12Q-91 -20 -286 -48Z"/>
-      <path fill="#23bfc4cc" d="M-179 -48H0V48H-163Q-59 32 -129 17Q-188 0 -81 -7Q-34 -21 -179 -48Z"/>
-      <path d="M0 -48Q27 -30 -4 -16Q19 2 -1 12Q18 33 -3 48" stroke="#ebffff" strokeWidth="10" fill="none"/>
-      {count(13).map(i=><g key={i} transform={'translate(0 '+(i*7-42)+')'}><circle className="world-foam" style={delay(-i*83)} fill="white" r={2+i%4}/></g>)}
-      <path d="M-106 0H30M-50 -23Q-42 0 -18 0Q-42 0 -50 23M-50 -23H7M-50 23H7" fill="none" stroke="#06476e" strokeWidth="9"/>
-      <path d="M-106 0H30M-50 -23Q-42 0 -18 0Q-42 0 -50 23M-50 -23H7M-50 23H7" fill="none" stroke={gold} strokeWidth="5"/>
-      {[0,-23,23].map(y=><path key={y} transform={'translate('+(y?4:24)+' '+y+')'} fill={gold} stroke="#73452a" d="M-4 -8L21 0L-4 8Z"/>)}
-    </g>
-  </g>;
-}
 function Embark({from,to,boarding,pawn}:{from:Point;to:Point;boarding:boolean;pawn?:string}){
   // Both directions use the same path from the pawn square to the horse.
   return <g className={boarding?"trojan-boarding":"trojan-deploy"} style={{"--ramp":TROJAN_RAMP_MS+"ms","--travel":TROJAN_TRAVEL_MS+"ms"} as CSSProperties}>
@@ -279,7 +266,7 @@ export function WorldEffect({effect:e,flipped,pawn}:{effect:SkillEffect;flipped:
       if(e.legionBlock && !e.squares.includes(e.legionBlock))pts.push(boardPoint(e.legionBlock,flipped));
       return <ZeusStrike points={pts} blocked={!!e.blocked} intercepted={!!e.legionBlock}/>;
     }
-    case 'poseidon':return <Tide direction={(e.direction??0)^(flipped?1:0)} to={to}/>;
+    case 'poseidon':return <PoseidonWave hits={(e.waveHits??[]).map(s=>boardPoint(s,flipped))} direction={(e.direction??0)^(flipped?1:0)} to={to}/>;
     case 'trojan':case 'deploy':return <Embark from={from} to={to} boarding={skill==='trojan'} pawn={pawn}/>;
     case 'set':return <SandVortex center={to}/>;
     case 'twelve-tables':return <TwelveTables law={e.law}/>;

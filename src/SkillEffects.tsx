@@ -11,7 +11,7 @@ import SiegeWall from './SiegeWall';
 import { scheduleMoveTaps } from './pieceSound';
 import { MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
 import BallistaShot from './BallistaShot';
-import { SPHINX_HIT_MS, BALLISTA_EFFECT_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, BALLISTA_DESTRUCTION_MS, BALLISTA_COOLDOWN_FADE_MS, POSEIDON_WAVE_MS, POSEIDON_RETURN_MS, POSEIDON_EFFECT_MS } from './skillTiming';
+import { SPHINX_HIT_MS, BALLISTA_EFFECT_MS, BALLISTA_HIT_MS, BALLISTA_LAUNCH_MS, BALLISTA_DESTRUCTION_MS, BALLISTA_COOLDOWN_FADE_MS, POSEIDON_WAVE_MS, POSEIDON_RISE_MS, POSEIDON_WALL_MS, POSEIDON_RETURN_MS, POSEIDON_EFFECT_MS } from './skillTiming';
 import { createPortal } from 'react-dom';
 import { civilizationAppearance } from './civilizations';
 import type { Players } from './game';
@@ -100,27 +100,19 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       const distance = Math.min(26, board.getBoundingClientRect().width * .038);
       const x = direction === 0 ? distance : direction === 1 ? -distance : 0;
       const y = direction === 2 ? -distance : direction === 3 ? distance : 0;
-      const duration = POSEIDON_WAVE_MS + POSEIDON_RETURN_MS;
-      const wave = Array.from(layer.current?.querySelectorAll('.fx-wave') ?? []).at(-1);
-      const dx = direction === 0 ? 800 : direction === 1 ? -800 : 0;
-      const dy = direction === 2 ? -800 : direction === 3 ? 800 : 0;
+      const duration = POSEIDON_WALL_MS + POSEIDON_RETURN_MS;
       const push=(ms:number,forward:number,side:number)=>({
         transform:'translate('+(x*forward-y*side)+'px,'+(y*forward+x*side)+'px)',
         offset:ms/duration,easing:'ease-out'
       });
       const motion=board.animate([
-        push(0,0,0),push(85,-.22,0),push(170,.66,.13),push(242,.46,-.14),
-        push(325,.88,.12),push(402,.68,-.08),push(POSEIDON_WAVE_MS,1,0),
-        push(POSEIDON_WAVE_MS+140,-.23,0),push(POSEIDON_WAVE_MS+220,.09,0),push(duration,0,0)
+        push(0,0,0),push(POSEIDON_RISE_MS,-.27,0),push(POSEIDON_RISE_MS+90,.51,.08),
+        push(POSEIDON_RISE_MS+220,.36,-.09),push(POSEIDON_WALL_MS-165,.74,.07),
+        push(POSEIDON_WALL_MS-50,.62,0),push(POSEIDON_WALL_MS,1,0),
+        push(POSEIDON_WALL_MS+85,-.28,-.08),push(POSEIDON_WALL_MS+175,.12,.03),
+        push(POSEIDON_WALL_MS+255,-.04,0),push(duration,0,0)
       ],{duration});
-      const sweep = wave?.animate([
-        { transform: 'translate(0,0)' },
-        { transform: `translate(${dx}px,${dy}px)` },
-      ], { duration: POSEIDON_WAVE_MS, easing: 'linear', fill: 'forwards' });
-      const startTime = document.timeline.currentTime;
-      motion.startTime = startTime;
-      if (sweep) sweep.startTime = startTime;
-      return () => { motion.cancel(); sweep?.cancel(); };
+      return () => motion.cancel();
     }
     const thunder=impact.skill==='zeus';
     const offsets=thunder?[[0,0],[0,11],[-6,-6],[5,4],[-3,-3],[3,2],[-2,0],[0,0]]:[[0,0],[0,7],[-4,-3],[4,2],[-2,0],[0,0]];
@@ -419,7 +411,7 @@ export default function SkillEffects({ game, flipped, players }: { game: Chess; 
       } else if (action?.skill==='poseidon') {
         const direction = action.direction ?? 0;
         const index = direction<2 ? guard.to.charCodeAt(0)-97 : Number(guard.to[1])-1;
-        guard.legionHitMs = ((direction%2 ? 7-index : index)+.5)*POSEIDON_WAVE_MS/8;
+        guard.legionHitMs = POSEIDON_RISE_MS + ((direction%2 ? 7-index : index)+.5)*POSEIDON_WAVE_MS/8;
       } else guard.legionHitMs = MINOTAUR_HIT_MS;
     }
     const effects = [...active,...passives].map(effect => ({ ...effect, id: ++serial.current }));

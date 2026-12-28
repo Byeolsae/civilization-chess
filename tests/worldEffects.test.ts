@@ -17,6 +17,9 @@ function step(id:string,index=1){
   const last=game.history({verbose:true}).at(-1) as {targetSquares?:Square[]}|undefined;
   return [...(action?skillEffects(action,old,game.state,last?.targetSquares):[]),...passiveVisuals(old,game.state,game.loadouts,action)];
 }
+test('wave splashes only at displaced pieces',()=>{
+  assert.deepEqual(step('poseidon')[0].waveHits?.sort(),['c5','e5']);
+});
 test('lightning follows the journal including a diagonal hop and a blocked opening',()=>{
   assert.deepEqual(step('zeus')[0].squares,['d5','e4','e5']);
   assert.equal(step('pyramid',3)[0].blocked,true);

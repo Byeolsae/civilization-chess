@@ -1,0 +1,29 @@
+.poseidon-front{animation:poseidon-sweep var(--sweep) linear var(--rise) forwards}
+.poseidon-water{animation:poseidon-rise var(--rise) ease-out backwards,poseidon-drain 310ms ease-out var(--wall) forwards}
+.poseidon-trident{animation:poseidon-thrust var(--rise) ease-out backwards}
+.poseidon-current{stroke-dasharray:80 15 9 10;animation:poseidon-flow .32s linear infinite}
+.poseidon-froth{animation:poseidon-foam .29s ease-out infinite}
+.poseidon-break{animation:poseidon-break var(--spray-time) ease-out var(--spray-delay) both}
+.poseidon-bead{animation:poseidon-bead var(--spray-time) ease-out var(--spray-delay) both}
+@keyframes poseidon-rise{
+  from{opacity:0;transform:translateX(5px) scale(.1,.12)}
+  72%{opacity:1;transform:translateX(53px) scale(.54,1.18)}
+  to{transform:translateX(46px) scale(.64,1)}
+}
+@keyframes poseidon-thrust{from{transform:translateX(120px) scale(.42)}}
+@keyframes poseidon-sweep{from{transform:translateX(46px) scale(.64,1)} 12.5%{transform:translateX(100px) scale(1)} to{transform:translateX(800px)}}
+@keyframes poseidon-drain{to{transform:translateX(265px) scaleY(.18);opacity:0}}
+@keyframes poseidon-flow{to{stroke-dashoffset:114}}
+@keyframes poseidon-foam{from{transform:translate(12px,-12px)}to{opacity:0;transform:translate(-42px,14px) scale(.25)}}
+@keyframes poseidon-break{
+  from{opacity:0;transform:scale(.12)}
+  22%{opacity:1}
+  55%{transform:scale(.95);opacity:.88}
+  to{transform:scale(1.12,.85);opacity:0}
+}
+@keyframes poseidon-bead{
+  from{opacity:0;transform:translateX(-20px)}
+  20%,55%{opacity:1}
+  to{opacity:0;transform:translateX(var(--reach)) scale(.35)}
+}
+@media(prefers-reduced-motion:reduce){.poseidon-surge{display:none}}
