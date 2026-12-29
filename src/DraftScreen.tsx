@@ -181,6 +181,7 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
       displayedKey.current = sourceKey;
       setDisplayedPicks(JSON.parse(sourceKey) as string[]);
       setChoice(null);
+      setPreview(null);
       setLocking(false);
       setTransition('enter');
       enterTimer = window.setTimeout(() => setTransition('idle'), reduced ? 0 : 320);
@@ -189,6 +190,7 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
   }, [sourceKey]);
   const ko = useLocale() === 'ko';
   const [choice, setChoice] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
   const [locking, setLocking] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -207,6 +209,7 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
   const currentCards = civilization && category ? skills[civilization][category.id] : null;
   const blocked = locking || transitioning || aiTurn || onlineWaiting;
 
+  const shownCivilization = category ? null : choice ?? (blocked ? null : preview);
   const stageIndex = !step ? 4 : step.category === 'civilization' ? 0 : categories.findIndex(c => c.id === step.category) + 1;
   const backgroundCivilization = complete ? picks[1] as Civilization : step?.category==='civilization' ? civilizations.find(c=>c.id===choice)?.id ?? civilizations.find(c=>c.id===picks[picks.length-1])?.id ?? null : civilization;
   useEffect(()=>{onBackgroundChange?.(backgroundCivilization);},[backgroundCivilization,onBackgroundChange]);
@@ -274,7 +277,7 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
       {previous&&<button className="draft-pick-menu" onClick={onSettings} aria-label={translateUi('플레이 메뉴로')}>{translateUi('플레이 메뉴로')}</button>}
     </header>
     <div ref={theaterRef} className={`draft-theater ${category?'theater-skills':'theater-civilizations'}`}>
-      <div className="theater-card theater-white"><DraftCivilizationCard side="w" color={step?.color??'w'} choice={category?null:choice} picks={picks} settings={settings} skillStage={category?.id??false}/></div>
+      <div className="theater-card theater-white"><DraftCivilizationCard side="w" color={step?.color??'w'} choice={shownCivilization} picks={picks} settings={settings} skillStage={category?.id??false}/></div>
       {!category && <span className="draft-versus" aria-hidden="true">VS</span>}
       <div className="theater-center">
         {category&&civilization&&currentCards?<div className="passive-pick-center" key={category.id}>
@@ -284,9 +287,9 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
               label={translateUi(skill.name)+' '+translateUi('선택')}
               onChoose={()=>setChoice(skill.id)}/>)}
           </div>
-        </div>:<CivilizationPicker banned={banned} rosterOnly key={`civilizations-${picks.length}`} picks={picks} settings={settings} choice={choice} color={step.color} disabled={locking||transitioning||aiTurn||onlineWaiting} onChoose={setChoice}/>}
+        </div>:<CivilizationPicker onPreview={setPreview} banned={banned} rosterOnly key={`civilizations-${picks.length}`} picks={picks} settings={settings} choice={choice} color={step.color} disabled={locking||transitioning||aiTurn||onlineWaiting} onChoose={setChoice}/>}
       </div>
-      <div className="theater-card theater-black"><DraftCivilizationCard side="b" color={step?.color??'b'} choice={category?null:choice} picks={picks} settings={settings} skillStage={category?.id??false}/></div>
+      <div className="theater-card theater-black"><DraftCivilizationCard side="b" color={step?.color??'b'} choice={shownCivilization} picks={picks} settings={settings} skillStage={category?.id??false}/></div>
     </div>
     <div className="draft-controls draft-confirm-controls"><button className="primary-button" disabled={!choice || locking || transitioning || aiTurn || onlineWaiting} onClick={() => setLocking(true)}>{translateUi(onlineWaiting ? '상대 선택 대기' : aiTurn ? 'AI 선택 중' : locking ? '선택 확정 중' : '선택 확정')}{locking && <Check size={18} />}</button></div>
     {translateUi(saveFailed && <p className="storage-warning" role="alert">{translateUi("선택 내용을 저장할 수 없습니다. 새로고침하면 다시 선택해야 합니다.")}</p>)}
