@@ -512,14 +512,18 @@ function GameSession({online,practice,onReset,onExit}: {
     const captured = game instanceof AbilityGame ? ordinaryGraves.map(piece => piece.type) : history.filter(move => move.color === color && move.captured).map(move => move.captured!);
     return <div className={`player-bar ${started && !status.over && (placementOwner ?? game.turn()) === color ? 'current-player' : ''}`}>
       {translateUi(hasCivilizationIcon(players[color]) && <div className={`player-avatar ${color}`}><CivilizationIcon civilization={players[color]} color={color} size={36} /></div>)}
-      <div className="player-identity"><strong>{translateUi(civ.name)}{translateUi(settings.mode !== 'local' && <small className="opponent-label">{translateUi(watching ? 'AI · '+rankName(color) : color === settings.humanColor ? '나' : settings.mode === 'online' ? '상대' : 'AI')}</small>)}<span className={`color-chip ${color}`}>{translateUi(colorNames[color])}</span></strong><span>{translateUi(placementOwner ? placementOwner === color ? '시작 준비 중' : '상대 준비를 기다리는 중' : started ? (game.turn() === color && !status.over ? (settings.mode === 'online' && color !== settings.humanColor ? '상대의 차례' : suspended ? (ko?'관전 일시정지':'Paused') : isAiSide(settings,color) ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : '당신의 차례') : status.over ? '대전 종료' : '상대의 수를 기다리는 중') : '문명 선택 중')}</span></div>
-      {game instanceof AbilityGame && <PlayerSkills game={game} color={color} civilization={players[color]} name={civ.name} />}
-      {game instanceof AbilityGame && game.state.clocks && <MatchClock ms={game.state.clocks[color]}/>}
-      <div className="captured" aria-label={translateUi(`${colorNames[color]}이 잡은 기물: ${captured.map(p => pieceNames[p]).join(', ') || '없음'}`)}>
-        {translateUi(captured.map((type, index) => <Piece key={index} type={type} color={opposite(color)} civilization={players[opposite(color)]} revived={game instanceof AbilityGame ? ordinaryGraves[index]?.revived : undefined} lives={game instanceof AbilityGame ? ordinaryGraves[index]?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[opposite(color)].piece : undefined} small />))}
+      <div className="player-identity"><strong>{translateUi(civ.name)}{translateUi(settings.mode !== 'local' && <small className="opponent-label">{translateUi(watching ? 'AI · '+rankName(color) : color === settings.humanColor ? '나' : settings.mode === 'online' ? '상대' : 'AI')}</small>)}</strong><span>{translateUi(placementOwner ? placementOwner === color ? '시작 준비 중' : '상대 준비를 기다리는 중' : started ? (game.turn() === color && !status.over ? (settings.mode === 'online' && color !== settings.humanColor ? '상대의 차례' : suspended ? (ko?'관전 일시정지':'Paused') : isAiSide(settings,color) ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : '당신의 차례') : status.over ? '대전 종료' : '상대의 수를 기다리는 중') : '문명 선택 중')}</span></div>
+      <span className={`color-chip ${color}`}>{translateUi(colorNames[color])}</span>
+      <div className="player-details">
+        {game instanceof AbilityGame && <PlayerSkills game={game} color={color} civilization={players[color]} name={civ.name} />}
+        {game instanceof AbilityGame && game.state.clocks && <MatchClock ms={game.state.clocks[color]}/>}
+        <div className="captured" data-side={opposite(color)} aria-label={translateUi(`${colorNames[color]}이 잡은 기물: ${captured.map(p => pieceNames[p]).join(', ') || '없음'}`)}>
+          {captured.length>0&&<b aria-hidden="true">{captured.length}</b>}
+          {translateUi(captured.map((type, index) => <Piece key={index} type={type} color={opposite(color)} civilization={players[opposite(color)]} revived={game instanceof AbilityGame ? ordinaryGraves[index]?.revived : undefined} lives={game instanceof AbilityGame ? ordinaryGraves[index]?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[opposite(color)].piece : undefined} small />))}
+        </div>
+        {sealedGraves.length>0&&<div className="hades-vault" aria-label={translateUi('하데스의 봉인')}><span className="hades-vault-label">{translateUi('하데스의 봉인')} · {sealedGraves.length}</span><div>{sealedGraves.map(p=><span key={p.id} title={translateUi('부활 봉인')}><Piece type={p.type} color={p.owner} civilization={players[p.owner]} lives={p.lives} revived={p.revived} skill={game instanceof AbilityGame?game.loadouts[p.owner].piece:undefined} small/></span>)}</div></div>}
+        {translateUi(started && (placementOwner ?? game.turn()) === color && !status.over && <span className="turn-tag">{translateUi(placementOwner ? '준비' : '차례')}</span>)}
       </div>
-      {sealedGraves.length>0&&<div className="hades-vault" aria-label={translateUi('하데스의 봉인')}><span className="hades-vault-label">{translateUi('하데스의 봉인')} · {sealedGraves.length}</span><div>{sealedGraves.map(p=><span key={p.id} title={translateUi('부활 봉인')}><Piece type={p.type} color={p.owner} civilization={players[p.owner]} lives={p.lives} revived={p.revived} skill={game instanceof AbilityGame?game.loadouts[p.owner].piece:undefined} small/></span>)}</div></div>}
-      {translateUi(started && (placementOwner ?? game.turn()) === color && !status.over && <span className="turn-tag">{translateUi(placementOwner ? '준비' : '차례')}</span>)}
     </div>;
   }
 
@@ -629,9 +633,19 @@ function GameSession({online,practice,onReset,onExit}: {
           </div>
 
           {translateUi(playerBar(bottomColor))}
-          <div className="board-toolbar"><span>{translateUi(started ? game instanceof AbilityGame ? `백 ${game.state.turns.w}턴 · 흑 ${game.state.turns.b}턴 · ${history.length}행동` : `${Math.floor(history.length / 2) + 1} 라운드 · ${history.length}수 진행` : '백이 먼저 시작합니다')}</span><div>
-            <button onClick={undo} disabled={settings.mode === 'online' || !started || (!canUndoTurn(game, settings) && !resigned)}><RotateCcw size={16} /> {translateUi(settings.mode === 'ai' ? '내 차례로 무르기' : '한 수 무르기')}</button>
-            <button onClick={() => setFlipped(value => !value)}><ArrowLeftRight size={16} />{translateUi(" 보드 뒤집기")}</button>
+          <div className="board-toolbar">
+            <span className="board-progress">
+              {!started ? translateUi('백이 먼저 시작합니다') : game instanceof AbilityGame ? <>
+                {(['w','b'] as const).map(side=><span key={side}>
+                  <span className={`color-chip ${side}`}>{translateUi(colorNames[side])}</span>
+                  <b>{game.state.turns[side]}</b>{ko?'턴':'turns'}
+                </span>)}
+                <span><b>{history.length}</b>{ko?'행동':'actions'}</span>
+              </> : translateUi(`${Math.floor(history.length / 2) + 1} 라운드 · ${history.length}수 진행`)}
+            </span>
+            <div>
+            <button onClick={undo} disabled={settings.mode === 'online' || !started || (!canUndoTurn(game, settings) && !resigned)}><RotateCcw size={19} /> {translateUi(settings.mode === 'ai' ? '내 차례로 무르기' : '한 수 무르기')}</button>
+            <button onClick={() => setFlipped(value => !value)}><ArrowLeftRight size={19} />{translateUi(" 보드 뒤집기")}</button>
           </div></div>
           </>}
         </section>

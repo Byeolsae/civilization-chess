@@ -61,6 +61,8 @@
   width: fit-content;
 }
 
+.player-details { display: contents; }
+
 /* The online banner takes its natural height. The board and log share the rest. */
 .app-shell.is-playing > main {
   display: flex;
@@ -89,6 +91,38 @@
   justify-self: end;
 }
 .app-shell.is-playing .game-layout { row-gap: 0; }
+
+/* Both players share the board's columns. Only the board row uses the side rails. */
+@media (min-width: 801px) {
+  .app-shell.is-playing .board-section:has(> .board-with-evaluation) {
+    --rails: 28px;
+    grid-template-columns: var(--rails) [board] 36px max-content max-content minmax(0,1fr);
+    column-gap: 7px;
+  }
+  .app-shell.is-playing .board-section:has(> .board-with-active) {
+    --rails: 76px 28px;
+    column-gap: 10px;
+  }
+  .app-shell.is-playing .board-section > .board-with-evaluation {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: normal;
+  }
+  .app-shell.is-playing .board-with-evaluation > .board-frame,
+  .app-shell.is-playing .board-section > :is(.player-bar, .board-toolbar) {
+    grid-column: board / -1;
+  }
+  .app-shell.is-playing .board-section > .player-bar {
+    display: grid;
+    grid-template-columns: subgrid;
+    column-gap: normal;
+  }
+  .player-bar .player-avatar { width: 36px; }
+  .player-bar .player-identity { grid-column: 2; min-width: 0; }
+  .player-bar .player-identity strong { justify-content: space-between; gap: 10px; }
+  .player-bar .color-chip { text-align: center; font-size: 13px; line-height: 22px; }
+  .player-bar .player-details { display: flex; align-items: center; gap: 10px; min-width: 0; }
+}
 .app-shell.is-playing .board-section :is(.inline-match-review, .review-stage) {
   display: grid;
   grid-row: 1 / 4;
@@ -173,3 +207,64 @@
 .app-shell.is-playing :is(.history-index,.history-side,.match-history-columns,.board-toolbar,.turn-tag) { font-size: 15px; }
 .app-shell.is-playing .match-history .match-history-entry { min-height: 52px; }
 .app-shell.is-playing .side-panel .ability-panel > details > summary { font-size: 16px; }
+
+/* Keep both player rows at the same height as captures accumulate. */
+.player-details .captured {
+  min-width: 0;
+  max-width: none;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.player-details .captured b {
+  padding-right: 8px;
+  color: #fff3d4;
+  text-shadow: 0 1px 3px #000;
+  margin-right: 4px;
+  border-right: 1px solid #fff4;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.player-details .captured .piece {
+  flex: 0 1 36px;
+  min-width: 0;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  filter: drop-shadow(0 1px 2px #000b);
+}
+.player-details .captured[data-side="b"] .piece {
+  filter: drop-shadow(0 0 1px #fff3d4) drop-shadow(0 0 2px #ffefc9);
+}
+.app-shell.is-playing .board-toolbar {
+  padding: 0;
+  min-height: 46px;
+  margin-top: 4px;
+  text-shadow: 0 1px 3px #000;
+  font-size: 17px;
+  color: var(--ui-text);
+}
+.board-progress, .board-progress > span {
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.board-progress > span { gap: 5px; }
+.board-progress > span + span {
+  margin-left: 16px;
+  padding-left: 16px;
+  border-left: 1px solid #fff4;
+}
+.board-progress b { font-size: 19px; color: var(--accent); }
+.board-progress .color-chip { font-size: 14px; line-height: 23px; margin-right: 4px; }
+.app-shell.is-playing .board-toolbar > div { gap: 28px; }
+.app-shell.is-playing .board-toolbar button {
+  justify-content: center;
+  text-shadow: inherit;
+  color: var(--ui-text);
+  font-size: 17px;
+  font-weight: 600;
+  gap: 9px;
+}
+.board-toolbar button svg { color: var(--accent); }
+.app-shell.is-playing .board-toolbar button:hover:not(:disabled) { color:var(--accent); }
