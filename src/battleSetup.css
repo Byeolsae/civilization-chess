@@ -1,0 +1,93 @@
+/* Shared match setup shell. Keep match and draft surfaces independent. */
+.home-screen:has(.ai-arena) .home-shade {
+  background:linear-gradient(#060d19a8,#07111ce0 90%);
+  backdrop-filter:blur(8px);
+}
+.home-screen .ai-arena[data-mode=local]{--gold:#97e6c6}
+.ai-arena .ai-heading h1 {
+  position:relative; padding-top:1.55vh; font-size:4.15vh;
+  line-height:1.15; color:#fff4d8;
+}
+.ai-arena .ai-heading h1 small{
+  position:absolute;top:-.35vh;left:50%;transform:translateX(-50%);
+  color:var(--gold);font-size:1.12vh;letter-spacing:.35em;white-space:nowrap;
+}
+.ai-arena .ai-heading h1:before,.ai-arena .ai-heading h1:after{
+  height:1px;background:linear-gradient(90deg,transparent,var(--gold));
+}
+.ai-arena .ai-heading h1:after{transform:rotate(180deg)}
+.ai-arena :is(.ai-actions,.rule-time,.ai-rank,.ai-rank:after,.ai-watch){border-radius:8px}
+.ai-arena .ai-actions,.rules-arena .rule-options .rule-time {
+  background:#0a1422ef;border:1px solid color-mix(in srgb,var(--gold) 38%,transparent);
+}
+.ai-arena .ai-actions button,.ai-arena .rule-time button{border-radius:5px}
+.ai-arena .ai-rank[aria-pressed=true]{
+  box-shadow:0 0 24px color-mix(in srgb,var(--gold) 30%,transparent);
+}
+.ai-arena .ai-actions .ai-next:hover{filter:brightness(1.12)}
+.ai-arena .ai-heading .ai-watch[aria-pressed=true]{color:#111b26;background:var(--gold)}
+.home-play-stage .campaign-stage{
+  display:grid;place-items:center;align-content:center;
+  height:58vh;width:72vw;margin:7vh auto 0;padding:0;
+  background:linear-gradient(#0d14212b,#1d132da6 45%,#080e19f5),url(/media/aztec/background-clear-v1.webp) center/cover;
+  border:2px solid #d3bee9;border-radius:10px;text-shadow:0 4px 12px #070d18;
+}
+.campaign-stage .home-eyebrow{font-size:1.3vh;letter-spacing:.35em;color:#e3c7ff}
+.home-play-stage .campaign-stage h1{font-size:5vh;margin:1vh 0}
+.home-play-stage .campaign-stage p{font-size:2vh;color:#fff4df}
+.home-play-stage .campaign-stage button{font-size:1.8vh;padding:1vh 2vw;border-color:#d3bee9;background:#231934c9;color:#fff}
+.home-play-stage .campaign-stage button:hover{background:#463455}
+
+.app-shell:has(.online-lobby) {
+  isolation:isolate;min-height:100vh;color:#fff4de;
+  --accent:#91dcff;--ink:#0c283f;
+}
+.app-shell:has(.online-lobby):before{
+  content:"";position:fixed;inset:-12px;z-index:-1;
+  background:linear-gradient(#060d199e,#07111cee),url(/media/greece/background-clear-v1.webp) center/cover;
+  filter:blur(8px);
+}
+.app-shell:has(.online-lobby) footer{display:none}
+.app-shell:has(.online-lobby) .site-header{border:none}
+.app-shell:has(.online-lobby) .brand-icon{color:#ffdc99;border:none;background:none}
+.app-shell:has(.online-lobby) main{max-width:none;width:100%;margin:0;padding:0}
+.app-shell .online-lobby.room-entry {
+  width:82vw;max-width:none;margin:3vh auto;padding:0;text-align:center;
+  border:none;background:none;position:relative;
+}
+.room-entry .battle-heading h1{font-size:4.7vh;margin:.9vh 0;line-height:1.15;color:#fff4d8}
+.room-entry .battle-heading .home-eyebrow{color:var(--accent)}
+.room-back{position:absolute;left:0;top:1.5vh;display:flex;align-items:center;gap:12px;background:none;border:none;color:#fff4de;font-size:1.8vh;cursor:pointer}
+.room-back:hover{color:var(--accent)}
+.room-entry .online-lobby-actions{width:68vw;margin:0 auto 2.5vh;grid-template-columns:repeat(2,minmax(0,1fr));gap:2vw}
+.room-entry .room-panel{
+  position:relative;isolation:isolate;overflow:hidden;height:53vh;margin:0;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;flex-wrap:nowrap;
+  border:2px solid var(--accent);border-radius:10px;padding:3.5vh 3vw;background:var(--ink);
+  box-shadow:0 16px 38px #0006;
+}
+.room-entry form.room-panel{--accent:#ffda8d;--ink:#362313}
+.room-panel:before,.room-panel:after{content:"";position:absolute;pointer-events:none}
+.room-panel:before{inset:0;background:linear-gradient(transparent 15%,var(--ink) 68%,#060b15);z-index:-1}
+.room-panel:after{inset:12px;border:1px solid var(--accent);opacity:.5;border-radius:4px}
+.room-panel:is(:hover,:focus-within) .mode-art{transform:scale(1.06)}
+.room-panel p,.room-panel label{font-size:2.1vh;line-height:1.5;color:#fff4de;word-break:keep-all;text-wrap:balance}
+.room-panel p{height:9vh;margin:0 0 2vh;display:grid;align-content:center}
+.room-panel label{margin-bottom:.8vh}
+.room-entry .room-panel input,.room-entry .room-panel button,.app-shell .online-lobby>.primary-button{
+  height:5vh;width:100%;border-radius:5px;font-size:2vh;text-align:center;line-height:1.2;
+}
+.room-entry .room-panel input{background:#071220cc;border:1px solid #ffda8daa;color:white;letter-spacing:.24em;margin-bottom:2vh}
+.room-entry .room-panel input::placeholder{letter-spacing:.06em;color:#d1cabc}
+.room-entry .room-panel button,.app-shell .online-lobby>.primary-button{background:var(--accent);border:none;color:#101723;font-weight:750}
+.room-panel button:enabled:hover{filter:brightness(1.13)}
+.room-panel button:disabled{opacity:.48;cursor:not-allowed}
+.room-entry .room-panel :focus-visible{outline:4px solid white;outline-offset:5px}
+.app-shell .room-entry small{font-size:1.55vh;color:#ccd8e5}
+.online-lobby.room-entry>p{font-size:1.7vh;color:#ffcd97}
+.app-shell:has(.online-lobby) .online-banner,.app-shell .online-lobby:not(.room-entry){
+  background:#0a1729ed;border:1px solid #91dcff88;border-radius:10px;color:#fff4de;
+}
+.app-shell .online-lobby:not(.room-entry){max-width:58vw;padding:3vh 3vw;font-size:1.8vh}
+.online-lobby .online-color-options button{background:#152438;border-color:#91dcff66}
+.online-lobby .online-color-options button[aria-pressed=true]{background:#183953;border-color:#91dcff}

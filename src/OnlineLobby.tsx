@@ -1,3 +1,5 @@
+import { ArrowLeft, KeyRound, Castle } from 'lucide-react';
+import { civilizationMedia } from './civilizationMedia';
 import RuleOptions from './RuleOptions';
 import {standard} from './matchRules';
 import { SphinxRiddle } from './SphinxRiddle';
@@ -7,7 +9,33 @@ import type { OnlineController } from './useOnlineRoom';
 import './online.css';
 export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>void}){
  const [code,setCode]=useState(()=>new URL(location.href).searchParams.get('room')??'');
- return <section className="online-lobby"><span className="eyebrow">PLAY WITH A FRIEND</span><h1>{translateUi("온라인 대전")}</h1><p>{translateUi("방을 만들고 초대 링크나 8자리 코드를 친구에게 보내세요.")}</p>{translateUi(online.configured===false&&<p className="online-warning">{translateUi("온라인 서버 준비 중입니다. 방 저장소가 연결되면 이용할 수 있어요.")}</p>)}<div className="online-lobby-actions"><button className="primary-button" disabled={online.busy||online.configured!==true} onClick={()=>void online.enter('create')}>{translateUi("새 방 만들기")}</button><form onSubmit={e=>{e.preventDefault();void online.enter('join',code);}}><label htmlFor="room-code">{translateUi("초대 코드")}</label><input id="room-code" autoComplete="off" maxLength={8} placeholder={translateUi("8자리 코드")} value={code} onChange={e=>setCode(e.target.value.toUpperCase().replace(/[^A-F0-9]/g,''))}/><button className="primary-button" disabled={code.length!==8||online.busy||online.configured!==true}>{translateUi("참가하기")}</button></form></div>{translateUi(online.error&&<p role="alert">{translateUi(online.error)}</p>)}<button className="secondary-button" onClick={onBack}>{translateUi("대전 방식으로 돌아가기")}</button><small>{translateUi("친구 초대 대전 · 방은 생성 후 24시간 유지 · 이 탭에서 새로고침하면 재접속")}</small></section>;
+ return <section className="online-lobby room-entry" aria-labelledby="room-heading">
+   <button className="room-back" onClick={onBack}><ArrowLeft/>{translateUi("대전 방식으로 돌아가기")}</button>
+   <div className="battle-heading">
+     <span className="home-eyebrow">PLAY WITH A FRIEND</span>
+     <h1 id="room-heading">{translateUi("온라인 대전")}</h1>
+   </div>
+   <div className="online-lobby-actions">
+     <div className="room-panel">
+       <img className="mode-art" src={civilizationMedia.greece?.background ?? undefined} alt=""/>
+       <span className="mode-crest" aria-hidden="true"><Castle/></span>
+       <p>{translateUi("방을 만들고 초대 링크나 8자리 코드를 친구에게 보내세요.")}</p>
+       <button className="primary-button" disabled={online.busy||online.configured!==true}
+         onClick={()=>void online.enter('create')}>{translateUi("새 방 만들기")}</button>
+     </div>
+     <form className="room-panel" onSubmit={e=>{e.preventDefault();void online.enter('join',code);}}>
+       <img className="mode-art" src={civilizationMedia.rome?.background ?? undefined} alt=""/>
+       <span className="mode-crest" aria-hidden="true"><KeyRound/></span>
+       <label htmlFor="room-code">{translateUi("초대 코드")}</label>
+       <input id="room-code" autoComplete="off" maxLength={8} placeholder={translateUi("8자리 코드")}
+         value={code} onChange={e=>setCode(e.target.value.toUpperCase().replace(/[^A-F0-9]/g,''))}/>
+       <button className="primary-button" disabled={code.length!==8||online.busy||online.configured!==true}>{translateUi("참가하기")}</button>
+     </form>
+   </div>
+   {online.configured===false&&<p className="online-warning" role="status">{translateUi("온라인 서버 준비 중입니다. 방 저장소가 연결되면 이용할 수 있어요.")}</p>}
+   {online.error&&<p role="alert">{translateUi(online.error)}</p>}
+   <small>{translateUi("친구 초대 대전 · 방은 생성 후 24시간 유지 · 이 탭에서 새로고침하면 재접속")}</small>
+ </section>;
 }
 export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:OnlineController;onLeave:()=>void}){
  const [copied,setCopied]=useState(false),[copyError,setCopyError]=useState(false);

@@ -25,7 +25,7 @@ export default function AiBattleMenu({settings,onChange,onBack,onPlay}: Props) {
         setEditing('w');
         onChange({...settings, mode: watching ? 'ai' : 'spectate', blackDifficulty: settings.blackDifficulty ?? 'hard'});
       }}>{watching ? (ko?'직접 대전':'Play against AI') : (ko?'AI vs AI 관전':'Watch AI vs AI')}</button>
-      <h1 id="ai-title">{watching ? 'AI vs AI' : ko?'AI 대전':'Versus AI'}</h1>
+      <h1 id="ai-title"><small>CHOOSE DIFFICULTY</small>{watching ? 'AI vs AI' : ko?'AI 대전':'Versus AI'}</h1>
     </div>
     <div className="ai-ranks" role="group" aria-label={ko?'난이도':'Difficulty'}>
       {difficulties.map((id,index) => {

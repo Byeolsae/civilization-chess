@@ -1,3 +1,4 @@
+import './battleSetup.css';
 import RuleOptions, {BanOptions} from './RuleOptions';
 import {standard} from './matchRules';
 import { PracticeContext } from './SkillPractice';
@@ -120,10 +121,10 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
     <div className="home-scenery" aria-hidden="true">{scenes.map((c,index)=><div key={c.id} className={`home-scene ${index===displayScene?'visible':''}`}><SceneImage className="home-scene-art" src={civilizationMedia[c.id]!.background!} visible={index===displayScene}/></div>)}</div>
     <div className="home-shade"/>
     <header className="home-header"><a className="home-brand" href="/" aria-label={t('문명체스 홈')}><Crown/><span>{t('문명체스')}<small>CIVILIZATION CHESS</small></span></a><div className="home-display-tools"><LanguageSwitch/><FullscreenButton/></div></header>
-    {draft ? <div className="home-content home-content-play home-draft-stage">{draft}</div> : pendingMatch ? <section className="ai-arena rules-arena" aria-labelledby="rules-title">
+    {draft ? <div className="home-content home-content-play home-draft-stage">{draft}</div> : pendingMatch ? <section className="ai-arena rules-arena" data-mode={pendingMatch.mode} aria-labelledby="rules-title">
       <div className="ai-heading">
         <button onClick={()=>setPendingMatch(null)}><ArrowLeft/>{text('이전','Back')}</button>
-        <h1 id="rules-title">{text('대전 규칙','Match rules')}</h1>
+        <h1 id="rules-title"><small>MATCH RULES</small>{text('대전 규칙','Match rules')}</h1>
       </div>
       <RuleOptions arena value={rules} onChange={setRules}/>
       <div className="ai-actions">
@@ -136,12 +137,12 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
       </div>
     </section> : aiOptions ? (
       <AiBattleMenu settings={aiSettings} onChange={setAiSettings} onBack={()=>setAiOptions(false)} onPlay={()=>setPendingMatch(aiSettings)}/>
-    ) : <div className={`home-content ${page==='main'?'home-content-main':page==='play'?'home-content-play':page==='civilizations'||page==='civilization-detail'?'home-content-archive':''}`}>
+    ) : <div className={`home-content ${page==='main'?'home-content-main':page==='play'||page==='campaign'?'home-content-play':page==='civilizations'||page==='civilization-detail'?'home-content-archive':''}`}>
       <nav hidden={page==='play'||page==='civilizations'||page==='civilization-detail'} className="home-nav" aria-label={text('메인 메뉴','Main menu')}><span className="home-eyebrow">WRITE YOUR HISTORY</span>
         {menus.map(([id,ko,en],index)=><button key={id} className={`${page===id?'active':''} ${index===0?'home-play':''}`} onClick={()=>setPage(id)} aria-current={page===id?'page':undefined}><span>{text(ko,en)}</span><ArrowRight/></button>)}
         {canResume&&<button className="home-resume" onClick={onResume}>{text('이어서 플레이','RESUME')}<Play size={16}/></button>}
       </nav>
-      {page!=='main'&&<section className={`home-panel ${page==='play'?'home-play-stage':page==='civilizations'||page==='civilization-detail'?'home-archive-stage':''}`} aria-label={text('메뉴 내용','Menu content')} key={page}>
+      {page!=='main'&&<section className={`home-panel ${page==='play'||page==='campaign'?'home-play-stage':page==='civilizations'||page==='civilization-detail'?'home-archive-stage':''}`} aria-label={text('메뉴 내용','Menu content')} key={page}>
         <button className="home-back" onClick={()=>demoSkill?setDemoSkill(null):page==='civilization-detail'?leaveDetail():setPage('main')}><ArrowLeft size={16}/>{demoSkill?text('시연 닫기','Close demonstration'):page==='civilization-detail'?text('문명 목록으로','All civilizations'):text('처음으로','Back')}</button>
         {page==='play'&&<>
           <div className="battle-heading">
@@ -165,7 +166,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
         {page==='settings'&&<SettingsPage preferences={preferences} onChange={save} cycling={cycling} onCycling={setCycling} sceneCount={scenes.length} saveError={saveError}/>}
         {page==='profile'&&<ProfilePage canResume={canResume} onResume={onResume} onPlay={()=>setPage('play')}/>}
         {page==='social'&&<SocialPage onOnline={()=>{setPage('play');start('online');}}/>}
-        {page==='campaign'&&<div className="home-coming"><span className="home-eyebrow">COMING SOON</span><h1>{text('캠페인','Campaign')}</h1><p>{text('새로운 이야기를 준비하고 있습니다.','A new chapter is on its way.')}</p><button onClick={()=>setPage('play')}>{text('플레이하기','Play')}<ArrowRight size={18}/></button></div>}
+        {page==='campaign'&&<div className="home-coming campaign-stage"><span className="home-eyebrow">COMING SOON</span><h1>{text('캠페인','Campaign')}</h1><p>{text('새로운 이야기를 준비하고 있습니다.','A new chapter is on its way.')}</p><button onClick={()=>setPage('play')}>{text('플레이하기','Play')}<ArrowRight size={18}/></button></div>}
       </section>}
     </div>}
     {page==='main'&&!draft&&scenes.length>0&&<div className="home-scene-controls"><div><small>THE WORLD OF</small><strong>{t(background?.name??civilizations.find(c=>c.id===draftCivilization)?.name??'문명체스')}</strong></div><button aria-label={text('이전 배경','Previous background')} onClick={()=>setScene(v=>(v+scenes.length-1)%scenes.length)}><ChevronLeft/></button><button aria-label={text(cycling?'배경 자동 전환 멈춤':'배경 자동 전환 시작',cycling?'Pause background rotation':'Start background rotation')} onClick={()=>setCycling(v=>!v)}>{cycling?<Pause size={16}/>:<Play size={16}/>}</button><button aria-label={text('다음 배경','Next background')} onClick={()=>setScene(v=>(v+1)%scenes.length)}><ChevronRight/></button></div>}
