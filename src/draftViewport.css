@@ -128,20 +128,16 @@
 
 /* Two facing civilizations above the roster, then three skill choices between them. */
 .home-screen.is-drafting .home-content.home-draft-stage:has(.draft-selection-room) {
-  width: 92%;
-  max-width: 2352px;
-  max-height: 1260px;
+  width: 94%;
+  max-width: 2400px;
+  max-height: 1320px;
 }
 .draft-selection-room .draft-theater {
   display: grid;
   grid-template-columns: 19% minmax(0,1fr) 19%;
   gap: 30px;
 }
-.home-screen.is-drafting .home-content.home-draft-stage:has(.is-civilization-picking) {
-  width: 94%;
-  max-width: 2400px;
-  max-height: 1320px;
-}
+
 .draft-selection-room .theater-civilizations {
   grid-template-columns: 1fr 86px 1fr;
   grid-template-rows: minmax(0,1fr) 492px;
@@ -314,33 +310,33 @@
 }
 .is-civilization-picking .duel-card-owner small { font-size: 15px; }
 /* Civilization draft: panoramic previews above a single visible roster. */
-.home-screen:has(.is-civilization-picking) .home-shade{
+.home-screen:has(.draft-selection-room) .home-shade{
   background:linear-gradient(#07121fbf,#06101ce6);backdrop-filter:blur(6px);
 }
-.is-civilization-picking.draft-selection-room .draft-pick-header,
+.draft-selection-room .draft-pick-header,
 .is-civilization-picking .theater-center .civ-pick-roster{
   background:none;border:0;box-shadow:none;
 }
-.is-civilization-picking .theater-civilizations .theater-card>.duel-civ-card{
+.draft-selection-room .draft-theater .theater-card>.duel-civ-card{
   border:none;border-radius:0;background:none;box-shadow:none;padding:18px 34px;
 }
-.is-civilization-picking .duel-card-art{
+.draft-selection-room .duel-card-art{
   /* Keep fractional pixels at the scaled canvas edges outside the visible fade. */
   background:none;clip-path:inset(4px);
   mask-image:linear-gradient(90deg,transparent 1%,#000 22% 78%,transparent 99%),
              linear-gradient(transparent 2%,#000 23% 55%,transparent 98%);
   mask-composite:intersect;mask-repeat:no-repeat;
 }
-.is-civilization-picking .duel-civ-card:after{content:none}
-.is-civilization-picking .duel-civ-card[data-civilization] .duel-card-art:after{
+.draft-selection-room .duel-civ-card:after{content:none}
+.draft-selection-room .duel-civ-card[data-civilization] .duel-card-art:after{
   content:"";position:absolute;inset:0;background:linear-gradient(transparent 25%,#07111ccc 70%);
 }
-.is-civilization-picking .duel-card-art img.visible{animation:none}
+.draft-selection-room .duel-card-art img.visible{animation:none}
 @media (prefers-reduced-motion:no-preference){
-  .is-civilization-picking .duel-card-art img{transition:opacity .3s ease}
-  @starting-style{.is-civilization-picking .duel-card-art img.visible{opacity:0}}
+  .draft-selection-room .duel-card-art img{transition:opacity .3s ease}
+  @starting-style{.draft-selection-room .duel-card-art img.visible{opacity:0}}
 }
-.is-civilization-picking .duel-civ-card:not(.is-picking):not(.is-locked) .duel-card-identity{opacity:.68}
+.draft-selection-room .duel-civ-card:not(.is-picking):not(.is-locked) .duel-card-identity{opacity:.68}
 .is-civilization-picking .duel-card-owner{font-size:22px;text-shadow:0 2px 6px #000}
 .is-civilization-picking .theater-civilizations .duel-card-state{background:none;border:none;font-size:21px;color:#d4deeb}
 .is-civilization-picking .is-picking .duel-card-state{color:#ffe1a3}
@@ -386,7 +382,67 @@
 .is-civilization-picking .theater-center .civ-pick-tile[data-banned=true]{border-color:#ff4545}
 .is-civilization-picking .civ-pick-tile[data-banned=true] :is(.pick-landscape,.civ-pick-emblem){filter:grayscale(1) brightness(.78)}
 .is-civilization-picking .civ-pick-tile .civ-pick-check{color:#ffe1a3;width:30px;height:30px;top:8px;right:8px}
-.is-civilization-picking .draft-confirm-controls .primary-button{min-width:340px;font-size:23px}
+.draft-selection-room .draft-confirm-controls .primary-button{min-width:340px;font-size:23px}
 @media(prefers-reduced-motion:reduce){
-  .is-civilization-picking .duel-card-art img,.pick-landscape{transition:none}
+  .draft-selection-room .duel-card-art img,.pick-landscape{transition:none}
+}
+/* Skill draft */
+.draft-selection-room .theater-skills .passive-pick-center{
+  grid-template-rows:9% 82% 9%;gap:0;justify-items:stretch;
+}
+.skill-pick-heading,.skill-pick-hint{
+  margin:0;display:flex;align-items:center;justify-content:center;text-align:center;
+}
+.skill-pick-heading{gap:26px;font-size:42px;color:#ffebbf;letter-spacing:.08em}
+.skill-pick-heading:before,.skill-pick-heading:after{
+  content:"";width:170px;height:1px;background:linear-gradient(90deg,transparent,#dfbc7d);
+}
+.skill-pick-heading:after{transform:rotate(180deg)}
+.skill-pick-hint{color:#c3ceda;font-size:22px}
+.theater-skills .duel-civ-card:not(.is-picking){opacity:.9}
+.theater-skills .duel-card-owner small{font-size:20px;color:#ffebbf}
+.theater-skills .duel-card-art{bottom:29%}
+.theater-skills .duel-card-art img{object-position:center}
+.draft-selection-room .theater-skills .duel-card-owner{font-size:23px}
+.draft-selection-room .theater-skills .duel-card-state{
+  border:none;background:none;font-size:21px;color:#ccd5df;
+}
+.theater-skills .is-picking .duel-card-state:before{content:"◆";margin-right:12px;color:#ffda8b}
+.theater-skills .duel-card-identity{text-shadow:0 2px 8px #000}
+.theater-skills .duel-card-identity .civ-card-skill-icons{
+  display:grid;gap:0;width:92%;margin:54px auto 0;justify-content:stretch;
+}
+.draft-skill-row{
+  display:grid;grid-template-columns:74px 1fr;align-items:center;gap:22px;
+  min-height:114px;text-align:left;border-top:1px solid #d6c9ac40;color:#bac6d4;
+}
+.draft-skill-row .civ-card-skill-art{
+  height:74px;border-radius:50%;border:2px solid #adbed351;background:#07132191;
+  padding:8px;font:30px Georgia,serif;
+}
+.draft-skill-row .civ-card-skill-empty{font:inherit;color:inherit}
+.draft-skill-label{display:grid;gap:4px;line-height:1.3}
+.draft-skill-label small{font-size:19px;color:#bac6d4}
+.draft-skill-label strong{font-size:25px;font-weight:600;overflow-wrap:anywhere}
+.draft-skill-row:is([data-current=true],[data-filled=true]){color:#ffe7b0}
+.draft-skill-row:is([data-current=true],[data-filled=true]) .civ-card-skill-art{border-color:#e4c28a}
+.draft-skill-row[data-current=true]{background:linear-gradient(90deg,transparent,#efc0791f,transparent)}
+.theater-skills .skill-flip{
+  --edge:polygon(0 3%,6% 0,94% 0,100% 3%,100% 97%,94% 100%,6% 100%,0 97%);
+  --metal:linear-gradient(145deg,#ffe4a9,#90744b 35%,#594b37 61%,#e0c591);
+}
+.theater-skills .skill-face:before{inset:3px}
+.theater-skills .skill-face:after{border-radius:0;inset:16px;border-color:#edcf8b45}
+.theater-skills .skill-scenery{inset:3px;opacity:.38;mask-image:linear-gradient(#000,transparent 64%);clip-path:var(--edge)}
+.theater-skills .skill-seal{
+  width:61cqw;height:61cqw;margin-bottom:15cqw;
+  box-shadow:0 0 0 6px #101824,0 0 0 9px #cead73,0 10px 40px #0009;
+}
+.theater-skills .skill-flip[data-selected=true]{
+  --metal:#ffe49e;filter:drop-shadow(0 0 16px #f4bf5266);
+}
+.theater-skills .skill-flip[data-selected=true] .skill-face:before{inset:7px}
+.theater-skills .skill-selected{
+  top:7%;right:50%;transform:translateX(50%);white-space:nowrap;
+  font-size:23px;color:#ffe2a0;text-shadow:0 1px 5px #000;background:none;border:none;
 }

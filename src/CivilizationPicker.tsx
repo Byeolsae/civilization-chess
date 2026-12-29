@@ -100,11 +100,12 @@ export function DraftCivilizationCard({side,color,choice,picks,settings,skillSta
       <div className="duel-card-identity" key={selected?.id??'empty'}><div className="civ-pick-hero">{selected&&hasCivilizationIcon(selected.id)?<CivilizationIcon civilization={selected.id} color={side} size={128}/>:<Crown size={80} strokeWidth={1}/>}</div><small>{selected?.english??(side==='w'?'WHITE':'BLACK')}</small><h2>{selected?t(selected.name):active?text('문명을 선택하세요','Choose a civilization'):text('선택 대기','Waiting')}</h2>
       {selected?<>{!skillStage&&!ready&&civilizationIntros[selected.id]&&<p className="civ-selection-intro" tabIndex={0} role="region" aria-label={text(`${selected.name} 소개`, `${selected.english} introduction`)}>{civilizationIntros[selected.id]![locale]}</p>}{developerMode&&<span className={`readiness-badge ${civilizationReadiness(selected.id)}`}>{t(readinessLabels[civilizationReadiness(selected.id)])}</span>}<div className="civ-pick-pieces">{(['r','n','b','q','k','p'] as const).map(type=><Piece key={type} type={type} color={side} civilization={selected.id}/>)}</div>{skillStage&&<div className="civ-card-skill-icons">{categories.map((category,categoryIndex)=>{
         const picked=skills[selected.id][category.id].find(skill=>skill.id===picks[2+categoryIndex*2+index]);
-        const name=picked?t(picked.name):text('선택 대기','Not selected');
-        return <button type="button" key={category.id} className={`civ-card-skill ${picked?'is-filled':''}`} aria-label={`${t(category.name)} · ${name}`}>
+        const current=active&&skillStage===category.id;
+        const name=picked?t(picked.name):current?text('선택 중','Choosing'):text('선택 대기','Not selected');
+        return <div key={category.id} className="draft-skill-row" data-current={current} data-filled={!!picked}>
           <span className="civ-card-skill-art" aria-hidden="true">{picked?(<SkillSymbol skill={picked} color={side} civilization={selected.id}/>):<span className="civ-card-skill-empty">{categoryIndex+1}</span>}</span>
-          <span className="civ-card-skill-caption" aria-hidden="true"><small>{t(category.name)}</small><strong>{name}</strong></span>
-        </button>;
+          <span className="draft-skill-label"><small>{t(category.name)}</small><strong>{name}</strong></span>
+        </div>;
       })}</div>}</>:<p>{active?text('문명 위에 마우스를 올려 미리 볼 수 있습니다.','Hover over a civilization to preview it.'):owner}</p>}</div>
     </aside>;
   }

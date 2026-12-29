@@ -281,12 +281,14 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
       {!category && <span className="draft-versus" aria-hidden="true">VS</span>}
       <div className="theater-center">
         {category&&civilization&&currentCards?<div className="passive-pick-center" key={category.id}>
+          <h2 className="skill-pick-heading">{translateUi(category.name)}</h2>
           <div className="passive-symbol-options" role="group" aria-label={translateUi(`${colorNames[step.color]} ${category.name} 선택`)}>
             {currentCards.map(skill=><SkillFlipCard key={skill.id} draft skill={skill} category={category.id}
               civilization={civilization} color={step.color} disabled={blocked} selected={choice===skill.id}
               label={translateUi(skill.name)+' '+translateUi('선택')}
               onChoose={()=>setChoice(skill.id)}/>)}
           </div>
+          {!blocked&&<p className="skill-pick-hint">{ko?'카드에 마우스를 올리면 설명과 시연을 볼 수 있습니다.':'Hover over a card to see its description and demo.'}</p>}
         </div>:<CivilizationPicker onPreview={setPreview} banned={banned} rosterOnly key={`civilizations-${picks.length}`} picks={picks} settings={settings} choice={choice} color={step.color} disabled={locking||transitioning||aiTurn||onlineWaiting} onChoose={setChoice}/>}
       </div>
       <div className="theater-card theater-black"><DraftCivilizationCard side="b" color={step?.color??'b'} choice={shownCivilization} picks={picks} settings={settings} skillStage={category?.id??false}/></div>
