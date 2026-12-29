@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Color } from 'chess.js';
 import type { Civilization } from './civilizations';
 import { civilizationMedia } from './civilizationMedia';
-import type { Category, Skill } from './draft';
+import { categories, type Category, type Skill } from './draft';
 import { translateUi as t, useLocale } from './i18n';
 import SkillDemo from './LazySkillDemo';
 import SkillSymbol from './SkillSymbol';
@@ -66,12 +66,13 @@ export default function SkillFlipCard({skill,category,civilization,color,label,s
         <span className="skill-subtitle">{skill.pending ? t('효과 준비 중') : t(skill.subtitle)}</span>
       </div>
       {draft && <div className="skill-face skill-reverse">
+        <span className="skill-kind">{t(categories.find(item => item.id === category)?.name)}</span>
         <strong>{t(skill.name)}</strong>
         <div className="skill-sample">
           {skill.pending ? <SkillSymbol skill={skill} color={color} civilization={civilization}/> :
             flipped && <SkillDemo cardPreview skill={skill} civilization={civilization} color={color} onClose={close}/>}
         </div>
-        <p>{t(skill.description)}</p>
+        <div className="skill-summary"><span className="skill-ornament"/><p>{t(skill.description)}</p></div>
       </div>}
     </div>
     {draft && selected && <span className="skill-selected">{locale==='ko'?'✓ 선택됨':'✓ Selected'}</span>}
