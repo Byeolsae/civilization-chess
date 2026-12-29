@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {useResolution} from './useResolution';
 import type {Resolution} from './displayPreferences';
-import { Volume2, Monitor, Languages, ChevronRight } from 'lucide-react';
 import type { MediaPreferences } from './civilizationMedia';
 import { useLocale } from './i18n';
 import LanguageSwitch from './LanguageSwitch';
@@ -14,14 +13,13 @@ export default function SettingsPage({preferences,onChange,cycling,onCycling,sce
   const display=useResolution();
   const locale=useLocale(), text=(ko:string,en:string)=>locale==='ko'?ko:en;
   const [category,setCategory]=useState<'audio'|'display'|'language'>('audio');
-  const sections=[{id:'audio',name:text('오디오','Audio'),icon:Volume2},{id:'display',name:text('화면','Display'),icon:Monitor},{id:'language',name:text('언어','Language'),icon:Languages}] as const;
-  const toggle=(label:string,value:boolean,change:(value:boolean)=>void,disabled=false)=><button className="settings-toggle" role="switch" aria-label={label} aria-checked={value} disabled={disabled} onClick={()=>change(!value)}><span>{value?'ON':'OFF'}</span><i aria-hidden="true"/></button>;
+  const sections=[{id:'audio',name:text('오디오','Audio')},{id:'display',name:text('화면','Display')},{id:'language',name:text('언어','Language')}] as const;
+  const toggle=(label:string,value:boolean,change:(value:boolean)=>void,disabled=false)=><button className="settings-toggle" role="switch" aria-label={label} aria-checked={value} disabled={disabled} onClick={()=>change(!value)}><span>{value?'ON':'OFF'}</span></button>;
   return <div className="settings-page">
     <header className="battle-heading"><span className="home-eyebrow">OPTIONS</span><h1>{text('설정','Settings')}</h1></header>
     <div className="settings-page-layout">
-      <nav className="settings-categories" aria-label={text('설정 분류','Settings categories')}>{sections.map(({id,name,icon:Icon})=><button key={id} aria-pressed={category===id} onClick={()=>setCategory(id)}><Icon size={21}/><span>{name}</span><ChevronRight size={16}/></button>)}</nav>
+      <nav className="settings-categories" aria-label={text('설정 분류','Settings categories')}>{sections.map(({id,name})=><button key={id} aria-pressed={category===id} onClick={()=>setCategory(id)}><span>{name}</span></button>)}</nav>
       <section className="settings-page-body" key={category} aria-label={sections.find(s=>s.id===category)!.name}>
-        <h2>{sections.find(s=>s.id===category)!.name}</h2>
         {category==='audio'&&<>
           <div className="settings-option"><div><h3>{text('배경음악','Background music')}</h3><p>{text('시작화면과 대전에서 음악을 재생합니다.','Play music in menus and matches.')}</p></div>{toggle(text('배경음악','Background music'),preferences.music,value=>onChange({...preferences,music:value}))}</div>
           <div className="settings-option"><div><h3>{text('대전 효과음','Match sounds')}</h3><p>{text('이동, 포획, 체크와 시간 경고 등을 소리로 알립니다.','Play sounds for moves, captures, checks and time warnings.')}</p></div>{toggle(text('대전 효과음','Match sounds'),preferences.moveSound,value=>onChange({...preferences,moveSound:value}))}</div>

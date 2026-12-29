@@ -13,7 +13,7 @@ import { defaultProgressFilter, matchesProgress } from './civilizationProgress';
 import { filterCivilizations } from './civilizationFilters';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crown, Pause, Play, Globe2, Swords, Users, LockKeyhole, ScrollText } from 'lucide-react';
-import { civilizations, type Civilization } from './civilizations';
+import { civilizations, civilizationAppearance, type Civilization } from './civilizations';
 import CivilizationDetail, { type CivilizationDetailTab } from './CivilizationDetail';
 import { civilizationMedia, MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
 
@@ -163,7 +163,27 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
               </button>)}
           </div>
         </>}
-        {page==='civilizations'&&<><header className="battle-heading"><span className="home-eyebrow">CIVILIZATION ARCHIVE</span><h1>{text('문명','Civilizations')}</h1></header><div className="civilization-tools"><div className="archive-search-row"><input type="search" aria-label={text('문명 검색','Search civilizations')} placeholder={text('문명 이름 검색','Search civilizations')} value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/><span role="status">{archiveVisible.length} / {civilizations.length}</span></div><DeveloperModeToggle/></div>{developerMode&&<><ProgressFilters value={progressFilter} onChange={setProgressFilter} ids={archiveCandidates.map(c=>c.id)}/><ProgressLegend/></>}{archiveVisible.length===0&&<p role="status">{text('조건에 맞는 문명이 없어요. 필터나 검색어를 바꿔보세요.','No matching civilizations. Change the filters or search.')}</p>}<div ref={archiveRef} className="home-emblem-grid">{archiveVisible.map(c=><button key={c.id} className={developerMode?"civ-progress-card":"civ-player-card"} style={developerMode?{'--progress-color':progressStages[progressStage(civilizationProgress(c.id))].color} as CSSProperties:undefined} onClick={()=>choose(c.id)} aria-label={text(`${c.name} 상세 보기`,`Explore ${t(c.name)}`)}>{!developerMode && civilizationMedia[c.id]?.background && <img className="mode-art" loading="lazy" alt="" src={civilizationMedia[c.id]?.background ?? undefined}/>}<span className="home-emblem">{hasCivilizationIcon(c.id)?<CivilizationIcon civilization={c.id} size={76}/>:<span className="home-emblem-placeholder" aria-hidden="true">{t(c.name).slice(0,1)}</span>}</span><strong>{t(c.name)}</strong><small>{c.english}</small>{developerMode&&<CivilizationProgress civilization={c.id} compact/>}</button>)}</div></>}
+        {page==='civilizations'&&<><header className="battle-heading"><span className="home-eyebrow">CIVILIZATION ARCHIVE</span><h1>{text('문명','Civilizations')}</h1></header><div className="civilization-tools"><div className="archive-search-row"><input type="search" aria-label={text('문명 검색','Search civilizations')} placeholder={text('문명 이름 검색','Search civilizations')} value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/><span role="status">{archiveVisible.length} / {civilizations.length}</span></div><DeveloperModeToggle/></div>{developerMode&&<><ProgressFilters value={progressFilter} onChange={setProgressFilter} ids={archiveCandidates.map(c=>c.id)}/><ProgressLegend/></>}{archiveVisible.length===0&&<p role="status">{text('조건에 맞는 문명이 없어요. 필터나 검색어를 바꿔보세요.','No matching civilizations. Change the filters or search.')}</p>}
+          <div ref={archiveRef} className="home-emblem-grid" data-gallery={!developerMode}>
+            {archiveVisible.map(c=>{
+              const art=civilizationMedia[c.id]?.background;
+              return <button key={c.id}
+                className={developerMode?'civ-progress-card':'civ-player-card theme-'+civilizationAppearance[c.id]}
+                data-region={c.region}
+                style={developerMode?{'--progress-color':progressStages[progressStage(civilizationProgress(c.id))].color} as CSSProperties:undefined}
+                onClick={()=>choose(c.id)} aria-label={text(c.name+' 상세 보기','Explore '+t(c.name))}>
+                {!developerMode && (art
+                  ? <img className="mode-art" loading="lazy" alt="" draggable={false} src={art}/>
+                  : <span className="gallery-horizon" aria-hidden="true"/>)}
+                <span className="home-emblem">{hasCivilizationIcon(c.id)
+                  ? <CivilizationIcon civilization={c.id} size={developerMode?76:112}/>
+                  : <span className="home-emblem-placeholder" aria-hidden="true">{t(c.name).slice(0,1)}</span>}</span>
+                <strong>{t(c.name)}</strong>
+                <small>{locale==='ko' || developerMode ? c.english : c.name}</small>
+                {developerMode&&<CivilizationProgress civilization={c.id} compact/>}
+              </button>;
+            })}
+          </div></>}
         {page==='civilization-detail'&&<div ref={demoRef} tabIndex={-1}><CivilizationDetail key={`${selected}-${tab}`} civilization={selected} developerMode={developerMode} tab={tab} onTab={changeDetailTab} demo={demoSkill} onDemo={setDemoSkill} history={history[selected]}/></div>}
         {page==='settings'&&<SettingsPage preferences={preferences} onChange={save} cycling={cycling} onCycling={setCycling} sceneCount={scenes.length} saveError={saveError}/>}
         {page==='profile'&&<ProfilePage canResume={canResume} onResume={onResume} onPlay={()=>setPage('play')}/>}
