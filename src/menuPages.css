@@ -1,0 +1,107 @@
+/* Menu panels use the same fixed game viewport as match setup. */
+.home-screen:has(:is([data-page=social],[data-page=profile],[data-page=settings],[data-page=civilizations])) .home-shade {
+  background:linear-gradient(#060d19a8,#07111ce0 90%);backdrop-filter:blur(8px);
+}
+.home-screen .home-content:has(>:is([data-page=social],[data-page=profile],[data-page=settings],[data-page=civilizations])) {
+  width:84vw;margin:2vh auto 0;
+}
+.home-panel:is([data-page=social],[data-page=profile],[data-page=settings],[data-page=civilizations]){
+  position:relative;--accent:#ffda8d;--ink:#392518;--frame:color-mix(in srgb,var(--accent) 45%,transparent);
+}
+.home-panel[data-page=social]{--accent:#91dcff;--ink:#0c283f}
+.home-panel[data-page=settings]{--accent:#97e6c6;--ink:#0b302b}
+.home-panel[data-page=civilizations]{--accent:#ffe1a3;display:flex;flex-direction:column;height:80vh;margin-bottom:0}
+.home-screen .home-panel:has(.battle-heading)>.home-back{position:absolute;top:0;left:0;z-index:2}
+.home-panel[data-page] .battle-heading .home-eyebrow{color:var(--accent,#f5d092)}
+.home-panel[data-page] :is(.settings-page,.community-page){max-width:none;width:100%}
+.home-panel[data-page] :is(.settings-page-layout,.profile-layout,.social-layout){
+  display:grid;gap:1.55vw;grid-template-columns:26% minmax(0,1fr);padding:0;min-height:55vh;
+}
+.home-panel[data-page=social] .social-layout{grid-template-columns:minmax(0,1fr) 26%}
+.home-panel[data-page=social] .social-layout:has(.archive-list article){display:block}
+.home-panel[data-page=social] .social-layout:has(.archive-list article) .social-invite{display:none}
+.home-panel[data-page] :is(.profile-identity,.profile-overview,.social-roster,.social-invite,.settings-page-body){
+  border:2px solid var(--frame);border-radius:9px;background:#091320ed;padding:3vh 2vw;
+  box-shadow:0 12px 32px #0004;min-width:0;
+}
+.home-panel[data-page] :is(.social-invite,.profile-identity){
+  --landscape:url(/media/greece/background-clear-v1.webp);
+  display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:flex-end;
+  background:linear-gradient(transparent 8%,var(--ink) 64%,#080f1c),var(--landscape) center/cover;
+  border-color:var(--accent);outline:1px solid var(--frame);outline-offset:-13px;
+  padding:4vh 2vw;text-shadow:0 2px 6px #0009;
+}
+.home-panel[data-page] .profile-identity{--landscape:url(/media/ai-ranks/king.webp)}
+.home-panel[data-page] .profile-avatar,.home-panel[data-page] .social-invite>svg{
+  width:5vw;height:5vw;padding:1.2vw;box-sizing:border-box;color:var(--accent);background:var(--ink);
+  border:3px solid var(--accent);border-radius:50%;margin:0 auto 2vh;box-shadow:0 0 0 6px var(--ink),0 0 0 8px var(--frame);
+}
+.home-panel[data-page] .community-kicker{color:var(--accent);font-size:1.25vh}
+.home-panel[data-page] :is(.community-page,.settings-page-body) h2{font-size:3.3vh;overflow-wrap:anywhere;margin:1vh 0}
+.home-panel[data-page] :is(.community-page h3,.settings-option h3,.settings-option label){font-size:2.2vh}
+.home-panel[data-page] :is(.community-page p,.settings-option p){font-size:1.75vh;color:#c4cfdb;line-height:1.55;text-wrap:pretty;word-break:keep-all}
+.home-panel[data-page] :is(.profile-identity,.social-invite) p{color:#f4efe4;margin:0 0 2.5vh}
+.home-panel[data-page] .community-empty p{max-width:none}
+.home-panel[data-page] .community-feature{padding:3vh 0;gap:1.4vw}
+.home-panel[data-page] .community-feature>svg{width:3vh;height:3vh}
+.home-panel[data-page] .community-empty{padding-top:2.5vh}
+.home-panel[data-page] :is(.profile-identity,.profile-overview,.social-invite,.social-tabs) button{
+  border-radius:5px;font-size:1.8vh;padding:1.2vh 1.4vw;gap:.7vw;
+}
+.home-panel[data-page] :is(.profile-identity,.social-invite)>button,
+.home-panel[data-page] .community-feature button:enabled,
+.home-panel[data-page] .social-tabs button[aria-pressed=true]{
+  background:var(--accent);color:#091422;font-weight:700;
+}
+.home-panel[data-page] :is(.profile-identity,.social-invite,.community-feature,.social-tabs) button:enabled:hover{
+  background:#fff0cd;color:#0a1422;
+}
+.home-panel[data-page] .profile-identity form{width:100%;font-size:1.75vh}
+.home-panel[data-page] .profile-identity label{font-size:1.65vh}
+.home-panel[data-page] .social-empty{min-height:29vh;color:var(--accent)}
+.home-panel[data-page] .social-empty p{max-width:35vw}
+.home-panel[data-page] .archive-list{max-height:43vh}
+.home-panel[data-page] .archive-overview{font-size:1.7vh}
+.home-panel[data-page] .settings-categories{gap:1.5vh}
+.home-panel[data-page] .settings-categories button{
+  flex:1;min-height:14vh;background:linear-gradient(90deg,#091521ed,#08152759),url(/media/edo/background-nihonbashi-night-v1.webp) center/cover;
+  border:2px solid #ffffff44;border-radius:8px;color:#fff4df;font-size:2.5vh;padding:0 1.5vw;gap:1vw;
+}
+.home-panel[data-page] .settings-categories button:nth-child(2){background-image:linear-gradient(90deg,#091521ed,#08152759),url(/media/korea/background-clear-v1.webp)}
+.home-panel[data-page] .settings-categories button:nth-child(3){background-image:linear-gradient(90deg,#091521ed,#08152759),url(/media/egypt/background-clear-v1.webp)}
+.home-panel[data-page] .settings-categories button svg{width:2.6vh;height:2.6vh}
+.home-panel[data-page] .settings-categories button[aria-pressed=true]{
+  color:var(--accent);border-color:var(--accent);outline:1px solid var(--frame);outline-offset:-11px;
+}
+.home-panel[data-page] .settings-categories button:hover{border-color:var(--accent);filter:brightness(1.2)}
+.home-panel[data-page] .settings-option{min-height:11vh;padding:1.5vh 0}
+.home-panel[data-page] .settings-option p{max-width:32vw}
+.home-panel[data-page] .settings-save-state{font-size:1.55vh;color:var(--accent)}
+.home-panel[data-page] input[type=range]{accent-color:var(--accent)}
+.home-panel[data-page] .settings-toggle[aria-checked=true]{border-color:var(--accent);color:var(--accent);background:#123433}
+.home-panel[data-page=civilizations] .battle-heading{margin-bottom:2vh}
+.home-panel[data-page] .civilization-tools{margin:0 0 1.5vh}
+.home-panel[data-page] .home-emblem-grid{
+  overflow-y:auto;overscroll-behavior:contain;min-height:0;grid-template-columns:repeat(8,minmax(0,1fr));gap:1vw;
+  padding:10px 18px 10px 6px;scrollbar-color:#d6b77d #0b1826;scrollbar-width:thin;
+}
+.home-panel[data-page] .home-emblem-grid .civ-player-card{
+  position:relative;isolation:isolate;overflow:hidden;min-height:18.5vh;
+  background:linear-gradient(155deg,#334553,#0c1726 76%);border:2px solid #b2c3d04f;border-radius:7px;
+  padding:1.4vh .5vw;text-shadow:0 2px 5px #000;
+}
+.home-panel[data-page] .civ-player-card:before{
+  content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#07132430,#091626e6 74%,#060b15);
+}
+.home-panel[data-page] .civ-player-card:has(img.mode-art){border-color:var(--frame)}
+.home-panel[data-page] .home-emblem-grid .civ-player-card:is(:hover,:focus-visible){border-color:var(--accent);box-shadow:inset 0 0 0 6px #ffe2a01f}
+.home-panel[data-page] .civ-player-card:hover .mode-art{transform:scale(1.1)}
+.home-panel[data-page] .civ-player-card strong{font-size:1.95vh;text-wrap:balance}
+.home-panel[data-page] .civ-player-card small{font-size:1.05vh;color:#e3c991}
+.home-panel[data-page] .civ-player-card .home-emblem{margin-bottom:1vh}
+
+.home-panel[data-page] .settings-toggle{font-size:1.55vh;min-width:5.8vw;justify-content:center}
+.home-panel[data-page] .settings-toggle[aria-checked=true] i{background:var(--accent);box-shadow:0 0 12px var(--frame)}
+.home-panel[data-page] .settings-volume output,.home-panel[data-page] .settings-display-select{font-size:1.65vh}
+.home-panel[data-page=civilizations] .archive-search-row input{font-size:1.75vh}
+.home-panel[data-page=civilizations] .archive-search-row span{font-size:1.5vh}

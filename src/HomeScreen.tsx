@@ -1,4 +1,5 @@
 import './battleSetup.css';
+import './menuPages.css';
 import RuleOptions, {BanOptions} from './RuleOptions';
 import {standard} from './matchRules';
 import { PracticeContext } from './SkillPractice';
@@ -62,11 +63,12 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
   const archiveRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     if(page!=='civilizations'||!archiveRef.current)return;
+    archiveRef.current.scrollTop=0;
     const cards=Array.from(archiveRef.current.children) as HTMLElement[];
     const observer=new IntersectionObserver(entries=>{
       const visible=new Set(entries.filter(entry=>entry.isIntersecting).map(entry=>entry.target));
       cards.filter(card=>visible.has(card)).forEach((card,index)=>{
-        card.style.animationDelay=`${index*45}ms`;
+        card.style.animationDelay=`${Math.min(index,8)*28}ms`;
         card.dataset.entered='true';
         observer.unobserve(card);
       });
@@ -142,7 +144,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
         {menus.map(([id,ko,en],index)=><button key={id} className={`${page===id?'active':''} ${index===0?'home-play':''}`} onClick={()=>setPage(id)} aria-current={page===id?'page':undefined}><span>{text(ko,en)}</span><ArrowRight/></button>)}
         {canResume&&<button className="home-resume" onClick={onResume}>{text('이어서 플레이','RESUME')}<Play size={16}/></button>}
       </nav>
-      {page!=='main'&&<section className={`home-panel ${page==='play'||page==='campaign'?'home-play-stage':page==='civilizations'||page==='civilization-detail'?'home-archive-stage':''}`} aria-label={text('메뉴 내용','Menu content')} key={page}>
+      {page!=='main'&&<section data-page={page} className={`home-panel ${page==='play'||page==='campaign'?'home-play-stage':page==='civilizations'||page==='civilization-detail'?'home-archive-stage':''}`} aria-label={text('메뉴 내용','Menu content')} key={page}>
         <button className="home-back" onClick={()=>demoSkill?setDemoSkill(null):page==='civilization-detail'?leaveDetail():setPage('main')}><ArrowLeft size={16}/>{demoSkill?text('시연 닫기','Close demonstration'):page==='civilization-detail'?text('문명 목록으로','All civilizations'):text('처음으로','Back')}</button>
         {page==='play'&&<>
           <div className="battle-heading">
@@ -161,7 +163,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
               </button>)}
           </div>
         </>}
-        {page==='civilizations'&&<><span className="home-eyebrow">THE CIVILIZATION ARCHIVE</span><h1>{text('문명','Civilizations')}</h1><p className="home-archive-intro">{text('문명을 선택해 역사와 고유한 능력을 살펴보세요.','Choose a civilization to explore its history and abilities.')}</p><div className="civilization-tools"><div className="archive-search-row"><input type="search" aria-label={text('문명 검색','Search civilizations')} placeholder={text('문명 이름 검색','Search civilizations')} value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/><span role="status">{archiveVisible.length} / {civilizations.length}</span></div><DeveloperModeToggle/></div>{developerMode&&<><ProgressFilters value={progressFilter} onChange={setProgressFilter} ids={archiveCandidates.map(c=>c.id)}/><ProgressLegend/></>}{archiveVisible.length===0&&<p role="status">{text('조건에 맞는 문명이 없어요. 필터나 검색어를 바꿔보세요.','No matching civilizations. Change the filters or search.')}</p>}<div ref={archiveRef} className="home-emblem-grid">{archiveVisible.map(c=><button key={c.id} className={developerMode?"civ-progress-card":"civ-player-card"} style={developerMode?{'--progress-color':progressStages[progressStage(civilizationProgress(c.id))].color} as CSSProperties:undefined} onClick={()=>choose(c.id)} aria-label={text(`${c.name} 상세 보기`,`Explore ${t(c.name)}`)}><span className="home-emblem">{hasCivilizationIcon(c.id)?<CivilizationIcon civilization={c.id} size={76}/>:<span className="home-emblem-placeholder" aria-hidden="true">{t(c.name).slice(0,1)}</span>}</span><strong>{t(c.name)}</strong><small>{c.english}</small>{developerMode&&<CivilizationProgress civilization={c.id} compact/>}</button>)}</div></>}
+        {page==='civilizations'&&<><header className="battle-heading"><span className="home-eyebrow">CIVILIZATION ARCHIVE</span><h1>{text('문명','Civilizations')}</h1></header><div className="civilization-tools"><div className="archive-search-row"><input type="search" aria-label={text('문명 검색','Search civilizations')} placeholder={text('문명 이름 검색','Search civilizations')} value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/><span role="status">{archiveVisible.length} / {civilizations.length}</span></div><DeveloperModeToggle/></div>{developerMode&&<><ProgressFilters value={progressFilter} onChange={setProgressFilter} ids={archiveCandidates.map(c=>c.id)}/><ProgressLegend/></>}{archiveVisible.length===0&&<p role="status">{text('조건에 맞는 문명이 없어요. 필터나 검색어를 바꿔보세요.','No matching civilizations. Change the filters or search.')}</p>}<div ref={archiveRef} className="home-emblem-grid">{archiveVisible.map(c=><button key={c.id} className={developerMode?"civ-progress-card":"civ-player-card"} style={developerMode?{'--progress-color':progressStages[progressStage(civilizationProgress(c.id))].color} as CSSProperties:undefined} onClick={()=>choose(c.id)} aria-label={text(`${c.name} 상세 보기`,`Explore ${t(c.name)}`)}>{!developerMode && civilizationMedia[c.id]?.background && <img className="mode-art" loading="lazy" alt="" src={civilizationMedia[c.id]?.background ?? undefined}/>}<span className="home-emblem">{hasCivilizationIcon(c.id)?<CivilizationIcon civilization={c.id} size={76}/>:<span className="home-emblem-placeholder" aria-hidden="true">{t(c.name).slice(0,1)}</span>}</span><strong>{t(c.name)}</strong><small>{c.english}</small>{developerMode&&<CivilizationProgress civilization={c.id} compact/>}</button>)}</div></>}
         {page==='civilization-detail'&&<div ref={demoRef} tabIndex={-1}><CivilizationDetail key={`${selected}-${tab}`} civilization={selected} developerMode={developerMode} tab={tab} onTab={changeDetailTab} demo={demoSkill} onDemo={setDemoSkill} history={history[selected]}/></div>}
         {page==='settings'&&<SettingsPage preferences={preferences} onChange={save} cycling={cycling} onCycling={setCycling} sceneCount={scenes.length} saveError={saveError}/>}
         {page==='profile'&&<ProfilePage canResume={canResume} onResume={onResume} onPlay={()=>setPage('play')}/>}

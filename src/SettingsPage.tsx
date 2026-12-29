@@ -17,7 +17,7 @@ export default function SettingsPage({preferences,onChange,cycling,onCycling,sce
   const sections=[{id:'audio',name:text('오디오','Audio'),icon:Volume2},{id:'display',name:text('화면','Display'),icon:Monitor},{id:'language',name:text('언어','Language'),icon:Languages}] as const;
   const toggle=(label:string,value:boolean,change:(value:boolean)=>void,disabled=false)=><button className="settings-toggle" role="switch" aria-label={label} aria-checked={value} disabled={disabled} onClick={()=>change(!value)}><span>{value?'ON':'OFF'}</span><i aria-hidden="true"/></button>;
   return <div className="settings-page">
-    <header className="settings-page-title"><span>OPTIONS</span><h1>{text('설정','Settings')}</h1><p>{text('당신의 플레이에 맞추세요.','Make the game your own.')}</p></header>
+    <header className="battle-heading"><span className="home-eyebrow">OPTIONS</span><h1>{text('설정','Settings')}</h1></header>
     <div className="settings-page-layout">
       <nav className="settings-categories" aria-label={text('설정 분류','Settings categories')}>{sections.map(({id,name,icon:Icon})=><button key={id} aria-pressed={category===id} onClick={()=>setCategory(id)}><Icon size={21}/><span>{name}</span><ChevronRight size={16}/></button>)}</nav>
       <section className="settings-page-body" key={category} aria-label={sections.find(s=>s.id===category)!.name}>
