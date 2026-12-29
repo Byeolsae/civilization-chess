@@ -572,11 +572,11 @@ function GameSession({online,practice,onReset,onExit}: {
                 <span>{translateUi(game.loadouts[placementOwner].passive === 'pyramid' ? '피라미드' : '로마길')}</span><small>{translateUi(!placementHuman ? '상대 배치 중' : placementArmed ? '배치 중 · 취소' : '눌러서 배치')}</small>
               </button>
             </>)}
-            {watching ? !placementOwner && <SpectatorSkills game={game} color={activeOwner} civilization={players[activeOwner]}
+            {watching ? !placementOwner && <SpectatorSkills flipped={flipped} game={game} color={activeOwner} civilization={players[activeOwner]}
               name={getCivilization(players[activeOwner]).name} over={status.over} onInspect={setInspecting}/> : <>
             <span className="skill-rail-label">{translateUi("액티브")}</span>
             <ActiveButton civilization={players[activeOwner]} game={game} target={activeTarget} owner={activeOwner} onToggle={() => { setSelected(null); activeTarget.toggle(); }} />
-            <PieceSkillButtons onSelect={sq=>{setPieceMode('');setSelected(sq);}} civilization={players[activeOwner]} owner={activeOwner} game={game} square={selected} mode={pieceMode} enabled={humanTurn && !confirm && !promotion && !game.state.duel && !activeTarget.armed} onMode={mode => { setPieceMode(mode); setPieceCargo(mode === 'deploy' ? pieceInfo?.cargo[0] ?? '' : ''); }} />
+            <PieceSkillButtons flipped={flipped} onSelect={sq=>{setPieceMode('');setSelected(sq);}} civilization={players[activeOwner]} owner={activeOwner} game={game} square={selected} mode={pieceMode} enabled={humanTurn && !confirm && !promotion && !game.state.duel && !activeTarget.armed} onMode={mode => { setPieceMode(mode); setPieceCargo(mode === 'deploy' ? pieceInfo?.cargo[0] ?? '' : ''); }} />
             </>}
           </aside>)}
           <EvaluationBar analysis={analysis} ply={practice ? 0 : history.length} players={players} game={game} revision={revision} resigned={resigned} flipped={flipped} viewer={settings.mode === 'local' ? game.turn() : settings.humanColor} />

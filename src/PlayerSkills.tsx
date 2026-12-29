@@ -10,11 +10,11 @@ import { romanLaws } from './romanLaws';
 import { translateUi as t, useLocale } from './i18n';
 import SkillSymbol from './SkillSymbol';
 
-type Props = { rail?: Category; inactive?:string|null; onInspect?: (open:boolean)=>void;
+type Props = { rail?: Category; flipped?: boolean; inactive?:string|null; onInspect?: (open:boolean)=>void;
   dial?: Pick<Parameters<typeof SkillDial>[0], 'status'|'chargingSquare'|'orbit'|'spent'|'capacity'|'cooldown'|'uses'>; game: AbilityGame; color: Color; civilization: Civilization; name: string };
 
-export default function PlayerSkills({ rail, dial, inactive, onInspect, game, color, civilization, name }: Props) {
-  const meters = rail==='piece' ? pieceMeters(game,color) : [];
+export default function PlayerSkills({ rail, flipped, dial, inactive, onInspect, game, color, civilization, name }: Props) {
+  const meters = rail==='piece' ? pieceMeters(game,color,flipped) : [];
   const dialog = useRef<HTMLDialogElement>(null);
   const ko = useLocale() === 'ko';
   const category = categories.find(c=>c.id===rail);

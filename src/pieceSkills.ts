@@ -35,16 +35,17 @@ export function pieceSkillInfo(game: AbilityGame, square: Square) {
 }
 
 // Unit order is stable across moves, unlike sorting by current square.
-export function pieceMeters(game: AbilityGame, side: Color) {
+export function pieceMeters(game: AbilityGame, side: Color, flipped = false) {
   const skill = game.loadouts[side].piece;
   const capacity = game.skillCooldown(side,skill);
   if (!capacity) return [];
   const ready = new Set(game.turn()===side ? game.actions().filter(a=>a.skill===skill).map(a=>a.from) : []);
-  return game.units().flatMap(p=>{
+  const meters = game.units().flatMap(p=>{
     if (p.owner!==side || p.type!==types[skill] || !p.square) return [];
     return [{id:p.id, square:p.square, ready:ready.has(p.square), capacity,
       remaining:Math.max(0,p.cooldownUntil-game.state.turns[side])}];
   });
+  return flipped ? meters.reverse() : meters;
 }
 
 // Spectators never select a piece. Summarize the whole side, preferring a

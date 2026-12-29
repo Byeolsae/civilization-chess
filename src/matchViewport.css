@@ -1,0 +1,136 @@
+/* Live match only. The board and log still share the same subgrid row. */
+body:has(.app-shell.is-playing) .civilization-backdrop::after {
+  background: linear-gradient(180deg,#071321b8,#08132066 35%,#07111d80 70%,#060d18df),
+              linear-gradient(90deg,#08132288,transparent 30% 65%,#08132280);
+}
+.app-shell.is-playing {
+  --match-gold: #f5d69a;
+  --match-rule: #e7cd9340;
+}
+.app-shell.is-playing .site-header {
+  background: transparent;
+  border-bottom-color: var(--match-rule);
+}
+.app-shell.is-playing .site-header :is(.match-tool > summary,.match-settings-button,.fullscreen-control) {
+  background: transparent;
+  border-color: transparent;
+  color: #f5e6ca;
+}
+.is-playing .site-header :is(.match-tool > summary,.match-settings-button,.fullscreen-control):hover {
+  background: #ffe0aa14;
+  color: var(--match-gold);
+}
+
+/* Inlaid rim, keeping the terrain, highlights and board palette intact. */
+.is-playing .board-section :is(.board-with-evaluation,.review-stage) > .board-frame {
+  background: linear-gradient(145deg,#ffffff10,transparent 45%,#0004),var(--board-frame,#26352c);
+  border: 1px solid #d5b579;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 4px #15181b99,inset 0 0 0 5px #ffe2ab66,0 12px 48px #02091388;
+}
+.is-playing .board-section .board-frame > :is(.board,.review-board) {
+  border-radius: 0;
+  outline: 1px solid #0d1016aa;
+}
+:where(.is-playing .board-section) :is(.board,.review-board) > :where(.square,.review-square) {
+  box-shadow: inset 0 2px #fff2,inset 2px 0 #fff1,inset 0 -2px #17120c1a,
+              inset 0 18px 34px -18px #fff3,inset 0 -14px 28px -16px #21150c38;
+}
+.is-playing .board-section .board :is(.rank-label,.file-label,.review-rank,.review-file) {font-size:16px}
+.is-playing .board-section .review-player strong {font-size:21px}
+.is-playing .board-section .review-player small {font-size:17px;color:var(--match-gold)}
+.is-playing .board-section .evaluation-bar {border-radius:3px}
+.app-shell.is-playing .player-identity strong {font-size:23px}
+.is-playing .player-bar {text-shadow:0 2px 6px #000}
+.is-playing .player-bar.current-player .player-identity strong {color:var(--match-gold)}
+.is-playing .player-bar .player-skills {
+  background:none;
+  border:0;
+  border-left:1px solid var(--match-rule);
+  border-radius:0;
+  padding:4px 14px;
+  color:#e7dfd1;
+  text-shadow:inherit;
+}
+.is-playing .player-bar .player-skills:hover {color:var(--match-gold);text-decoration:underline}
+.app-shell.is-playing .player-bar .turn-tag {
+  background:none;border:0;color:var(--match-gold);font-size:18px;
+}
+.is-playing .turn-tag::before {content:"◆";font-size:.7em;margin-right:8px}
+.is-playing .player-details .captured .piece {height:40px;width:40px;flex-basis:40px}
+.is-playing .board-toolbar {border-top:1px solid var(--match-rule)}
+.app-shell.is-playing .board-toolbar button {font-size:19px}
+
+/* Keep the cooldown tracks in each civilization's own color. */
+.is-playing .skill-rail[data-civilization] {
+  background:radial-gradient(ellipse 52% 62%,#071320c9,transparent);
+  text-shadow:0 2px 6px #000;
+}
+.is-playing .skill-rail[data-civilization] .skill-rail-label {
+  font-size:19px;letter-spacing:2px;color:#eddfc9;
+}
+.is-playing .skill-rail-label::before,.is-playing .skill-rail-label::after {
+  width:36px;height:1px;transform:none;
+  background:linear-gradient(90deg,transparent,var(--match-gold));
+}
+.is-playing .skill-rail-label::after {transform:rotate(180deg)}
+.is-playing .skill-rail .dial-face {background:#0b1724;box-shadow:0 6px 18px #0007}
+.is-playing .skill-rail .skill-dial small {background:none;font-weight:650}
+
+/* Record column */
+.app-shell.is-playing .game-layout > .side-panel {
+  background:linear-gradient(165deg,#102033ed,#091422da 52%,#091422ed);
+  border:0;
+  border-block:2px solid #dcb87caa;
+  border-radius:0;
+  box-shadow:0 14px 40px #02081145;
+  --muted:#c2cbd5;
+}
+.app-shell.is-playing .side-panel > .status-panel {
+  padding:22px 24px;
+  border-color:var(--match-rule);
+  background:linear-gradient(90deg,#fbd79112,transparent);
+}
+.is-playing .side-panel .status-title h2 {font-size:26px;color:#fff0d3}
+.is-playing .status-title .side-dot {width:18px;height:18px;outline:1px solid #ecd7a6;outline-offset:4px;margin:0 9px 0 4px}
+.is-playing .side-panel .match-history-heading {padding:16px 22px}
+.is-playing .match-history-heading > div > svg {color:var(--match-gold);width:24px;height:24px}
+.app-shell.is-playing .match-history-heading h3 {font-size:23px}
+.is-playing .match-history-heading > div > span {background:none;font-size:18px;color:var(--match-gold)}
+.is-playing .match-history .history-review-action {background:none;border:0;color:var(--match-gold);font-size:18px}
+.is-playing .match-history .history-review-action:hover:enabled {text-decoration:underline}
+.is-playing .side-panel .match-history-columns {
+  padding:12px 24px;
+  background:#030b154d;
+  border-color:var(--match-rule);
+  font-size:16px;
+  grid-template-columns:42px 62px 1fr;
+}
+.is-playing .side-panel .match-history-list {padding:6px 0}
+.is-playing .side-panel .match-history-entry {
+  border-radius:0;
+  padding:9px 20px;
+  border-left-width:4px;
+  grid-template-columns:42px 62px 34px minmax(0,1fr) 14px;
+}
+.is-playing .match-history-entry .history-index {font-size:17px}
+.is-playing .match-history-entry .history-action-icon .piece {width:32px;height:34px}
+.is-playing .history-action-icon .piece {filter:drop-shadow(0 0 1px #fff3d4)}
+.is-playing .side-panel .match-history-entry.is-latest {
+  background:linear-gradient(90deg,#f1c67c30,#f1c67c09);
+  border-color:var(--match-gold);
+}
+.is-playing .is-latest .history-notation {color:var(--match-gold)}
+.is-playing .match-history-empty > svg {width:66px;height:66px;color:var(--match-gold);opacity:.7}
+.is-playing .match-history-empty {gap:24px}
+.is-playing .side-panel :is(.history-navigation,.history-match-actions) {border-color:var(--match-rule)}
+.is-playing .history-navigation button svg {width:24px;height:24px}
+.is-playing .history-match-actions button {
+  background:transparent;
+  border:0;
+  border-radius:0;
+  color:var(--match-gold);
+  font-size:18px;
+}
+.is-playing .history-match-actions button + button {border-left:1px solid var(--match-rule)}
+.is-playing .history-match-actions button:last-child {color:#ffb4a6}

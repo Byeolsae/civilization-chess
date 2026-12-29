@@ -110,6 +110,14 @@ test('unselected gauge tracks a spent knight across reload and undo even with a 
   assert.deepEqual(pieceMeters(restored,'w').map(m=>m.remaining),[0,0]);
 });
 
+test('flipping the board mirrors both knight meters with their own cooldowns',()=>{
+  const g=new AbilityGame({w:none,b:{...none,piece:'minotaur'}});
+  g.unit('g8')!.cooldownUntil=g.state.turns.b+3;
+  const order=(flipped:boolean)=>pieceMeters(g,'b',flipped).map(m=>[m.square,m.remaining]);
+  assert.deepEqual(order(true),[['g8',3],['b8',0]]);
+  assert.deepEqual(order(false),[['b8',0],['g8',3]]);
+});
+
 test('two casters show independent cooldowns and a capture removes just its own meter',()=>{
   for (const [skill,capacity] of [['minotaur',5],['ballista',4]] as const) {
     const g=game(skill);

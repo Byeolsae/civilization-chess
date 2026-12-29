@@ -25,14 +25,14 @@ export function PieceSkillGuide({ game, square, players, mode, cargo, onCargo }:
   </section>;
 }
 
-export function PieceSkillButtons({ owner, civilization, game, square, mode, enabled, onSelect, onMode }: {
-  owner: keyof Players; civilization: Players[keyof Players]; game: AbilityGame; square: Square | null; mode: string; enabled: boolean; onSelect: (square:Square)=>void; onMode: (mode: string) => void;
+export function PieceSkillButtons({ flipped, owner, civilization, game, square, mode, enabled, onSelect, onMode }: {
+  flipped: boolean; owner: keyof Players; civilization: Players[keyof Players]; game: AbilityGame; square: Square | null; mode: string; enabled: boolean; onSelect: (square:Square)=>void; onMode: (mode: string) => void;
 }) {
   const info = square ? pieceSkillInfo(game, square) : null;
   const skill = info?.skill ?? game.loadouts[owner].piece;
   const card = skills[civilization].piece.find(s => s.id === skill);
   const turns = game.skillCooldown(owner, skill);
-  const meters = pieceMeters(game,owner);
+  const meters = pieceMeters(game,owner,flipped);
   const charging = !info && meters[0]?.remaining ? meters[0] : undefined;
   const cooldown = info?.cooldown ?? charging?.remaining ?? 0;
   const capacity = skill === 'gladiator' ? 2 : turns;
