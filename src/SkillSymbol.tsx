@@ -3,6 +3,7 @@ import type { Civilization } from './civilizations';
 import Piece from './Piece';
 import { specialPieceTypes } from './specialPieces';
 import GreekSkillIcon, { hasGreekSkillIcon } from './GreekSkillIcon';
+import EgyptianSkillIcon, { hasEgyptianSkillIcon } from './EgyptianSkillIcon';
 import type { Skill } from './draft';
 import { BookOpen, Drum, Ship, Orbit, Crown, Crosshair, Fence, Flame, Heart, HelpCircle, Hourglass, Pyramid, Route, ScrollText, Shield, Scale, Skull, Sparkles, Sun, Swords, Trophy, Waves, Wind, Zap, Hammer, type LucideIcon } from 'lucide-react';
 
@@ -10,6 +11,7 @@ const icons: Record<string, LucideIcon> = { book: BookOpen, drum: Drum, ship: Sh
 
 export default function SkillSymbol({ skill, civilization, color }: { skill: Skill; civilization?: Civilization; color?: Color }) {
   if (hasGreekSkillIcon(skill.id)) return <GreekSkillIcon skill={skill.id}/>;
+  if (hasEgyptianSkillIcon(skill.id)) return <EgyptianSkillIcon skill={skill.id}/>;
   const piece = specialPieceTypes[skill.id];
   if (piece && civilization && color) return <Piece type={piece} color={color} civilization={civilization} skill={skill.id}/>;
   const Icon = icons[skill.symbol] ?? Sparkles;

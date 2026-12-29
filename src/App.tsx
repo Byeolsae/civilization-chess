@@ -24,7 +24,8 @@ import { OnlineLobby, OnlineBanner, OnlineQuiz, OnlineWaitingRoom } from './Onli
 import { completeDraft } from './draft';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
-import { ScrollText, Pyramid, Route, ArrowRight, ArrowLeftRight, Crown, RotateCcw, Swords, X } from 'lucide-react';
+import { ScrollText, Route, ArrowRight, ArrowLeftRight, Crown, RotateCcw, Swords, X } from 'lucide-react';
+import EgyptianSkillIcon from './EgyptianSkillIcon';
 import { civilizations, colorNames, decodeMatch, encodeMatch, agreedDraw, gameStatus, legalMoves, opposite, pieceNames, playMove, STORAGE_KEY, type Civilization, type Players, type Promotion } from './game';
 
 import Draft from './DraftScreen';
@@ -567,7 +568,7 @@ function GameSession({online,practice,onReset,onExit}: {
             {translateUi(placementOwner && !choosingLaw && <>
               <span className="skill-rail-label">{translateUi("시작 배치")}</span>
               <button className={`active-skill-button passive-placement-button ${placementArmed ? 'armed' : ''}`} aria-label={translateUi(`${game.loadouts[placementOwner].passive === 'pyramid' ? '피라미드' : '로마길'} 배치 모드`)} aria-pressed={placementArmed} disabled={!placementHuman || !!confirm} onClick={() => { setPlacementArmed(value => !value); setPlacementSquare(null); setSelected(null); }}>
-                {translateUi(game.loadouts[placementOwner].passive === 'pyramid' ? <Pyramid size={24}/> : <Route size={24}/>)}
+                {game.loadouts[placementOwner].passive === 'pyramid' ? <EgyptianSkillIcon skill="pyramid" size={24}/> : <Route size={24}/>}
                 <span>{translateUi(game.loadouts[placementOwner].passive === 'pyramid' ? '피라미드' : '로마길')}</span><small>{translateUi(!placementHuman ? '상대 배치 중' : placementArmed ? '배치 중 · 취소' : '눌러서 배치')}</small>
               </button>
             </>)}
