@@ -10,7 +10,7 @@ import ProgressFilters from './ProgressFilters';
 import { defaultProgressFilter, matchesProgress } from './civilizationProgress';
 import { filterCivilizations } from './civilizationFilters';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crown, Pause, Play, Globe2, Bot, Users, ScrollText } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crown, Pause, Play, Globe2, Swords, Users, LockKeyhole, ScrollText } from 'lucide-react';
 import { civilizations, type Civilization } from './civilizations';
 import CivilizationDetail, { type CivilizationDetailTab } from './CivilizationDetail';
 import { civilizationMedia, MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
@@ -28,6 +28,13 @@ import { useBackgroundMusic } from './useBackgroundMusic';
 import CivilizationProgress, { ProgressLegend } from './CivilizationProgressDisplay';
 import { civilizationProgress, progressStage, progressStages } from './civilizationProgress';
 import type { CSSProperties } from 'react';
+
+const battleModes = [
+  { id:'online', name:'온라인', english:'Online', description:'방을 만들거나 초대 코드로 참가하세요', hint:'Create a room or join with a code', icon:Globe2, art:civilizationMedia.greece?.background },
+  { id:'ai', name:'AI 대전', english:'Versus AI', description:'AI와 대전하거나 AI 대전을 관전하세요', hint:'Challenge eight AI levels or watch AI vs AI', icon:Swords, art:'/media/ai-ranks/deity.webp' },
+  { id:'local', name:'로컬', english:'Local', description:'한 화면에서 두 사람이 번갈아 두세요', hint:'Take turns on the same screen', icon:Users, art:civilizationMedia.korea?.background },
+  { id:'campaign', name:'캠페인', english:'Campaign', description:'준비 중', hint:'Coming soon', icon:ScrollText, art:civilizationMedia.aztec?.background },
+] as const;
 
 const scenes = civilizations.filter(c => civilizationMedia[c.id]?.background);
 type Page = 'main' | 'play' | 'civilization-detail' | 'civilizations' | 'social' | 'profile' | 'settings' | 'campaign';
@@ -136,8 +143,23 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
       </nav>
       {page!=='main'&&<section className={`home-panel ${page==='play'?'home-play-stage':page==='civilizations'||page==='civilization-detail'?'home-archive-stage':''}`} aria-label={text('메뉴 내용','Menu content')} key={page}>
         <button className="home-back" onClick={()=>demoSkill?setDemoSkill(null):page==='civilization-detail'?leaveDetail():setPage('main')}><ArrowLeft size={16}/>{demoSkill?text('시연 닫기','Close demonstration'):page==='civilization-detail'?text('문명 목록으로','All civilizations'):text('처음으로','Back')}</button>
-        {page==='play'&&<><span className="home-eyebrow">CHOOSE YOUR BATTLE</span><h1>{text('플레이하기','Play')}</h1><div className="home-modes">{([['online','온라인','Online','친구와 함께, 서로 다른 문명으로','Challenge a friend'],['ai','AI 대전','Versus AI','직접 대전 또는 AI vs AI 관전','Play or watch AI vs AI'],['local','로컬','Local','한 화면에서 번갈아 두세요','Take turns on one screen']] as const).map(([mode,ko,en,sub,enSub],i)=><button key={mode} className={`home-mode-card mode-${mode}`} onClick={()=>start(mode)}><small>0{i+1}</small><div className="home-mode-symbol" aria-hidden="true">{mode==='online'?<Globe2/>:mode==='ai'?<Bot/>:<Users/>}</div><span><strong>{text(ko,en)}</strong><em>{text(sub,enSub)}</em></span><ArrowRight/></button>)}<button className="home-mode-card mode-campaign" onClick={()=>setPage('campaign')}><small>04</small><div className="home-mode-symbol" aria-hidden="true"><ScrollText/></div><span><strong>{text('캠페인','Campaign')}</strong><em>{text('준비 중','Coming soon')}</em></span><ArrowRight/></button></div>
-</>}
+        {page==='play'&&<>
+          <div className="battle-heading">
+            <span className="home-eyebrow">CHOOSE YOUR BATTLE</span>
+            <h1>{text('플레이하기','Play')}</h1>
+          </div>
+          <div className="home-modes">
+            {battleModes.map(({id,name,english,description,hint,icon:Icon,art}) =>
+              <button key={id} className={'home-mode-card mode-'+id}
+                onClick={()=>id==='campaign'?setPage('campaign'):start(id)}>
+                {art && <img className="mode-art" alt="" src={art} draggable={false}/>}
+                <span className="mode-crest" aria-hidden="true"><Icon/></span>
+                <strong>{text(name,english)}</strong>
+                <span className="mode-caption">{text(description,hint)}</span>
+                <span className="mode-rule" aria-hidden="true">{id==='campaign'?<LockKeyhole/>:<ArrowRight/>}</span>
+              </button>)}
+          </div>
+        </>}
         {page==='civilizations'&&<><span className="home-eyebrow">THE CIVILIZATION ARCHIVE</span><h1>{text('문명','Civilizations')}</h1><p className="home-archive-intro">{text('문명을 선택해 역사와 고유한 능력을 살펴보세요.','Choose a civilization to explore its history and abilities.')}</p><div className="civilization-tools"><div className="archive-search-row"><input type="search" aria-label={text('문명 검색','Search civilizations')} placeholder={text('문명 이름 검색','Search civilizations')} value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/><span role="status">{archiveVisible.length} / {civilizations.length}</span></div><DeveloperModeToggle/></div>{developerMode&&<><ProgressFilters value={progressFilter} onChange={setProgressFilter} ids={archiveCandidates.map(c=>c.id)}/><ProgressLegend/></>}{archiveVisible.length===0&&<p role="status">{text('조건에 맞는 문명이 없어요. 필터나 검색어를 바꿔보세요.','No matching civilizations. Change the filters or search.')}</p>}<div ref={archiveRef} className="home-emblem-grid">{archiveVisible.map(c=><button key={c.id} className={developerMode?"civ-progress-card":"civ-player-card"} style={developerMode?{'--progress-color':progressStages[progressStage(civilizationProgress(c.id))].color} as CSSProperties:undefined} onClick={()=>choose(c.id)} aria-label={text(`${c.name} 상세 보기`,`Explore ${t(c.name)}`)}><span className="home-emblem">{hasCivilizationIcon(c.id)?<CivilizationIcon civilization={c.id} size={76}/>:<span className="home-emblem-placeholder" aria-hidden="true">{t(c.name).slice(0,1)}</span>}</span><strong>{t(c.name)}</strong><small>{c.english}</small>{developerMode&&<CivilizationProgress civilization={c.id} compact/>}</button>)}</div></>}
         {page==='civilization-detail'&&<div ref={demoRef} tabIndex={-1}><CivilizationDetail key={`${selected}-${tab}`} civilization={selected} developerMode={developerMode} tab={tab} onTab={changeDetailTab} demo={demoSkill} onDemo={setDemoSkill} history={history[selected]}/></div>}
         {page==='settings'&&<SettingsPage preferences={preferences} onChange={save} cycling={cycling} onCycling={setCycling} sceneCount={scenes.length} saveError={saveError}/>}
