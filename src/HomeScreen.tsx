@@ -77,7 +77,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
     return()=>observer.disconnect();
   },[page,locale,progressFilter,archiveSearch,developerMode]);
   useEffect(()=>{if(demoSkill){demoRef.current?.focus({preventScroll:true});demoRef.current?.scrollIntoView({block:'start',behavior:'instant'});}},[demoSkill]);
-  const [tab,setTab]=useState<CivilizationDetailTab>('history');
+  const [tab,setTab]=useState<CivilizationDetailTab>('intro');
   const [detailTransition,setDetailTransition]=useState<{tab?:CivilizationDetailTab;page?:Page}|null>(null);
   useEffect(()=>{
     if(!detailTransition)return;
@@ -114,13 +114,14 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
   const displayScene=draft&&draftCivilization?scenes.findIndex(c=>c.id===draftCivilization):scene;
   const background=scenes[displayScene];
   const menus:[Page,string,string][]=[['play','플레이하기','PLAY'],['civilizations','문명','CIVILIZATIONS'],['social','소셜','SOCIAL'],['profile','프로필','PROFILE'],['settings','설정','SETTINGS']];
-  function choose(id:Civilization){setSelected(id);setTab('history');setPage('civilization-detail');window.scrollTo(0,0);const index=scenes.findIndex(c=>c.id===id);if(index>=0)setScene(index);}
+  function choose(id:Civilization){setSelected(id);setTab('intro');setPage('civilization-detail');window.scrollTo(0,0);const index=scenes.findIndex(c=>c.id===id);if(index>=0)setScene(index);}
   function save(next:typeof preferences){setPreferences(next);try{localStorage.setItem(MEDIA_SETTINGS_KEY,JSON.stringify(next));setSaveError(false);}catch{setSaveError(true);}}
   const [pendingMatch,setPendingMatch]=useState<MatchSettings|null>(null);
   const [rules,setRules]=useState(standard);
   function start(mode:MatchSettings['mode']){setAiOptions(mode==='ai');window.scrollTo(0,0);if(mode==='local')setPendingMatch({...defaultSettings,mode});else if(mode!=='ai')onPlay({...defaultSettings,mode});}
   return <main className={`home-screen ${!draft && page==='main'?'is-main-menu':''} ${draft?'is-drafting':''} ${page==='settings'?'is-settings-page':''} ${page==='profile'||page==='social'?'is-community-page':''} ${detailTransition?'is-detail-leaving':''} ${page==='civilization-detail'?'is-reading-civilization':''}`}>
-    <div className="home-scenery" aria-hidden="true">{scenes.map((c,index)=><div key={c.id} className={`home-scene ${index===displayScene?'visible':''}`}><SceneImage className="home-scene-art" src={civilizationMedia[c.id]!.background!} visible={index===displayScene}/></div>)}</div>
+    <div className="home-scenery" aria-hidden="true">
+      {page==='civilization-detail' && !civilizationMedia[selected]?.background && <div className="detail-horizon"/>}{scenes.map((c,index)=><div key={c.id} className={`home-scene ${index===displayScene?'visible':''}`}><SceneImage className="home-scene-art" src={civilizationMedia[c.id]!.background!} visible={index===displayScene}/></div>)}</div>
     <div className="home-shade"/>
     <header className="home-header"><a className="home-brand" href="/" aria-label={t('문명체스 홈')}><Crown/><span>{t('문명체스')}<small>CIVILIZATION CHESS</small></span></a><div className="home-display-tools"><LanguageSwitch/><FullscreenButton/></div></header>
     {draft ? <div className="home-content home-content-play home-draft-stage">{draft}</div> : pendingMatch ? <section className="ai-arena rules-arena" data-mode={pendingMatch.mode} aria-labelledby="rules-title">
