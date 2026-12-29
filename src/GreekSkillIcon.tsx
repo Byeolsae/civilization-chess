@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+// Fit the silhouette, including any stroke, to about 78% of the icon height.
 const artwork: Record<string, ReactNode> = {
   trojan: <path transform="translate(38 36) scale(.88)" fillRule="evenodd" d="
     M206 148L222 114L240 114L232 101L263 73L281 77L276 63
@@ -43,7 +44,7 @@ const artwork: Record<string, ReactNode> = {
     M305 314L352 269L354 391L373 422L305 433Z
     M318 325L343 307L344 322L319 338Z
   "/>,
-  minotaur: <path transform="translate(29 41) scale(.87)" fillRule="evenodd" d="
+  minotaur: <path transform="translate(24 35) scale(.896)" fillRule="evenodd" d="
     M26 136L33 101L62 79L98 70L128 87L139 118L111 164
     L83 178L50 166Z
     M42 118L63 97L95 92L72 106L88 122L57 111Z
@@ -129,7 +130,7 @@ const artwork: Record<string, ReactNode> = {
     M303 356A78 84 0 1 0 459 356A78 84 0 1 0 303 356Z
     M321 401L377 291L439 401H411L378 339L349 401Z
   "/>,
-  olympics: <path fillRule="evenodd" d="
+  olympics: <path transform="translate(18 28) scale(.928)" fillRule="evenodd" d="
     M94 107C61 97 60 49 93 35C129 20 164 55 146 92L170 110Q194 112 214 126
     Q246 121 263 135L286 139
     Q288 124 299 117Q300 94 322 85
@@ -175,7 +176,7 @@ const artwork: Record<string, ReactNode> = {
     M273 426L285 433L318 448L278 445Z
     M99 414L113 406L108 428L116 443Z
   "/>,
-  democracy: <g transform="translate(23 23) scale(.91)">
+  democracy: <g transform="translate(15 26) scale(.94)">
     {['translate(0 0)', 'translate(512 0) scale(-1 1)'].map(transform => (
       <g key={transform} transform={transform}>
         <path fillRule="evenodd" d="
@@ -219,7 +220,7 @@ const artwork: Record<string, ReactNode> = {
       M348 388L355 438H335Z
     "/>
   </g>,
-  philosophy: <path fillRule="evenodd" d="
+  philosophy: <path transform="translate(12 14) scale(.952)" fillRule="evenodd" d="
     M53 455L65 424L81 409L76 363L85 329L110 308
     Q100 291 108 258C99 191 152 112 219 85
     Q244 72 273 74L290 67Q306 43 343 46
@@ -296,7 +297,7 @@ export default function GreekSkillIcon({skill}:{skill:string}) {
     poseidon: <><path d="M12 3V21 M9 6L12 3 15 6 M5 5V10Q5 14 12 14Q19 14 19 10V5 M3 7L5 5 7 7 M17 7L19 5 21 7 M9 21H15"/></>,
     hades: <><path d="M6 10V8a6 6 0 0 1 12 0v2l-3 2v3H9v-3Z"/><circle cx="9.5" cy="8" r=".6" fill="currentColor"/><circle cx="14.5" cy="8" r=".6" fill="currentColor"/><path d="M11 12h2 M7 16l-2-1a2 2 0 0 0-2 3l4 3a2 2 0 0 0 3-2 M17 16l2-1a2 2 0 0 1 2 3l-4 3a2 2 0 0 1-3-2 M8 18l3 2h2l3-2"/></>,
   };
-  if (active[skill]) return <svg className="greek-skill-icon greek-active-symbol" viewBox={skill === 'hades' ? '-1.75 -1.75 27.5 27.5' : '-0.5 -0.5 25 25'} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{active[skill]}</svg>;
+  if (active[skill]) return <svg className="greek-skill-icon greek-active-symbol" viewBox={skill === 'hades' ? '-1.3 -1.66 26.6 26.6' : '-0.5 -0.5 25 25'} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{active[skill]}</svg>;
   return <svg className="greek-skill-icon" viewBox="0 0 512 512" aria-hidden="true" fill="currentColor" strokeLinejoin="round" strokeLinecap="round">{artwork[skill]}</svg>;
 }
 export const hasGreekSkillIcon = (skill:string) => Object.hasOwn(artwork,skill);

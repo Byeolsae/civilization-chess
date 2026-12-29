@@ -7,8 +7,6 @@ import { civilizationMedia } from './civilizationMedia';
 import { categories, skills, type Loadouts } from './draft';
 import { translateUi as t } from './i18n';
 import SkillSymbol from './SkillSymbol';
-import Piece from './Piece';
-import { specialPieceTypes } from './specialPieces';
 import './versusScene.css';
 
 // Both clipped backgrounds and their divider use the same viewport coordinates.
@@ -37,7 +35,7 @@ export default function VersusScene({players,loadouts,opening=false,children}:{p
             const skill=skills[id][category.id].find(s=>s.id===loadouts[side][category.id]);
             const label=`${t(category.name)} · ${t(skill?.name??'준비 중')}`;
             return <button type="button" className="versus-skill" key={category.id} aria-label={label}>
-              <span className="versus-skill-symbol" aria-hidden="true">{skill?(specialPieceTypes[skill.id]?<Piece type={specialPieceTypes[skill.id]} color={side} civilization={id} skill={skill.id}/>:<SkillSymbol skill={skill}/>):<Crown/>}</span>
+              <span className="versus-skill-symbol" aria-hidden="true">{skill?(<SkillSymbol skill={skill} color={side} civilization={id}/>):<Crown/>}</span>
               <span className="versus-skill-tooltip" aria-hidden="true"><small>{t(category.name)}</small><strong>{t(skill?.name??'준비 중')}</strong></span>
             </button>;
           })}</div>}

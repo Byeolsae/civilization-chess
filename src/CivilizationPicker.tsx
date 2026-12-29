@@ -16,7 +16,6 @@ import { categories, skills, type Category } from './draft';
 import Piece from './Piece';
 import SceneImage from './SceneImage';
 import SkillSymbol from './SkillSymbol';
-import { specialPieceTypes } from './specialPieces';
 import { filterCivilizations, type RegionFilter } from './civilizationFilters';
 import type { MatchSettings } from './matchSettings';
 
@@ -93,7 +92,7 @@ export function DraftCivilizationCard({side,color,choice,picks,settings,skillSta
         const picked=skills[selected.id][category.id].find(skill=>skill.id===picks[2+categoryIndex*2+index]);
         const name=picked?t(picked.name):text('선택 대기','Not selected');
         return <button type="button" key={category.id} className={`civ-card-skill ${picked?'is-filled':''}`} aria-label={`${t(category.name)} · ${name}`}>
-          <span className="civ-card-skill-art" aria-hidden="true">{picked?(specialPieceTypes[picked.id]?<Piece type={specialPieceTypes[picked.id]} color={side} civilization={selected.id} skill={picked.id}/>:<SkillSymbol skill={picked}/>):<span className="civ-card-skill-empty">{categoryIndex+1}</span>}</span>
+          <span className="civ-card-skill-art" aria-hidden="true">{picked?(<SkillSymbol skill={picked} color={side} civilization={selected.id}/>):<span className="civ-card-skill-empty">{categoryIndex+1}</span>}</span>
           <span className="civ-card-skill-caption" aria-hidden="true"><small>{t(category.name)}</small><strong>{name}</strong></span>
         </button>;
       })}</div>}</>:<p>{text('문명을 선택하고 역사를 시작하세요.','Choose a civilization. Begin your history.')}</p>}</div>

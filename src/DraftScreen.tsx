@@ -10,8 +10,6 @@ import SkillDemo from './LazySkillDemo';
 import { chooseAiDraftPick } from './civilizationReadiness';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
-import Piece from './Piece';
-import { specialPieceTypes } from './specialPieces';
 import { aiDifficulty, isAiSide, isManualSpectatorDraft, difficultyNames, difficultyEnglish, type MatchSettings } from './matchSettings';
 import { civilizationAppearance } from './civilizations';
 import CivilizationPicker, { BanMark, DraftCivilizationCard } from './CivilizationPicker';
@@ -300,7 +298,7 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
                 setChoice(skill.id);
                 if (preview?.id !== skill.id) setPreview(null);
               }}>
-              <span className="passive-option-symbol">{specialPieceTypes[skill.id]?<Piece type={specialPieceTypes[skill.id]} color={step.color} civilization={civilization} skill={skill.id}/>:<SkillSymbol skill={skill}/>}</span><strong>{translateUi(skill.name)}</strong><span className="draft-card-description">{translateUi(skill.description)}</span><span className="passive-choice-indicator">{choice===skill.id?<Check size={14}/>:null}{translateUi(choice===skill.id?'선택됨':'선택')}</span>
+              <span className="passive-option-symbol">{<SkillSymbol skill={skill} color={step.color} civilization={civilization}/>}</span><strong>{translateUi(skill.name)}</strong><span className="draft-card-description">{translateUi(skill.description)}</span><span className="passive-choice-indicator">{choice===skill.id?<Check size={14}/>:null}{translateUi(choice===skill.id?'선택됨':'선택')}</span>
             </button>)}
           </div>
           <div className="skill-preview-slot passive-demo-slot">{preview?<SkillDemo compact key={`${picks.length}-${preview.id}`} skill={preview} civilization={civilization} color={step.color} onClose={closePreview}/>:<div className="draft-skill-info">

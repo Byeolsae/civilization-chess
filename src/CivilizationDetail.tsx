@@ -8,8 +8,6 @@ import CivilizationIcon, { hasCivilizationIcon } from './CivilizationIcon';
 import CivilizationProgress from './CivilizationProgressDisplay';
 import SkillDemo from './LazySkillDemo';
 import SkillSymbol from './SkillSymbol';
-import Piece from './Piece';
-import { specialPieceTypes } from './specialPieces';
 import './civilizationDetail.css';
 
 type HistoryNote = { ko: string; en: string; source: string };
@@ -58,7 +56,7 @@ export default function CivilizationDetail({civilization, developerMode, tab, on
       <div className="civilization-skill-grid">{categories.map(category=><section className="civilization-skill-row" key={category.id} aria-label={t(category.name)}><h3>{t(category.name)}</h3><div className="civilization-skill-row-cards">{Array.from({length:3},(_,index)=>{
         const skill=skills[civilization][category.id][index];
         return <button key={`${category.id}-${index}`} className={`civilization-skill-tile ${skill?'':'is-empty'}`} aria-pressed={!!skill&&demo?.id===skill.id} disabled={!skill} onClick={()=>skill&&onDemo(skill)} aria-label={skill?.pending ? t(skill.name)+' · '+t(skill.description) : skill?text(`${skill.name} 시연 보기`,`Watch ${t(skill.name)} demo`):text(`${category.name} ${index+1} 미등록`,`${t(category.name)} ${index+1} unavailable`)}>
-          <span className="civilization-skill-art" aria-hidden="true">{skill?(specialPieceTypes[skill.id]?<Piece type={specialPieceTypes[skill.id]} color="w" civilization={civilization} skill={skill.id}/>:<SkillSymbol skill={skill}/>):<span>—</span>}</span>
+          <span className="civilization-skill-art" aria-hidden="true">{skill?(<SkillSymbol skill={skill} color="w" civilization={civilization}/>):<span>—</span>}</span>
           <strong>{skill?t(skill.name)+(skill.pending?' · '+t('준비 중'):''):text('미등록','Unavailable')}</strong>
         </button>;
       })}</div></section>)}</div>
