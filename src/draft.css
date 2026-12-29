@@ -51,7 +51,7 @@
 .card-symbol .greek-skill-icon{width:76px;height:76px;overflow:visible;filter:drop-shadow(0 2px 2px #0003)}.greek-skill-icon .icon-line{fill:none;stroke:currentColor;stroke-width:3}.greek-skill-icon .sculpture-cut{fill:var(--board-frame,#20332c);stroke:var(--board-frame,#20332c);stroke-width:1.5}
 
 
-.card-symbol .greek-active-symbol{display:block;width:54px;height:54px;flex-shrink:0}
+.card-symbol .greek-active-symbol{display:block;flex-shrink:0}
 /* Civilization selection: compact roster and a dedicated lock-in preview. */
 .draft-selection-room{--draft-accent:#d9bf83;--draft-rgb:217,191,131;background:radial-gradient(ellipse at 50% 0,#23384588,transparent 65%),#101b23;border:1px solid #b99a5b33;border-radius:12px;padding:24px;}
 .draft-selection-room .draft-player{background:#111f29;border-radius:4px;border-color:#53667555}.draft-selection-room .draft-player.is-picking{border-color:var(--draft-accent);background:linear-gradient(115deg,rgba(var(--draft-rgb),.12),#111f29)}
