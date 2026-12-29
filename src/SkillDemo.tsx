@@ -9,7 +9,7 @@ import { PracticeContext } from './SkillPractice';
 import SkillDemoBoard from './SkillDemoBoard';
 import './skillDemo.css';
 
-export default function SkillDemo({skill,civilization,onClose,compact=false}:{compact?:boolean;skill:Skill;civilization:Civilization;color:Color;onClose:()=>void}) {
+export default function SkillDemo({skill,civilization,onClose,compact=false,cardPreview=false}:{cardPreview?:boolean;compact?:boolean;skill:Skill;civilization:Civilization;color:Color;onClose:()=>void}) {
   const title=useId();
   const practice = useContext(PracticeContext);
   const locale=useLocale();
@@ -34,12 +34,15 @@ export default function SkillDemo({skill,civilization,onClose,compact=false}:{co
   };
   useEffect(()=>{
     if(!playing||!scenario||error)return;
-    const timer=setTimeout(()=>{if(!document.hidden)next();else setPlaying(false);},step===scenario.steps.length?6000:Math.max(3800,(step?scenario.steps[step-1].text:scenario.intro).length*90));
+    const timer=setTimeout(()=>{if(!document.hidden)next();else setPlaying(false);},cardPreview ? (step===0 ? 500 : 2200) : step===scenario.steps.length?6000:Math.max(3800,(step?scenario.steps[step-1].text:scenario.intro).length*90));
     return()=>clearTimeout(timer);
-  },[playing,step,scenario,error]);
-  useEffect(()=>{const escape=(e:KeyboardEvent)=>{if(!practice.active && e.key==='Escape')onClose();};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[onClose,practice.active]);
+  },[playing,step,scenario,error,cardPreview]);
+  useEffect(()=>{if(cardPreview)return;const escape=(e:KeyboardEvent)=>{if(!practice.active && e.key==='Escape')onClose();};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[onClose,practice.active,cardPreview]);
   // Keep the paused scenario, but remove duplicate board and law controls during practice.
   if (practice.active) return null;
+  if (cardPreview) return scenario && !error
+    ? <SkillDemoBoard game={scenario.game} civilization={civilization} storm={skill.id==='sandstorm'} step={step}/>
+    : <span>{translateUi(skill.subtitle)}</span>;
   return <aside className={`skill-demo ${compact?'skill-demo-compact':''}`} role="region" aria-labelledby={title}>
     <header><div><small>{translateUi(skill.pending?"효과 준비 중":"인게임 시연 · 백 진영 예시")}</small><h3 id={title}>{translateUi(skill.name)}</h3></div><button onClick={onClose} aria-label={translateUi("시연 닫기")}><X size={19}/></button></header>
     {translateUi(scenario?<>

@@ -7,7 +7,7 @@ import { translateUi as t, useLocale } from './i18n';
 import CivilizationIcon, { hasCivilizationIcon } from './CivilizationIcon';
 import CivilizationProgress from './CivilizationProgressDisplay';
 import SkillDemo from './LazySkillDemo';
-import SkillSymbol from './SkillSymbol';
+import SkillFlipCard from './SkillFlipCard';
 import './civilizationDetail.css';
 
 type HistoryNote = { ko: string; en: string; source: string };
@@ -51,14 +51,14 @@ export default function CivilizationDetail({civilization, developerMode, tab, on
       </div>
 
     </section>:<section ref={panelRef} className={`civilization-history-panel civilization-skill-panel theme-${civilization}`} aria-label={text('문명 스킬 9칸','Nine civilization skill slots')}>
-      <header>{tabs}<small>ABILITIES</small><h2>{t(civ.name)}</h2><span className="civilization-reading-label">{text('문명별 스킬 · 선택하면 시연을 볼 수 있습니다.','Skills · Select to watch a demonstration.')}</span></header>
+      <header>{tabs}<small>ABILITIES</small><h2>{t(civ.name)}</h2><span className="civilization-reading-label">{text('카드를 선택하면 왼쪽에 시연이 열립니다.','Select a card to preview it on the left.')}</span></header>
       <div className="civilization-panel-emblem" aria-hidden="true">{hasCivilizationIcon(civilization)?<CivilizationIcon civilization={civilization} size={124}/>:<span>{civ.english}</span>}</div>
       <div className="civilization-skill-grid">{categories.map(category=><section className="civilization-skill-row" key={category.id} aria-label={t(category.name)}><h3>{t(category.name)}</h3><div className="civilization-skill-row-cards">{Array.from({length:3},(_,index)=>{
         const skill=skills[civilization][category.id][index];
-        return <button key={`${category.id}-${index}`} className={`civilization-skill-tile ${skill?'':'is-empty'}`} aria-pressed={!!skill&&demo?.id===skill.id} disabled={!skill} onClick={()=>skill&&onDemo(skill)} aria-label={skill?.pending ? t(skill.name)+' · '+t(skill.description) : skill?text(`${skill.name} 시연 보기`,`Watch ${t(skill.name)} demo`):text(`${category.name} ${index+1} 미등록`,`${t(category.name)} ${index+1} unavailable`)}>
-          <span className="civilization-skill-art" aria-hidden="true">{skill?(<SkillSymbol skill={skill} color="w" civilization={civilization}/>):<span>—</span>}</span>
-          <strong>{skill?t(skill.name)+(skill.pending?' · '+t('준비 중'):''):text('미등록','Unavailable')}</strong>
-        </button>;
+        if (!skill) return <button key={index} className="civilization-skill-tile is-empty" disabled>{text('미등록','Unavailable')}</button>;
+        return <SkillFlipCard key={skill.id} skill={skill} category={category.id} civilization={civilization} color="w"
+          label={skill.pending ? t(skill.name)+' · '+t(skill.description) : text(skill.name+' 시연 보기','Watch '+t(skill.name)+' demo')}
+          selected={demo?.id===skill.id} onChoose={()=>onDemo(skill)}/>;
       })}</div></section>)}</div>
     </section>}
   </article>;

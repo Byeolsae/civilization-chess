@@ -1,0 +1,97 @@
+.skill-flip {
+  --ink:#142f3e;
+  --gem:#58d4cc;
+  --metal:linear-gradient(125deg,#926239,#ffecad 20%,#b07b3e 41%,#79532e 55%,#f6d686 78%,#906438);
+  --edge:polygon(0 6%,7% 0,93% 0,100% 6%,100% 94%,93% 100%,7% 100%,0 94%);
+  position:relative; isolation:isolate; min-width:0; min-height:0;
+  container-type:size; perspective:1100px;
+}
+.skill-flip[data-category=active]{--ink:#421d25;--gem:#ff9771}
+.skill-flip[data-category=piece]{--ink:#262244;--gem:#bca2ff}
+.passive-symbol-options>.skill-flip:only-child{grid-column:2}
+.civilization-skill-row-cards>.skill-flip{min-height:148px}
+.skill-flip button.skill-flip-hit {
+  position:absolute; inset:0; width:100%; height:100%; padding:0;
+  border:none; background:none; box-shadow:none; z-index:2; cursor:pointer;
+}
+.skill-flip .skill-flip-hit:disabled{cursor:default}
+.skill-flip-inner {
+  position:absolute; inset:1%; transform-style:preserve-3d;
+  transition:transform .48s cubic-bezier(.22,.65,.25,1);
+  pointer-events:none;
+}
+.skill-flip[data-flipped=true] .skill-flip-inner{transform:rotateY(180deg)}
+.skill-flip[data-selected=true],.skill-flip:focus-within{filter:drop-shadow(0 0 6px var(--gem))}
+.skill-face {
+  position:absolute; inset:0; clip-path:var(--edge); backface-visibility:hidden;
+  background:var(--metal); color:#ffedc1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; text-align:center;
+}
+.skill-face::before,.skill-face::after {
+  content:""; position:absolute; inset:1.6cqmin; clip-path:var(--edge);
+  background:radial-gradient(ellipse at 50% 62%,var(--ink) 15%,#080b14 98%); z-index:-1;
+}
+.skill-face::after {
+  inset:3.2cqmin; background:none; border:1px solid #e8c88c66;
+  border-radius:4cqmin; z-index:0;
+}
+.skill-scenery {
+  position:absolute; z-index:-1; inset:1.6cqmin 1.6cqmin 32%; background-size:cover;
+  background-position:50% 62%; clip-path:polygon(0 10%,7% 0,93% 0,100% 10%,100% 100%,0 100%);
+  mask-image:linear-gradient(black 40%,transparent 99%); opacity:.74;
+}
+.skill-seal {
+  position:relative; width:51cqmin; height:51cqmin; border-radius:50%;
+  display:grid;place-items:center; margin-bottom:5cqmin;
+  background:radial-gradient(circle at 50% 16%,color-mix(in srgb,var(--gem) 34%,var(--ink)),var(--ink) 60%,#070915);
+  box-shadow:0 0 0 1cqmin #151117,0 0 0 2.3cqmin #e3c083,0 0 0 3cqmin #54391b,0 2cqmin 7cqmin #000b;
+}
+.skill-seal:before,.skill-ornament:before {
+  content:"";position:absolute; left:50%; top:-1.6cqmin; width:4cqmin; height:4cqmin;
+  border:1cqmin solid #efcf92; transform:translate(-50%,-50%) rotate(45deg);
+  background:var(--gem); box-shadow:0 0 0 .55cqmin #4a321d;
+}
+.skill-seal>svg,.skill-seal>.piece,.skill-sample>svg,.skill-sample>.piece {
+  position:static; width:86%;height:86%;margin:0;object-fit:contain;transform:none;
+  filter:drop-shadow(0 1cqmin 1cqmin #0009);
+}
+.skill-flip .skill-face>strong {
+  color:#fff1cf; font-size:min(9cqw,8cqh); line-height:1.15; font-weight:800;
+  text-shadow:0 2px 3px #000; max-width:94%; text-wrap:balance;
+}
+.skill-ornament {
+  position:relative; margin:4.2cqmin 0; height:1px; width:72%;
+  background:linear-gradient(90deg,transparent,#e7bd77,transparent);
+}
+.skill-ornament:before{top:0;width:2.5cqmin;height:2.5cqmin;border-width:.6cqmin}
+.skill-subtitle{font-size:min(6.5cqw,5.6cqh);color:#e8d9bf;line-height:1.2;max-width:90%;text-wrap:balance}
+.skill-reverse{transform:rotateY(180deg);gap:2.6cqmin;padding:6cqmin}
+.skill-reverse .skill-sample {
+  display:grid; place-items:center; position:relative; flex:1; min-height:0;
+  width:100%; container-type:size; overflow:hidden;
+}
+.skill-sample .live-demo-stage{position:absolute;width:100cqmin;height:100cqmin;margin:0;padding:0}
+.skill-sample .live-demo-stage .board-frame{width:100%;height:100%;margin:0;padding:2px;box-shadow:none}
+.skill-sample :is(.demo-graves,.demo-engine-info,.rank-label,.file-label,.skill-fx-title){display:none}
+.skill-reverse p{margin:0;color:#fff4df;font-size:min(7cqw,6.1cqh);line-height:1.3;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty}
+.skill-selected {
+  position:absolute;z-index:3;top:3%;right:3%;pointer-events:none;
+  background:#101a24;color:#ffefb5;border:2px solid #eaca7e;border-radius:4px;padding:4px 10px;font-size:17px;
+}
+@media(prefers-reduced-motion:reduce){.skill-flip-inner{transition:none}}
+
+.civilization-skill-row-cards .skill-flip-hit:hover + .skill-flip-inner {filter:brightness(1.18)}
+.passive-symbol-options .skill-seal {width:min(65cqw,50cqh);height:min(65cqw,50cqh);margin-bottom:8cqmin}
+.passive-symbol-options .skill-subtitle{font-size:min(6cqw,5.4cqh)}
+.skill-reverse:lang(en) p{font-size:min(5.6cqw,5cqh);word-break:normal}
+.skill-sample .live-demo-stage .embedded-duel,
+.skill-sample .embedded-duel .duel-arena,
+.skill-sample .embedded-duel .arena-floor{width:100%;margin:0;padding:0;border:0}
+.skill-sample .duel-arena > :not(.arena-floor){display:none}
+.skill-seal:after{
+  content:""; position:absolute; inset:3%; border:1px solid #fff2c45c; border-radius:50%;
+}
+.skill-front .skill-subtitle:after {
+  content:""; position:absolute; left:42%; bottom:0; width:16%; height:3.6cqmin;
+  background:var(--metal); clip-path:polygon(0 100%,50% 0,100% 100%);
+}

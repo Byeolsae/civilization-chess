@@ -219,8 +219,8 @@
 .draft-selection-room .theater-civilizations .duel-card-identity > small { font-size: 16px; margin-top: 16px; }
 .draft-selection-room .civ-pick-tile strong { font-size: 18px; }
 .draft-selection-room .theater-center > .passive-pick-center {
-  grid-template-rows: 44% minmax(0,1fr);
-  gap: 26px;
+  grid-template-rows: 83%;
+  align-content: center;
   animation: none;
 }
 .draft-selection-room .passive-symbol-options { gap: 22px; }
@@ -244,39 +244,6 @@
 .draft-selection-room .passive-symbol-option strong { font-size: 32px; }
 .draft-card-description { font-size: 19px; line-height: 1.55; min-height: 3.1em; color: #e4e6ed; white-space: normal; }
 .draft-selection-room .passive-choice-indicator { font-size: 17px; }
-.draft-skill-info {
-  height: 100%;
-  padding: 32px 64px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 18px;
-  color: #f1d49a;
-  border: 1px solid #d5bb8055;
-  background: #0c1525db;
-  border-radius: 12px;
-  text-align: center;
-}
-.draft-skill-info strong { font-size: 30px; }
-.draft-skill-info p { font-size: 21px; line-height: 1.6; color: #f2f3f5; }
-.draft-skill-info small { font-size: 17px; color: #bbc4ce; }
-.draft-skill-info button { padding: 12px 30px; border: 1px solid #cead73; border-radius: 6px; background: #273344; color: inherit; font-size: 18px; }
-.draft-selection-room .theater-skills .theater-center .passive-demo-slot .skill-demo-compact {
-  grid-template-columns: 44% 1fr;
-  grid-template-rows: auto minmax(0,1fr);
-  padding: 20px;
-  gap: 18px;
-}
-.draft-selection-room .theater-skills .theater-center .passive-demo-slot .skill-demo-compact .demo-visual {
-  grid-area: 1 / 1 / 3 / 2;
-  width: min(100%,calc(100cqh - 48px));
-  justify-self: center;
-}
-.draft-selection-room .skill-demo-compact > header { grid-area: 1 / 2; }
-.draft-selection-room .skill-demo-compact .demo-explanation { grid-area: 2 / 2; align-self: center; }
-.draft-selection-room .theater-skills .theater-center .passive-demo-slot .skill-demo-compact .demo-caption { font-size: 21px; margin: 24px 0; }
-.draft-selection-room .skill-demo-compact .demo-details { font-size: 18px; }
 .draft-selection-room .draft-pick-header {
   padding: 8px 18px;
   background: #0c1525cf;

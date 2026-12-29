@@ -4,18 +4,17 @@ import CivilizationIcon from './CivilizationIcon';
 import { unavailableBans, bansBySeat, bannedForPick, playable, randomDraft, type Rules } from './matchRules';
 import {draftCivilizations,isDraftCivilization} from './draftRoster';
 import VersusScene from './VersusScene';
-import SkillSymbol from './SkillSymbol';
+import SkillFlipCard from './SkillFlipCard';
 import { translateUi, useLocale } from './i18n';
-import SkillDemo from './LazySkillDemo';
 import { chooseAiDraftPick } from './civilizationReadiness';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
 import { aiDifficulty, isAiSide, isManualSpectatorDraft, difficultyNames, difficultyEnglish, type MatchSettings } from './matchSettings';
 import { civilizationAppearance } from './civilizations';
 import CivilizationPicker, { BanMark, DraftCivilizationCard } from './CivilizationPicker';
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Sparkles, Swords } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Swords } from 'lucide-react';
 import { civilizations, colorNames, type Civilization, type Players } from './game';
-import { categories, completeDraft, confirmPick, DRAFT_KEY, draftSteps, previousPick, previousHumanPick, optionsAt, restoreDraft, skills, type Loadouts, type Skill } from './draft';
+import { categories, completeDraft, confirmPick, DRAFT_KEY, draftSteps, previousPick, previousHumanPick, optionsAt, restoreDraft, skills, type Loadouts } from './draft';
 
 export function LoadoutList({ players, loadouts }: { players: Players; loadouts: Loadouts | null }) {
   if (!loadouts) return <p className="legacy-loadout">{translateUi("이전 버전에서 시작한 대전입니다. 새 대전에서 스킬을 선택할 수 있어요.")}</p>;
@@ -182,7 +181,6 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
       displayedKey.current = sourceKey;
       setDisplayedPicks(JSON.parse(sourceKey) as string[]);
       setChoice(null);
-      setPreview(null);
       setLocking(false);
       setTransition('enter');
       enterTimer = window.setTimeout(() => setTransition('idle'), reduced ? 0 : 320);
@@ -190,10 +188,6 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
     return () => { window.clearTimeout(exitTimer); window.clearTimeout(enterTimer); };
   }, [sourceKey]);
   const ko = useLocale() === 'ko';
-  const [hovered, setHovered] = useState<Skill | null>(null);
-  const [preview, setPreview] = useState<Skill | null>(null);
-  const closePreview = useCallback(() => { setHovered(null); setPreview(null); }, []);
-  useEffect(closePreview, [picks.length, closePreview]);
   const [choice, setChoice] = useState<string | null>(null);
   const [locking, setLocking] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -211,13 +205,8 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
   const category = categories.find(c => c.id === step?.category);
   const civilization = step && step.category !== 'civilization' ? picks[step.color === 'w' ? 0 : 1] as Civilization : null;
   const currentCards = civilization && category ? skills[civilization][category.id] : null;
-  const selectedSkill = currentCards?.find(card => card.id === choice);
   const blocked = locking || transitioning || aiTurn || onlineWaiting;
-  useEffect(() => {
-    if (!hovered || hovered.pending || blocked) return;
-    const timer = window.setTimeout(() => setPreview(hovered), 800);
-    return () => window.clearTimeout(timer);
-  }, [hovered, blocked]);
+
   const stageIndex = !step ? 4 : step.category === 'civilization' ? 0 : categories.findIndex(c => c.id === step.category) + 1;
   const backgroundCivilization = complete ? picks[1] as Civilization : step?.category==='civilization' ? civilizations.find(c=>c.id===choice)?.id ?? civilizations.find(c=>c.id===picks[picks.length-1])?.id ?? null : civilization;
   useEffect(()=>{onBackgroundChange?.(backgroundCivilization);},[backgroundCivilization,onBackgroundChange]);
@@ -290,24 +279,11 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
       <div className="theater-center">
         {category&&civilization&&currentCards?<div className="passive-pick-center" key={category.id}>
           <div className="passive-symbol-options" role="group" aria-label={translateUi(`${colorNames[step.color]} ${category.name} 선택`)}>
-            {currentCards.map(skill=><button key={skill.id} className={`passive-symbol-option ${choice===skill.id?'is-selected':''}`} aria-pressed={choice===skill.id} aria-label={translateUi(`${skill.name} 선택`)} disabled={blocked}
-              onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(skill); }}
-              onPointerLeave={() => setHovered(null)}
-              onPointerCancel={() => setHovered(null)}
-              onClick={() => {
-                setChoice(skill.id);
-                if (preview?.id !== skill.id) setPreview(null);
-              }}>
-              <span className="passive-option-symbol">{<SkillSymbol skill={skill} color={step.color} civilization={civilization}/>}</span><strong>{translateUi(skill.name)}</strong><span className="draft-card-description">{translateUi(skill.description)}</span><span className="passive-choice-indicator">{choice===skill.id?<Check size={14}/>:null}{translateUi(choice===skill.id?'선택됨':'선택')}</span>
-            </button>)}
+            {currentCards.map(skill=><SkillFlipCard key={skill.id} draft skill={skill} category={category.id}
+              civilization={civilization} color={step.color} disabled={blocked} selected={choice===skill.id}
+              label={translateUi(skill.name)+' '+translateUi('선택')}
+              onChoose={()=>setChoice(skill.id)}/>)}
           </div>
-          <div className="skill-preview-slot passive-demo-slot">{preview?<SkillDemo compact key={`${picks.length}-${preview.id}`} skill={preview} civilization={civilization} color={step.color} onClose={closePreview}/>:<div className="draft-skill-info">
-            <Sparkles size={32}/>
-            <strong>{selectedSkill ? translateUi(selectedSkill.name) : translateUi(category.name)}</strong>
-            <p>{translateUi(selectedSkill?.detail || category.description)}</p>
-            {selectedSkill && !selectedSkill.pending && <button type="button" disabled={blocked} onClick={() => setPreview(selectedSkill)}>{translateUi('시연 보기')}</button>}
-            <small>{currentCards.every(card=>card.pending) ? translateUi('효과 준비 중') : ko ? '카드에 마우스를 잠시 올려두면 시연이 시작됩니다.' : 'Hover over a card to preview the skill.'}</small>
-          </div>}</div>
         </div>:<CivilizationPicker banned={banned} rosterOnly key={`civilizations-${picks.length}`} picks={picks} settings={settings} choice={choice} color={step.color} disabled={locking||transitioning||aiTurn||onlineWaiting} onChoose={setChoice}/>}
       </div>
       <div className="theater-card theater-black"><DraftCivilizationCard side="b" color={step?.color??'b'} choice={category?null:choice} picks={picks} settings={settings} skillStage={category?.id??false}/></div>
