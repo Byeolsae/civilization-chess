@@ -100,13 +100,15 @@ export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:Online
   </section>;
 }
 export function OnlineQuiz({online}:{online:OnlineController}){
- const q=online.room?.quiz;const [answer,setAnswer]=useState(''),[seconds,setSeconds]=useState(5);
- useEffect(()=>{setAnswer('');if(!q)return;const remaining=Math.max(0,q.expiresAt-(online.room?.serverTime??Date.now()));const end=performance.now()+remaining;const timer=setInterval(()=>setSeconds(Math.max(0,Math.ceil((end-performance.now())/1000))),100);return()=>clearInterval(timer);},[q?.expiresAt]);
- useEffect(()=>{if(q&&seconds===0&&q.color===online.session?.color&&!online.busy)void online.send({kind:'answer',answer:null});},[seconds,q,online.busy,online.send]);
- if(!q)return null;
- return <div className="online-quiz-backdrop"><section role="dialog" aria-modal="true" aria-label={translateUi("스핑크스의 질문")} className="online-quiz"><SphinxRiddle seconds={seconds}/>{translateUi(q.color===online.session?.color?<form onSubmit={e=>{e.preventDefault();void online.send({kind:'answer',answer:Number(answer)});}}><strong className="sphinx-question">{translateUi(q.question)} = ?</strong><input autoFocus inputMode="numeric" aria-label={translateUi("정답")} value={answer} onChange={e=>setAnswer(e.target.value.replace(/\D/g,''))}/><button className="primary-button" disabled={!answer||online.busy||seconds===0}>{translateUi("정답 제출")}</button></form>:<p>{translateUi("상대가 문제를 풀고 있어요.")}</p>)}</section></div>;
+  const q=online.room?.quiz;
+  if(!q)return null;
+  return <SphinxRiddle key={q.expiresAt}
+    remainingMs={q.expiresAt-(online.room?.serverTime??Date.now())}
+    question={q.color===online.session?.color?q.question:null}
+    busy={online.busy}
+    onAnswer={answer=>void online.send({kind:'answer',answer})}
+  />;
 }
-
 export function OnlineWaitingRoom({online,onLeave}:{online:OnlineController;onLeave:()=>void}){
   const ko=useLocale()==='ko';
   const t=(kr:string,en:string)=>ko?kr:en;

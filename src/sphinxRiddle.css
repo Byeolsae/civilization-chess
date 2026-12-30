@@ -1,6 +1,105 @@
-.quiz-overlay:has(.sphinx-riddle-header),.online-quiz-backdrop:has(.sphinx-riddle-header){background:radial-gradient(ellipse at center,#132b3bbb,#030a12ed);backdrop-filter:blur(8px);padding:16px;overflow:auto}
-.quiz-overlay section:has(.sphinx-riddle-header),.online-quiz:has(.sphinx-riddle-header){position:relative;width:min(480px,100%);max-width:100%;box-sizing:border-box;padding:22px 30px 26px;text-align:center;color:#f4e4bd;background:radial-gradient(ellipse at 50% 0,#254257 0,transparent 60%),linear-gradient(145deg,#122433,#09141f);border:1px solid #b99452;border-radius:18px;box-shadow:0 25px 90px #000a,inset 0 0 45px #d3ab5910}
-.sphinx-riddle-header{color:#e2bd77}.sphinx-portrait{width:210px;max-width:60%;margin:-10px auto 12px;filter:drop-shadow(0 0 18px #d8af4430)}.sphinx-portrait img{width:100%;display:block}.sphinx-riddle-header h2{font-size:24px;letter-spacing:.06em;margin:0 0 12px}.sphinx-hourglass{display:flex;justify-content:center;align-items:center;gap:7px;font-size:12px;color:#c9bba1}.sphinx-hourglass b{font-size:20px;font-variant-numeric:tabular-nums;color:#ffe2a1}.sphinx-time-track{height:3px;margin:12px auto 22px;background:#b9945225;max-width:210px}.sphinx-time-track i{height:100%;display:block;background:#edc97a;box-shadow:0 0 10px #deb26080;transition:width 1s linear}
-.quiz-overlay .sphinx-question,.online-quiz .sphinx-question{display:block;font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:.08em;color:#fff0cd;margin:14px 0 22px;text-shadow:0 2px 14px #edbd4430}.quiz-overlay section:has(.sphinx-riddle-header) form{display:flex;gap:10px}.quiz-overlay section:has(.sphinx-riddle-header) input,.online-quiz:has(.sphinx-riddle-header) input{min-width:0;width:100%;box-sizing:border-box;background:#081623;border:1px solid #82714e;border-radius:8px;color:#fff2d0;text-align:center;font-size:24px;padding:10px;outline-offset:3px}.quiz-overlay section:has(.sphinx-riddle-header) button,.online-quiz:has(.sphinx-riddle-header) button{white-space:nowrap;background:linear-gradient(#ead29a,#bc914d);color:#252015;border:0;border-radius:8px;padding:10px 18px;font-weight:800}.quiz-overlay section:has(.sphinx-riddle-header)>p:last-child{font-size:12px;line-height:1.7;color:#aab5bf;margin-bottom:0}
-@media(max-height:650px){.sphinx-portrait{width:140px}.sphinx-riddle-header h2{font-size:20px}.sphinx-time-track{margin-bottom:10px}}
-@media(prefers-reduced-motion:reduce){.sphinx-time-track i{transition:none}}
+dialog.sphinx-riddle {
+  --gold:#ffe19d;--sand:var(--gold);
+  position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh;
+  max-width:none;max-height:none;overflow:hidden;border:0;border-radius:0;
+  background:#070e1c;color:#fff4dc;text-align:center;white-space:normal;
+}
+.sphinx-riddle::backdrop {background:#070e1c}
+.sphinx-riddle[data-urgent=true] {--sand:#ff8869}
+.riddle-layout {height:100%;isolation:isolate;position:relative}
+.riddle-art,.riddle-art img,.riddle-art::after,.riddle-layout::before {
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+}
+.riddle-art {
+  z-index:-2;transform-origin:50% 18%;
+  animation:sphinx-arrival .68s cubic-bezier(.15,.83,.21,1) both;
+}
+.riddle-art::after {
+  content:"";background:linear-gradient(transparent 35%,#050e1d20 45%,#050e1d96 63%,#050e1d44),
+    radial-gradient(ellipse at 50% 72%,#02091aa8,transparent 58%);
+}
+.riddle-layout::before {
+  content:"";z-index:-1;box-shadow:inset 0 0 10vh #020711aa;
+  transition:box-shadow .3s;
+}
+[data-urgent=true] .riddle-layout::before {box-shadow:inset 0 0 11vh #b63017a6}
+.riddle-east {position:absolute;inset:0;transform:scaleX(-1)}
+.sphinx-eye {
+  position:absolute;left:47.15%;top:16.55%;transform:translate(-50%,-50%);
+  width:1.6vw;height:.55vh;border-radius:50%;background:#fffadd;
+  box-shadow:0 0 1vh .5vh #ffca48,0 0 4vh 1vh #ff7800;
+  animation:sphinx-awaken .85s both;
+}
+.sphinx-eye::before {
+  content:"";position:absolute;inset:40% -6vw;height:2px;
+  background:linear-gradient(90deg,transparent,#fff6ad,transparent);
+}
+.sphinx-fire {
+  position:absolute;top:43%;left:5%;width:7%;height:1vh;
+  box-shadow:0 -1vh 8vh 3vh #ff8a0080;
+  animation:sphinx-flame .34s infinite alternate ease-in-out;
+}
+.sphinx-fire i {
+  position:absolute;width:.25vh;height:.6vh;border-radius:50%;background:#ffdf72;
+  box-shadow:0 0 .8vh #ff6a00;animation:sphinx-sparks linear infinite;
+}
+.sphinx-fire i:nth-child(even) {--drift:-4vw}
+.riddle-body {
+  position:absolute;top:47%;width:100%;text-shadow:0 .2vh 1vh #050913;
+}
+.riddle-body h2 {
+  margin:0;color:var(--gold);font-size:4.5vh;letter-spacing:.09em;
+  line-height:1.25;text-shadow:0 .25vh .6vh #000,0 0 2vh #000;
+}
+.riddle-time,.riddle-time span,.riddle-equation,.riddle-body button {
+  display:flex;align-items:center;justify-content:center;gap:1.25vh;
+}
+.riddle-time {margin:1vh auto 0;color:var(--sand);height:5vh}
+.riddle-time i {
+  width:29vh;height:.52vh;background:currentColor;box-shadow:0 0 1.4vh currentColor;
+  transform-origin:right;position:relative;
+}
+.riddle-time i:last-child {transform-origin:left}
+.riddle-time i::before {content:"";position:absolute;left:0;top:50%;width:1.15vh;height:1.15vh;background:currentColor;transform:translateY(-50%) rotate(45deg)}
+.riddle-time i:last-child::before {left:auto;right:0}
+.riddle-time span {font-size:3.1vh;font-weight:700;font-variant-numeric:tabular-nums;width:11vh}
+.riddle-body svg {width:2.8vh;height:2.8vh}
+.riddle-equation {margin:2vh 0;gap:3vh;font-size:8.5vh;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.riddle-equation input {
+  width:16vh;height:11vh;min-width:0;background:#06111ebf;color:var(--gold);text-align:center;
+  font:inherit;padding:0;border:1px solid #f3cf8f88;border-radius:0;caret-color:var(--gold);
+}
+.riddle-equation input:focus {outline:2px solid var(--gold);outline-offset:0;box-shadow:0 0 2vh #e8ad4433}
+.riddle-equation input::placeholder {color:#ebcc9477}
+.riddle-body p {font-size:2.15vh;line-height:1.5;color:#e3e5e9;margin:0}
+.riddle-body button {
+  margin:2.6vh auto 0;width:36vh;height:6.7vh;background:#f2ce86;color:#142132;
+  border:1px solid #f4d18e88;border-radius:0;font-size:2.4vh;font-weight:700;cursor:pointer;
+  clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%);
+}
+.riddle-body button:disabled {background:#30303a;color:#ddcaa3;cursor:default;opacity:1}
+.riddle-body button:enabled:hover {background:#ffe0a6}
+.riddle-wait {min-height:26vh;display:grid;align-content:center;gap:2vh}
+.riddle-wait strong {font-size:4vh}
+@keyframes sphinx-arrival {
+  from {transform:scale(1.24);filter:brightness(.35)}
+  60% {transform:scale(1.012);filter:brightness(1.2)}
+  76% {transform:scale(1.018) translateY(.5vh)}
+  to {transform:scale(1);filter:brightness(1)}
+}
+@keyframes sphinx-awaken {
+  0%,20% {opacity:0}
+  40% {opacity:1;transform:translate(-50%,-50%) scale(2.4)}
+  100% {opacity:.55}
+}
+@keyframes sphinx-sparks {
+  0% {transform:translate(0,0);opacity:0}
+  20% {opacity:1}
+  100% {transform:translate(var(--drift,6vw),-31vh) rotate(35deg);opacity:0}
+}
+@keyframes sphinx-flame {to {box-shadow:0 -2vh 9vh 4vh #ffb02466}}
+@media(prefers-reduced-motion:reduce) {
+  .riddle-art,.sphinx-eye,.sphinx-fire,.sphinx-fire i {animation:none}
+  .sphinx-fire i {display:none}
+  .riddle-layout::before {transition:none}
+}

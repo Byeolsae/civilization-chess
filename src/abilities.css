@@ -85,36 +85,3 @@
 .square.fogged {
   background: #53615b;
 }
-.quiz-overlay {
-  position: fixed;
-  inset: 0;
-  background: #071009d9;
-  z-index: 1200;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-}
-.quiz-overlay section {
-  max-width: 410px;
-  background: #263623;
-  border: 1px solid #b3c985;
-  border-radius: 12px;
-  padding: 25px;
-}
-.quiz-overlay p {
-  font-size: 13px;
-  line-height: 1.8;
-  margin: 14px 0;
-}
-.quiz-overlay input {
-  width: 100px;
-  padding: 10px;
-  font-size: 20px;
-}
-.quiz-overlay button {
-  padding: 12px;
-  margin-left: 10px;
-  background: #c4d9a8;
-  color: #25341a;
-  border-radius: 5px;
-}

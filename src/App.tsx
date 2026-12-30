@@ -44,6 +44,7 @@ import { opponentCivilization } from './civilizationMedia';
 import './boardThemes.css';
 import './matchLayout.css';
 import { AbilityGame, highlightsSquare, type AbilityAction } from './AbilityGame';
+import { sphinxHall } from './SphinxRiddle';
 import { AbilityPanel, SphinxChallenge } from './AbilityPanel';
 import { useActiveTargeting } from './useActiveTargeting';
 import { ActiveButton, ActiveGuide } from './ActiveToolbar';
@@ -545,6 +546,7 @@ function GameSession({online,practice,onReset,onExit}: {
     try { localStorage.setItem(SETUP_KEY, JSON.stringify(next)); } catch { setStorageError(true); }
   }}/>;
   return <div inert={entering} className={`app-shell ${started?'is-playing':''} ${entering?'match-entering':''}`} data-ui-theme={started ? opponentCivilization(players, settings, game.turn()) : undefined}>
+    {started && (loadouts?.w.piece==='sphinx' || loadouts?.b.piece==='sphinx') && <link rel="preload" as="image" href={sphinxHall}/>}
     {entering&&<VersusScene players={players} loadouts={loadouts} opening/>}
     <header className="site-header">
       {practice ? <button className="practice-back" onClick={onExit}>← {ko ? '시연으로 돌아가기' : 'Back to demo'}</button> : <a href="/" className="brand" aria-label={translateUi("문명체스 홈")}><span className="brand-icon"><Crown size={25} /></span><span>{translateUi("문명체스")}<small>CIVILIZATION CHESS</small></span></a>}

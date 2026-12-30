@@ -3,7 +3,7 @@ import { previewActives } from './draft';
 import DuelArena from './DuelArena';
 import { SphinxRiddle } from './SphinxRiddle';
 import { translateUi } from './i18n';
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AbilityGame, abilityNames, type AbilityAction } from "./AbilityGame";
 import { type Players, colorNames, pieceNames } from "./game";
 import "./abilities.css";
@@ -134,41 +134,9 @@ export function SphinxChallenge({
     b: 2 + Math.floor(Math.random() * 8),
     end: Date.now() + 5000,
   }));
-  const [answer, setAnswer] = useState(""),
-    [left, setLeft] = useState(5);
-  useEffect(() => {
-    const id = setInterval(() => {
-      const remaining = problem.end - Date.now();
-      setLeft(Math.max(0, Math.ceil(remaining / 1000)));
-      if (remaining <= 0) onResolve(false);
-    }, 100);
-    return () => clearInterval(id);
-  }, [problem, onResolve]);
-  return (
-    <div className="quiz-overlay">
-      <section role="dialog" aria-modal="true" aria-label={translateUi("스핑크스의 수수께끼")}>
-        <SphinxRiddle seconds={left}/>
-        <p className="sphinx-question">{problem.a} × {problem.b} = ?</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onResolve(
-              Date.now() <= problem.end &&
-                Number(answer) === problem.a * problem.b,
-            );
-          }}
-        >
-          <input
-            autoFocus
-            type="number"
-            aria-label={translateUi("수수께끼 정답")}
-            value={answer}
-            onChange={(e) => setAnswer(e.target.value)}
-          />
-          <button type="submit">{translateUi("정답 제출")}</button>
-        </form>
-        <p>{translateUi("오답·시간 초과는 공격이 무효화되고 차례가 끝납니다. AI는 계산 문제에 정답을 냅니다.")}</p>
-      </section>
-    </div>
-  );
+  return <SphinxRiddle
+    question={problem.a+' × '+problem.b}
+    remainingMs={problem.end-Date.now()}
+    onAnswer={answer=>onResolve(Date.now()<=problem.end && answer===problem.a*problem.b)}
+  />;
 }
