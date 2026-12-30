@@ -8,6 +8,9 @@ import { categories, skills, type Category } from './draft';
 import { colorNames, type Civilization } from './game';
 import { romanLaws } from './romanLaws';
 import { translateUi as t, useLocale } from './i18n';
+import CivilizationIcon from './CivilizationIcon';
+import { civilizationMedia } from './civilizationMedia';
+import './skillReference.css';
 import SkillSymbol from './SkillSymbol';
 
 type Props = { rail?: Category; flipped?: boolean; inactive?:string|null; onInspect?: (open:boolean)=>void;
@@ -26,6 +29,7 @@ export default function PlayerSkills({ rail, flipped, dial, inactive, onInspect,
     return card ? [{ category, card }] : [];
   });
   if (!cards.length) return null;
+  const background = civilizationMedia[civilization]?.background;
   const title = [t(colorNames[color]), t(name), label].join(' · ');
   return <>
     {rail ? <>
@@ -40,18 +44,34 @@ export default function PlayerSkills({ rail, flipped, dial, inactive, onInspect,
     </button>}
     <dialog className="skill-reference" ref={dialog} aria-label={title} onClose={()=>onInspect?.(false)}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
-      <div>
-        <header><h2>{title}</h2><button aria-label={t('닫기')} onClick={() => dialog.current?.close()}><X /></button></header>
-        {cards.map(({category, card}) => <section key={category.id}>
-          <div className="reference-symbol"><SkillSymbol skill={card}/></div>
+      <div className="reference-content">
+        <header>
+          {background && <img className="reference-art" src={background} alt=""/>}
+          <CivilizationIcon civilization={civilization} color={color} size={96}/>
           <div>
-            <small>{ko ? category.name : category.english}
-              {category.id === 'active' && game.state.activeUsed[color] && (ko ? ' · 사용 완료' : ' · Used')}
-            </small>
-            <h3>{t(card.name)}</h3>
+            <small>{t(colorNames[color])} · {ko?'스킬 설명':'Skills'}</small>
+            <h2>{t(name)}</h2>
+          </div>
+          <button aria-label={t('닫기')} onClick={() => dialog.current?.close()}><X /></button>
+        </header>
+        {cards.map(({category, card}) => <section key={category.id}>
+          <div className="reference-emblem">
+            <div className="reference-symbol"><SkillSymbol skill={card}/></div>
+            <small>{ko ? category.name : category.english}</small>
+          </div>
+          <div className="reference-copy">
+            <div className="reference-heading">
+              <h3>{t(card.name)}</h3>
+              {card.pending ? <small>{t('준비 중')}</small> : category.id==='active' &&
+                <small data-used={game.state.activeUsed[color]}>
+                  {game.state.activeUsed[color] ? (ko?'사용 완료':'Used') : (ko?'미사용':'Unused')}
+                </small>}
+            </div>
             <p>{t(card.description)}</p>
             {card.detail && <p>{t(card.detail)}</p>}
-            {card.id === 'twelve-tables' && law && <p>{t(law.name)} · {t(law.effect)} · {t(law.privilege)}</p>}
+            {card.id === 'twelve-tables' && law && <p className="reference-law">
+              <strong>{t(law.name)}</strong> {t(law.effect)} · {t(law.privilege)}
+            </p>}
           </div>
         </section>)}
       </div>

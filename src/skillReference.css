@@ -1,0 +1,55 @@
+dialog.skill-reference {
+  --gold:#efcd8d;
+  position:fixed;inset:0;margin:auto;padding:0;
+  width:min(102vh,94vw);max-width:none;max-height:92vh;
+  overflow:auto;overscroll-behavior:contain;
+  text-align:left;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;
+  color:#fff2da;background:linear-gradient(135deg,#142639,#081320 75%);
+  border:1px solid #dbb77680;border-block:2px solid #e8c68a;
+  box-shadow:0 3vh 10vh #0009;
+}
+.skill-reference::backdrop {background:#040b15ac;backdrop-filter:blur(.35vh)}
+.reference-content header {
+  display:flex;align-items:center;gap:2.4vh;padding:0 4vh;
+  position:relative;isolation:isolate;height:16vh;border-bottom:1px solid #dbb77666;
+}
+.reference-art,.reference-content header::before {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;
+}
+.reference-content header::before {
+  content:"";z-index:-1;
+  background:linear-gradient(90deg,#081422ed,#0a1729ad 35%,transparent 80%,#09142466),
+    linear-gradient(transparent 35%,#0b1727cc);
+}
+.reference-content header .civilization-icon {width:9vh;height:9vh}
+.reference-content small {font-size:1.9vh;color:var(--gold);font-weight:650;letter-spacing:.04em}
+.reference-content h2 {font-size:3.7vh;line-height:1.2;margin:.5vh 0 0;color:#fff4db}
+.reference-content header button {
+  position:absolute;right:1vh;top:1vh;width:5vh;height:5vh;display:grid;place-items:center;
+  padding:0;background:#09142466;border:none;color:#fff1d7;cursor:pointer;
+}
+.reference-content header button:hover {background:#091424cc;color:var(--gold)}
+.reference-content header button svg {width:3vh;height:3vh}
+.reference-content section {
+  display:grid;grid-template-columns:16vh 1fr;align-items:center;gap:2vh;
+  padding:2.5vh 2vh 2.5vh 0;margin:0 3vh;
+}
+.reference-content section+section {border-top:1px solid #eac17d40}
+.reference-emblem {display:grid;justify-items:center;gap:1.75vh;text-align:center}
+.reference-symbol {
+  width:10vh;height:10vh;position:relative;display:grid;place-items:center;color:#fff1d7;
+}
+.reference-symbol::before {
+  content:"";position:absolute;inset:7%;transform:rotate(45deg);
+  border:1px solid #e9c580a6;background:#07121f;
+}
+.reference-symbol > :is(svg,img) {position:relative;width:6vh;height:6vh}
+.reference-symbol > :is(.greek-skill-icon,.egyptian-skill-icon) {width:8vh;height:8vh}
+.reference-heading {display:flex;align-items:center;gap:2vh;margin-bottom:.6vh}
+.reference-heading h3 {font-size:2.85vh;line-height:1.25;color:#ffe1a9;margin:0}
+.reference-heading small {margin-left:auto;color:#a6e2d2}
+.reference-heading small[data-used=true] {color:#b4bdcc}
+.reference-copy p {font-size:2.14vh;line-height:1.5;color:#eff2f5;margin:0}
+.reference-copy p+p {margin-top:.35vh;color:#b9c7d7;font-size:1.94vh}
+.reference-copy p.reference-law {margin-top:.9vh;color:#e9d8bb}
+.reference-law strong {color:var(--gold);margin-right:1vh}
