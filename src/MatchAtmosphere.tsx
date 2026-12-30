@@ -2,28 +2,12 @@ import { scheduleMoveTaps, skillTapOffset, matchSounds, playSounds, preloadSound
 import { getLocale, translateUi } from './i18n';
 import { createPortal } from 'react-dom';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { AudioLines, CircleHelp, History, Image, Maximize2, Music2, Settings, Volume2, X } from 'lucide-react';
+import { AudioLines, CircleHelp, History, Image, Maximize2, Music2, Settings, Volume2 } from 'lucide-react';
 import { civilizations, type Civilization } from './civilizations';
 import { MEDIA_SETTINGS_KEY, mediaForCivilization, parseMediaPreferences } from './civilizationMedia';
 import { useBackgroundMusic } from './useBackgroundMusic';
+import BackgroundViewer from './BackgroundViewer';
 import './atmosphere.css';
-
-function BackgroundViewer({ src, name, onClose }: { src: string; name: string; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const element = dialog.current!;
-    const overflow = document.body.style.overflow;
-    element.showModal();
-    document.body.style.overflow = 'hidden';
-    return () => { element.close(); document.body.style.overflow = overflow; };
-  }, []);
-  return createPortal(<dialog ref={dialog} className="background-viewer" aria-label={translateUi(`${name} 배경`)} onCancel={onClose}>
-    <img src={src} alt={translateUi(`${name} 배경`)} draggable={false} onError={() => setFailed(true)} />
-    {failed && <p role="alert">{translateUi('배경을 불러오지 못했어요.')}</p>}
-    <button type="button" autoFocus className="background-viewer-close" onClick={onClose}><X size={19}/>{translateUi('대전으로 돌아가기')}</button>
-  </dialog>, document.body);
-}
 
 export default function MatchAtmosphere({ guide, panel, civilization, entering=false, audioState }: { guide:ReactNode; panel:HTMLElement|null; audioState: MatchAudioState; civilization: Civilization; entering?:boolean }) {
   const [fadeEntry] = useState(entering);
@@ -45,7 +29,7 @@ export default function MatchAtmosphere({ guide, panel, civilization, entering=f
   const [failedBackground, setFailedBackground] = useState<string | null>(null);
   const [loadedBackground, setLoadedBackground] = useState<string | null>(null);
   const [backgroundRetry, setBackgroundRetry] = useState(0);
-  const [viewing, setViewing] = useState<{ src: string; name: string } | null>(null);
+  const [viewing, setViewing] = useState<Civilization|null>(null);
   useEffect(()=>{
     if(!panel) return;
     if(!open){
@@ -112,7 +96,7 @@ export default function MatchAtmosphere({ guide, panel, civilization, entering=f
         <Settings/>
       </button>
     </div>
-    {viewing && <BackgroundViewer {...viewing} onClose={() => setViewing(null)} />}
+    {viewing && <BackgroundViewer initial={viewing} live={!audioState.over} onClose={() => setViewing(null)} />}
     {translateUi(background && createPortal(<div className={`civilization-backdrop ${fadeEntry?'has-entry-fade':''}`} aria-hidden="true">
       <img key={`${background}-${backgroundRetry}`} src={background} className={loadedBackground===background?'is-loaded':''} alt="" draggable={false} onLoad={() => setLoadedBackground(background)} onError={() => setFailedBackground(background)} />
     </div>, document.body))}
@@ -162,7 +146,7 @@ export default function MatchAtmosphere({ guide, panel, civilization, entering=f
         {translateUi(media.bgm && preferences.music && music.status === 'blocked' && <button className="match-retry" onClick={music.retry}>{translateUi("눌러서 음악 재생")}</button>)}
         {translateUi(media.bgm && preferences.music && music.status === 'error' && <p role="status">{translateUi("음악을 불러오지 못했어요. ")}<button onClick={() => setPreferences(value => ({ ...value, music: false }))}>{translateUi("음악 끄기")}</button></p>)}
         {media.background && <button type="button" className="match-preview"
-          onClick={()=>media.background && setViewing({src:media.background,name})}>
+          onClick={()=>media.background && setViewing(civilization)}>
           {failedBackground!==media.background && <img src={media.background} alt=""/>}
           <span><Maximize2 aria-hidden/>{translateUi('배경만 보기')}</span>
         </button>}

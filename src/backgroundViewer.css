@@ -1,0 +1,40 @@
+dialog.background-viewer {
+  position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+  margin:0;padding:0;border:0;overflow:hidden;background:#050d19;color:#fff4df;
+}
+.background-viewer::backdrop {background:#050d19}
+.gallery-scene,.gallery-hud {position:absolute;inset:0}
+.gallery-scene {display:grid;place-items:center;grid-template:100% / 100%;user-select:none;touch-action:none}
+.gallery-scene img {width:100%;height:100%;object-fit:contain;pointer-events:none}
+.gallery-scene[data-zoom=true] {cursor:grab}
+.gallery-scene[data-zoom=true]:active {cursor:grabbing}
+.gallery-hud {
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:3vh 4vw 5vh;pointer-events:none;transition:opacity .4s;
+  background:linear-gradient(#030914ad,transparent 19% 67%,#030914eb);
+  text-shadow:0 .2vh .8vh #000;
+}
+.background-viewer[data-visible=false] .gallery-hud {opacity:0}
+.background-viewer[data-visible=false] .gallery-scene {cursor:none}
+.gallery-tools,.gallery-caption,.gallery-nav,.gallery-hud button {
+  display:flex;align-items:center;gap:2vh;
+}
+.background-viewer .gallery-hud button {
+  pointer-events:auto;border:0;border-radius:0;background:transparent;
+  font-size:2.1vh;gap:1vh;color:#fff5e0;text-shadow:inherit;
+  min-height:5vh;padding:.5vh 1vh;cursor:pointer;
+}
+.background-viewer[data-visible=false] .gallery-hud button {pointer-events:none}
+.background-viewer .gallery-hud button:hover,.background-viewer .gallery-hud button:focus-visible {color:#ffd78a;background:#06122180}
+.gallery-hud button:focus-visible {outline:1px solid #ffdc92}
+.gallery-hud svg {width:2.8vh;height:2.8vh}
+.gallery-tools>span {font-size:1.75vh;color:#f3d9a8;border-left:1px solid #ffefce77;padding-left:2vh}
+.gallery-tools button[aria-pressed],.gallery-nav {margin-left:auto}
+.gallery-caption {gap:2.6vh}
+.gallery-caption .civilization-icon {width:9vh;height:9vh;filter:drop-shadow(0 .3vh .8vh #0006)}
+.gallery-caption small {font-size:1.8vh;letter-spacing:.25em;color:#ffda8f;font-weight:600}
+.gallery-caption h2 {margin:.3vh 0 0;font-size:4.7vh;line-height:1.2;letter-spacing:.04em}
+.gallery-nav {gap:1.8vh;font-size:2.3vh;font-variant-numeric:tabular-nums}
+.gallery-nav i {margin:0 .75vh;color:#f1ce89}
+.gallery-nav svg {width:4vh;height:4vh;stroke-width:1.4}
+@media (prefers-reduced-motion:reduce) {.gallery-hud {transition:none}}
