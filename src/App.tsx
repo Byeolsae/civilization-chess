@@ -548,12 +548,12 @@ function GameSession({online,practice,onReset,onExit}: {
     {entering&&<VersusScene players={players} loadouts={loadouts} opening/>}
     <header className="site-header">
       {practice ? <button className="practice-back" onClick={onExit}>← {ko ? '시연으로 돌아가기' : 'Back to demo'}</button> : <a href="/" className="brand" aria-label={translateUi("문명체스 홈")}><span className="brand-icon"><Crown size={25} /></span><span>{translateUi("문명체스")}<small>CIVILIZATION CHESS</small></span></a>}
+      {translateUi(settings.mode === 'online' && online.session && (started || (online.room?.joined && online.room.colorsChosen)) && <OnlineBanner ended={status.over} online={online} onLeave={()=>void leaveOnline()}/>)}
       <div className="header-right"><LanguageSwitch /><FullscreenButton/><span className="mode-label"><Swords size={15} /> {translateUi(setupReady || started ? modeLabel : '대전 준비')}</span><span className="version">ALPHA 0.3</span></div>
     </header>
 
     <main>
-      {translateUi(settings.mode === 'online' && online.session && (started || (online.room?.joined && online.room.colorsChosen)) && <OnlineBanner ended={status.over} online={online} onLeave={()=>void leaveOnline()}/>)}
-      {translateUi(!started ? settings.mode === 'online' ? !online.session ? <OnlineLobby online={online} onBack={()=>setSetupReady(false)}/> : !online.room?.joined || !online.room.colorsChosen ? <OnlineWaitingRoom online={online} onLeave={()=>void leaveOnline()}/> : <Draft settings={settings} network={{rules:online.room.rules,bans:online.room.bans,onBan:choice=>online.send({kind:"ban",choice}),picks:online.room.picks,color:online.session.color,busy:online.busy,connected:online.connected,onPick:choice=>online.send({kind:'pick',choice})}} onSettings={()=>void leaveOnline()} onStart={()=>{}}/> : localDraft : <>
+      {translateUi(!started ? settings.mode === 'online' ? !online.session ? <OnlineLobby online={online} onBack={()=>setSetupReady(false)}/> : !online.room?.joined || !online.room.colorsChosen ? <OnlineWaitingRoom online={online} onLeave={()=>void leaveOnline()}/> : <div className='online-draft home-draft-stage'><Draft settings={settings} network={{rules:online.room.rules,bans:online.room.bans,onBan:choice=>online.send({kind:"ban",choice}),picks:online.room.picks,color:online.session.color,busy:online.busy,connected:online.connected,onPick:choice=>online.send({kind:'pick',choice})}} onSettings={()=>void leaveOnline()} onStart={()=>{}}/></div> : localDraft : <>
 
 
       <div className="game-layout">

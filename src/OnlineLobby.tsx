@@ -1,4 +1,4 @@
-import { ArrowLeft, KeyRound, Castle, Check, Copy, Crown, Link2, Users, Swords } from 'lucide-react';
+import { ArrowLeft, KeyRound, Castle, Check, Copy, Crown, Link2, Users, Swords, Clock3, LogOut, X, Wifi, WifiOff } from 'lucide-react';
 import { civilizationMedia } from './civilizationMedia';
 import RuleOptions from './RuleOptions';
 import {standard} from './matchRules';
@@ -38,12 +38,66 @@ export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>
    <small>{translateUi("친구 초대 대전 · 방은 생성 후 24시간 유지 · 이 탭에서 새로고침하면 재접속")}</small>
  </section>;
 }
+function RoomInvite({id}:{id:string}){
+  const ko=useLocale()==='ko';
+  const t=(kr:string,en:string)=>ko?kr:en;
+  const [copied,setCopied]=useState('');
+  const [fallback,setFallback]=useState('');
+  const link=new URL(location.href);
+  link.search='';
+  link.searchParams.set('room',id);
+  async function copy(value:string){
+    try{
+      await navigator.clipboard.writeText(value);
+      setCopied(value);setFallback('');
+    }catch{setCopied('');setFallback(value);}
+  }
+  useEffect(()=>{
+    if(!copied)return;
+    const timer=setTimeout(()=>setCopied(''),2000);
+    return ()=>clearTimeout(timer);
+  },[copied]);
+  return <div className="waiting-invite" aria-live="polite">
+      <button onClick={()=>copy(id)}>
+        {t('방 코드','Room code')} <b>{id}</b>{copied===id?<Check/>:<Copy/>}
+      </button>
+      <button onClick={()=>copy(link.href)}><Link2/>{translateUi(copied===link.href?'초대 링크 복사됨':'초대 링크 복사')}</button>
+      {fallback && <input key={fallback} readOnly autoFocus aria-label={t('복사할 초대 정보','Invitation to copy')} value={fallback} onBlur={()=>setFallback('')} onFocus={e=>e.target.select()} onClick={e=>e.currentTarget.select()}/>}
+    </div>;
+}
+
 export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:OnlineController;onLeave:()=>void}){
- const [copied,setCopied]=useState(false),[copyError,setCopyError]=useState(false);
- const session=online.session;if(!session)return null;
- const rules=online.room?.rules;
- const link=new URL(location.href);link.search='';link.searchParams.set('room',session.id);
- return <section className="online-banner"><div><strong>{translateUi("방 ")}{translateUi(session.id)} · {translateUi(online.room?.colorsChosen ? `나 ${session.color==='w'?'백':'흑'}` : '흑백 선택 전')}{rules&&<> · {rules.minutes?rules.minutes+' + '+rules.increment:translateUi('무제한')} · {translateUi(rules.draft==='ban'?(rules.banScope==='global'?'글로벌 밴':'상대만 밴'):rules.draft==='random'?'전체 랜덤':'자유 선택')}{rules.draft==='ban'&&' × '+(rules.banCount??1)}</>}</strong><span role="status">{translateUi(online.busy?'전송 중…':!online.connected?'연결 복구 중…':!online.room?.joined?'친구가 입장하기를 기다리는 중':'서버 연결됨 · 상대 참가 완료')}</span></div><button onClick={()=>{navigator.clipboard.writeText(link.href).then(()=>{setCopied(true);setCopyError(false);},()=>setCopyError(true));}}>{translateUi(copied?'초대 링크 복사됨':'초대 링크 복사')}</button><button onClick={onLeave}>{translateUi(online.room?.joined&&online.room.variant&&!ended?'기권하고 나가기':'나가기')}</button>{translateUi(copyError&&<input readOnly aria-label={translateUi("초대 링크")} value={link.href} onFocus={e=>e.target.select()}/ >)}{translateUi(online.error&&<p role="alert">{translateUi(online.error)}</p>)}</section>;
+  const ko=useLocale()==='ko';
+  const t=(kr:string,en:string)=>ko?kr:en;
+  const [confirming,setConfirming]=useState(false);
+  const {session,room,connected,busy,error}=online;
+  const active=!!room?.variant && !ended;
+  useEffect(()=>setConfirming(false),[active,room?.round,session?.id]);
+  if(!session)return null;
+  const rules=room?.rules??standard;
+  const status=!connected?t('재연결 중','Reconnecting'):busy?t('전송 중','Sending'):t('연결됨','Connected');
+  const draft=rules.draft==='ban'
+    ? translateUi(rules.banScope==='global'?'글로벌 밴':'상대만 밴')+' × '+(rules.banCount??1)
+    : translateUi(rules.draft==='random'?'전체 랜덤':'자유 선택');
+  return <section className="online-banner" aria-label={t('온라인 방 정보','Online room')}>
+    <span className="room-signal" role="status" data-connected={connected}>
+      {connected?<Wifi/>:<WifiOff/>}{status}
+    </span>
+    <RoomInvite id={session.id}/>
+    {active && confirming ? <div className="room-leave-check" onKeyDown={e=>{if(e.key==='Escape')setConfirming(false)}}>
+      <strong>{t('기권하고 방을 나갈까요?','Resign and leave?')}</strong>
+      <button autoFocus onClick={()=>setConfirming(false)}><X/>{t('취소','Cancel')}</button>
+      <button className="room-exit" disabled={busy||!connected} onClick={onLeave}>{translateUi('기권하고 나가기')}</button>
+    </div> : <>
+      <span className="room-side"><i data-side={session.color}/>{session.color==='w'?t('나 · 백','You · White'):t('나 · 흑','You · Black')}</span>
+      <span><Clock3/>{rules.minutes?rules.minutes+(ko?'분 + ':' min + ')+rules.increment+(ko?'초':'s'):translateUi('무제한')}</span>
+      <span>{draft}</span>
+      <button className="room-exit" disabled={busy} onClick={()=>active?setConfirming(true):onLeave()}>
+        <LogOut/>{translateUi(active?'기권하고 나가기':'나가기')}
+      </button>
+    </>}
+    {error&&<p role="alert">{translateUi(error)}</p>}
+  </section>;
 }
 export function OnlineQuiz({online}:{online:OnlineController}){
  const q=online.room?.quiz;const [answer,setAnswer]=useState(''),[seconds,setSeconds]=useState(5);
@@ -58,26 +112,10 @@ export function OnlineWaitingRoom({online,onLeave}:{online:OnlineController;onLe
   const t=(kr:string,en:string)=>ko?kr:en;
   const [rules,setRules]=useState(standard);
   const [choice,setChoice]=useState<'w'|'b'>('w');
-  const [copied,setCopied]=useState('');
-  const [fallback,setFallback]=useState('');
   const {room,session,connected,busy,error}=online;
   const host=room?.hostColor===session?.color;
   const editing=!!room && host && !room.colorsChosen;
   const hostSide=room?.colorsChosen ? room.hostColor : editing ? choice : null;
-  const link=new URL(location.href);
-  link.search='';
-  link.searchParams.set('room',session?.id??'');
-  async function copy(value:string){
-    try{
-      await navigator.clipboard.writeText(value);
-      setCopied(value);setFallback('');
-    }catch{setCopied('');setFallback(value);}
-  }
-  useEffect(()=>{
-    if(!copied)return;
-    const timer=setTimeout(()=>setCopied(''),2000);
-    return ()=>clearTimeout(timer);
-  },[copied]);
   const assigned=room?.rules??standard;
   const sideName=(white:boolean)=>white?t('백 · 선공','White · First'):t('흑 · 후공','Black · Second');
   function seat(isHost:boolean){
@@ -99,13 +137,7 @@ export function OnlineWaitingRoom({online,onLeave}:{online:OnlineController;onLe
       <h1 id="waiting-title">{t('온라인 대기실','Online lobby')}</h1>
       <span role="status"><Users/>{room?(room.joined?'2 / 2':'1 / 2'):'…'}</span>
     </div>
-    <div className="waiting-invite">
-      {session && <button onClick={()=>copy(session.id)}>
-        {t('방 코드','Room code')} <b>{session.id}</b>{copied===session.id?<Check/>:<Copy/>}
-      </button>}
-      <button onClick={()=>copy(link.href)}><Link2/>{translateUi(copied===link.href?'초대 링크 복사됨':'초대 링크 복사')}</button>
-      {fallback && <input key={fallback} readOnly autoFocus aria-label={t('복사할 초대 정보','Invitation to copy')} value={fallback} onFocus={e=>e.target.select()} onClick={e=>e.currentTarget.select()}/>}
-    </div>
+    {session && <RoomInvite id={session.id}/>}
     <div className="waiting-stage">
       {seat(true)}
       <div className="waiting-center">

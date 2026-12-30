@@ -71,7 +71,6 @@
   padding-block: 18px 22px;
   max-width: 1792px;
 }
-.app-shell.is-playing .online-banner { margin: 0 0 12px; }
 .app-shell.is-playing .game-layout {
   flex: 1;
   min-height: 0;
