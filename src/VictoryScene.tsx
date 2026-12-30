@@ -1,40 +1,49 @@
 import { translateUi, useLocale } from './i18n';
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
-import { Crown, Handshake, X } from 'lucide-react';
+import { ChartNoAxesCombined, Crown, Handshake, Shield, Swords, X } from 'lucide-react';
 import CivilizationIcon, { hasCivilizationIcon } from './CivilizationIcon';
-import { civilizations, civilizationAppearance } from './civilizations';
+import { civilizations } from './civilizations';
+import { civilizationMedia } from './civilizationMedia';
 import type { Players } from './game';
-import palettes from '../scripts/piece-palettes.json';
+import { categories, skills, type Loadouts } from './draft';
+import SkillSymbol from './SkillSymbol';
 import './victoryScene.css';
 
-function Wing({ metal }: { metal: string }) {
-  const tips = [[12,10],[14,45],[23,80],[40,113],[62,144],[89,170],[121,190],[155,201]];
-  return <g className="victory-wing">
-    {translateUi(tips.map(([x,y],i) => {
-      const rootX = 248-i*2, rootY = 115+i*6;
-      return <g key={i} className="victory-feather" style={{ '--feather-delay': `${.16+i*.055}s` } as CSSProperties}>
-        <path d={`M${rootX} ${rootY} C${rootX-58} ${rootY-35} ${x+45} ${y+36} ${x} ${y} Q${x+7} ${y+39} ${x+38} ${y+55} Q${rootX-39} ${rootY+34} ${rootX} ${rootY+11}Z`} fill={`url(#${metal})`} stroke="#231d2e" strokeWidth="2"/>
-        <path d={`M${rootX-6} ${rootY+5} Q${x+69} ${y+63} ${x+10} ${y+13}`} fill="none" stroke="#fff4d5" strokeOpacity=".66" strokeWidth="1.6"/>
-      </g>;
-    }))}
-    <path d="M254 114Q222 85 185 87L201 115 175 118 208 142 189 147Q217 175 254 165Z" fill={`url(#${metal})`} stroke="#fff0c3" strokeOpacity=".65" strokeWidth="1.5"/>
-  </g>;
+function LaurelBranches() {
+  const leaves = [[84,112,3],[87,150,-10],[98,185,-22],[116,218,-32],
+    [140,248,-43],[170,274,-54],[205,296,-63],[244,313,-71],[284,325,-77]];
+  return <svg className="victory-laurel" viewBox="0 0 920 360" aria-hidden="true" fill="currentColor">
+    {[false,true].map(mirror=><g key={String(mirror)} transform={mirror?'translate(920 0) scale(-1 1)':undefined}>
+      <g className="victory-branch">
+        <path d="M84 74C73 239 223 335 384 338" fill="none" stroke="currentColor" strokeWidth="3"/>
+        <path d="M84 96Q57 54 88 8Q104 55 84 96"/>
+        {leaves.map(([x,y,a])=>
+          <g key={x} transform={`translate(${x} ${y}) rotate(${a}) scale(.87)`}>
+            <path d="M-2 0Q-39 -8 -44 -64Q-10 -44 -2 0M3 -1Q3 -41 40 -68Q37 -24 3 -1"/>
+            <path opacity=".3" fill="#fff" d="M-2 0L-44 -64Q-10 -44 -2 0M3 -1L40 -68Q37 -24 3 -1"/>
+          </g>)}
+      </g>
+    </g>)}
+  </svg>;
 }
-export default function VictoryScene({ winner, players, detail, onNew, onAnalyze, perspective, delay=0 }: {
-  winner: Color | null; players: Players; perspective?: Color; delay?:number; detail: string; onAnalyze?: () => void; onNew: () => void;
+
+export default function VictoryScene({ winner, players, detail, onNew, onAnalyze, perspective, delay=0, actions, loadouts }: {
+  winner: Color | null; players: Players; perspective?: Color; delay?:number; detail: string;
+  actions: number; loadouts: Loadouts | null; onAnalyze?: () => void; onNew: () => void;
 }) {
   const ko = useLocale() === 'ko';
-  const metal = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [dismissed, setDismissed] = useState(false);
-  const defeated=!!winner && !!perspective && winner!==perspective;
-  const side=winner ? perspective??winner : null;
-  const civilization = side ? players[side] : null;
-  const name = civilization ? civilizations.find(c => c.id === civilization)!.name : '';
-  const paletteMap: Record<string, Record<Color, { fill: string; accent?: string; ornament?: string }>> = palettes;
-  const palette = civilization && side ? paletteMap[civilizationAppearance[civilization]]?.[side] : null;
-  const accent = palette?.ornament ?? palette?.accent ?? '#e8ce91';
+  const result = !winner ? 'draw' : perspective && winner !== perspective ? 'defeat' : 'victory';
+  const Icon = result==='draw' ? Handshake : result==='defeat' ? Swords : Crown;
+  const title = result==='draw' ? (ko?'무승부':'Draw') : result==='defeat' ? (ko?'패배':'Defeat') : (ko?'승리':'Victory');
+  const sides = (['w','b'] as const).map(color=>{
+    const id = players[color];
+    const civ = civilizations.find(c=>c.id===id)!;
+    return {color,id,name:ko?civ.name:civ.english,background:civilizationMedia[id]?.background};
+  });
+  const headline = winner && !perspective ? (ko ? (winner==='w'?'백 승리':'흑 승리') : (winner==='w'?'White wins':'Black wins')) : title;
   useEffect(() => {
     const element = dialog.current;
     const previous = document.activeElement as HTMLElement | null;
@@ -45,28 +54,55 @@ export default function VictoryScene({ winner, players, detail, onNew, onAnalyze
   }, [delay]);
   const close = () => { dialog.current?.close(); setDismissed(true); };
   if (dismissed) return null;
-  return <dialog ref={dialog} className={`victory-scene ${defeated?'is-defeat':winner ? '' : 'is-draw'}`} style={{ '--victory-accent': accent } as CSSProperties}
+  return <dialog ref={dialog} className="victory-scene" data-result={result}
     aria-labelledby="victory-heading" aria-describedby="victory-detail" onCancel={event => { event.preventDefault(); close(); }}>
-    <button className="victory-close" onClick={close} aria-label={translateUi("승패 연출 닫고 보드 보기")}><X size={24}/></button>
     <div className="victory-content">
-      <div className="victory-crest" aria-hidden="true">
-        {defeated&&<svg className="defeat-laurels" viewBox="-200 -90 400 180">
-          {[-1,1].map(s=><g key={s} transform={`scale(${s} 1)`}>
-            <g className="defeat-branch">
-              <path d="M22 55Q94 48 109 -36" stroke="currentColor" strokeWidth="2" fill="none"/>
-              {Array.from({length:8},(_,i)=><path key={i} transform={`rotate(${-i*9} 12 -46)`} d="M39 51Q32 37 41 22Q47 38 39 51Q52 48 67 59Q45 61 39 51" fill="currentColor"/>)}
-            </g>
-          </g>)}
-        </svg>}
-        <div className="victory-halo"/>{translateUi(!defeated && winner && <><div className="victory-burst"/><div className="victory-shock-ring"/></>)}
-        {translateUi(!defeated && winner && <svg className="victory-wings" viewBox="0 0 600 260"><defs><linearGradient id={metal} x1="0" y1="0" x2=".3" y2="1"><stop stopColor="#fff6da"/><stop offset=".28" stopColor="currentColor"/><stop offset=".52" stopColor="#fff0c4"/><stop offset=".67" stopColor="currentColor"/><stop offset="1" stopColor="#504052"/></linearGradient></defs><Wing metal={metal}/><g transform="translate(600 0) scale(-1 1)"><Wing metal={metal}/></g></svg>)}
-        <div className="victory-emblem">{translateUi(civilization && side && hasCivilizationIcon(civilization) ? <CivilizationIcon civilization={civilization} color={side} size={120}/> : winner ? <Crown size={86}/> : <Handshake size={76}/>)}</div>
-        {translateUi(!defeated && winner && <div className="victory-particles">{translateUi(Array.from({length:20},(_,i)=><i key={i} style={{ '--angle': `${i*18}deg`, '--delay': `${.3+(i%5)*.12}s`, '--distance': `${110+(i%4)*27}px` } as CSSProperties}/>))}</div>)}
+      <button className="victory-close" onClick={close} aria-label={translateUi("승패 연출 닫고 보드 보기")}><X size={36}/></button>
+      {sides.map(({color,id,name,background})=>
+        <section key={color} className="victory-side" data-color={color} data-outcome={!winner?'draw':color===winner?'won':'lost'}>
+          <img className="victory-art" src={background || '/media/ai-ranks/easy.webp'} alt=""/>
+          <div className="victory-banner">
+            <svg className="victory-standard" viewBox="0 0 480 1160" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M1 0V1010L240 1156 479 1010V0" fill="var(--cloth)" stroke="currentColor" strokeWidth="3"/>
+              <path d="M15 0V1001L240 1138 465 1001V0M25 0V995L240 1126 455 995V0" fill="none" stroke="currentColor" strokeOpacity=".7" strokeWidth="2"/>
+              <path d="M25 89L240 180 455 89M25 107L240 198 455 107" fill="none" stroke="currentColor" strokeWidth="2" opacity=".65"/>
+              <path d="M25 107l215 91 215-91-215 104Z M240 205l12 23-12 23-12-23Z" fill="currentColor"/>
+              <path d="M25 995v-85l14 77 103 66ZM455 995v-85l-14 77-103 66ZM240 1126l-74-45 74 28 74-28Z" fill="currentColor"/>
+              <path d="M240 1017l18 34-18 34-18-34Z" fill="none" stroke="currentColor" strokeWidth="3"/>
+              <path d="M240 1034l9 17-9 17-9-17Z" fill="currentColor"/>
+            </svg>
+            <div className="victory-emblem">
+              {color===winner && <Crown className="victory-crown" size={54} aria-label={ko?'승자':'Winner'}/>}
+              {hasCivilizationIcon(id)?<CivilizationIcon civilization={id} color={color} size={188}/>:<Shield size={120}/>}
+            </div>
+            <span>{color==='w'?(ko?'백 진영':'White'):(ko?'흑 진영':'Black')}{perspective===color && (ko?' · 나':' · You')}</span>
+            <h3>{name}</h3>
+            {loadouts && <div className="victory-loadout">
+              {categories.map(({id:category})=>{
+                const card=skills[id][category].find(s=>s.id===loadouts[color][category]);
+                return card && <div key={category} title={translateUi(card.name)} aria-label={translateUi(card.name)} role="img">
+                  <SkillSymbol skill={card} civilization={id} color={color}/>
+                </div>;
+              })}
+            </div>}
+          </div>
+        </section>)}
+      <div className="victory-summary">
+        <div className="victory-crest" lang={ko?'ko':'en'}>
+          <LaurelBranches/>
+          <Icon aria-hidden="true" size={88} strokeWidth={1.45}/>
+          <h2 id="victory-heading" data-long={ko ? headline.length>2 : headline.length>7}>{headline}</h2>
+          <div className="victory-ribbon" aria-hidden="true">{ko?result.toUpperCase():'CIVILIZATION CHESS'}</div>
+        </div>
+        <div className="victory-score">{!winner?'½  –  ½':winner==='w'?'1  –  0':'0  –  1'}</div>
+        <p id="victory-detail">{translateUi(detail)}</p>
+        <small>{ko?`총 ${actions}행동`:`${actions} ${actions===1?'action':'actions'}`}</small>
       </div>
-      <div className="victory-copy"><span className="victory-kicker">{defeated?(ko?(side==='w'?'백 진영 · DEFEAT':'흑 진영 · DEFEAT'):'DEFEAT'):translateUi(winner ? `${winner === 'w' ? '백' : '흑'} 진영 · VICTORY` : 'DRAW')}</span>
-        <h2 id="victory-heading">{defeated?(ko?`${name} 패배`:`${translateUi(name)} defeated`):translateUi(winner ? `${name} 승리` : '무승부')}</h2><p id="victory-detail">{translateUi(detail)}</p>
+      <div className="victory-actions">
+        {onAnalyze && <button onClick={()=>{close();onAnalyze();}}><ChartNoAxesCombined/>{ko?'분석하기':'Analyze game'}</button>}
+        <button onClick={() => { close(); onNew(); }}><Swords/>{translateUi("다시 대전")}</button>
+        <button onClick={close}>{translateUi("보드 보기")}</button>
       </div>
-      <div className="victory-actions">{onAnalyze && <button onClick={()=>{close();onAnalyze();}}>{ko?'분석하기':'Analyze game'}</button>}<button onClick={() => { close(); onNew(); }}>{translateUi("다시 대전")}</button><button onClick={close}>{translateUi("보드 보기")}</button></div>
     </div>
   </dialog>;
 }

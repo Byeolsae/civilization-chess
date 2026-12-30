@@ -223,6 +223,7 @@
   "{0} 승": "{0} wins",
   "흑": "Black",
   "무승부": "Draw",
+  "양측이 무승부에 합의했습니다.": "Both sides agreed to a draw.",
   "{0} {1}. 기물·위치·스킬 상태에 따른 간이 평가이며 승률이 아닙니다.": "{0} {1}. A rough evaluation of material, position, and skills; not a win probability.",
   "백 우세": "White advantage",
   "흑 우세": "Black advantage",
