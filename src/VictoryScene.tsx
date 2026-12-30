@@ -8,7 +8,6 @@ import { civilizationMedia } from './civilizationMedia';
 import type { Players } from './game';
 import { categories, skills, type Loadouts } from './draft';
 import SkillSymbol from './SkillSymbol';
-import VictoryStandard from './VictoryStandard';
 import './victoryScene.css';
 
 function LaurelBranches() {
@@ -63,7 +62,15 @@ export default function VictoryScene({ winner, players, detail, onNew, onAnalyze
         <section key={color} className="victory-side" data-color={color} data-outcome={!winner?'draw':color===winner?'won':'lost'}>
           <img className="victory-art" src={background || '/media/ai-ranks/easy.webp'} alt=""/>
           <div className="victory-banner">
-            <VictoryStandard right={color==='b'}/>
+            <svg className="victory-standard" viewBox="0 0 480 1160" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M1 0V1010L240 1156 479 1010V0" fill="var(--cloth)" stroke="currentColor" strokeWidth="3"/>
+              <path d="M15 0V1001L240 1138 465 1001V0M25 0V995L240 1126 455 995V0" fill="none" stroke="currentColor" strokeOpacity=".7" strokeWidth="2"/>
+              <path d="M25 89L240 180 455 89M25 107L240 198 455 107" fill="none" stroke="currentColor" strokeWidth="2" opacity=".65"/>
+              <path d="M25 107l215 91 215-91-215 104Z M240 205l12 23-12 23-12-23Z" fill="currentColor"/>
+              <path d="M25 995v-85l14 77 103 66ZM455 995v-85l-14 77-103 66ZM240 1126l-74-45 74 28 74-28Z" fill="currentColor"/>
+              <path d="M240 1017l18 34-18 34-18-34Z" fill="none" stroke="currentColor" strokeWidth="3"/>
+              <path d="M240 1034l9 17-9 17-9-17Z" fill="currentColor"/>
+            </svg>
             <div className="victory-emblem">
               {color===winner && <Crown className="victory-crown" size={54} aria-label={ko?'승자':'Winner'}/>}
               {hasCivilizationIcon(id)?<CivilizationIcon civilization={id} color={color} size={188}/>:<Shield size={120}/>}
