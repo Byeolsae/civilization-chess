@@ -1,12 +1,13 @@
-import { ArrowLeft, KeyRound, Castle } from 'lucide-react';
+import { ArrowLeft, KeyRound, Castle, Check, Copy, Crown, Link2, Users, Swords } from 'lucide-react';
 import { civilizationMedia } from './civilizationMedia';
 import RuleOptions from './RuleOptions';
 import {standard} from './matchRules';
 import { SphinxRiddle } from './SphinxRiddle';
-import { translateUi } from './i18n';
+import { translateUi, useLocale } from './i18n';
 import { useEffect,useState } from 'react';
 import type { OnlineController } from './useOnlineRoom';
 import './online.css';
+import './waitingRoom.css';
 export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>void}){
  const [code,setCode]=useState(()=>new URL(location.href).searchParams.get('room')??'');
  return <section className="online-lobby room-entry" aria-labelledby="room-heading">
@@ -52,10 +53,85 @@ export function OnlineQuiz({online}:{online:OnlineController}){
  return <div className="online-quiz-backdrop"><section role="dialog" aria-modal="true" aria-label={translateUi("스핑크스의 질문")} className="online-quiz"><SphinxRiddle seconds={seconds}/>{translateUi(q.color===online.session?.color?<form onSubmit={e=>{e.preventDefault();void online.send({kind:'answer',answer:Number(answer)});}}><strong className="sphinx-question">{translateUi(q.question)} = ?</strong><input autoFocus inputMode="numeric" aria-label={translateUi("정답")} value={answer} onChange={e=>setAnswer(e.target.value.replace(/\D/g,''))}/><button className="primary-button" disabled={!answer||online.busy||seconds===0}>{translateUi("정답 제출")}</button></form>:<p>{translateUi("상대가 문제를 풀고 있어요.")}</p>)}</section></div>;
 }
 
-export function OnlineWaitingRoom({online}:{online:OnlineController}){
- const [rules,setRules]=useState(standard);
- const [choice,setChoice]=useState<'w'|'b'>('w');
- const room=online.room,session=online.session;
- const host=room?.hostColor===session?.color;
- return <section className="online-lobby"><span className="eyebrow">MATCH LOBBY</span><h1>{translateUi(!room?'대기실 연결 중…':!room.colorsChosen?'흑백을 선택하세요':'친구의 입장을 기다리고 있어요')}</h1>{translateUi(room&&!room.colorsChosen ? host ? <><p>{translateUi("내 색을 선택하면 상대는 반대 색으로 배정됩니다. 백이 먼저 둡니다.")}</p><div className="online-color-options">{translateUi((['w','b'] as const).map(color=><button key={color} aria-pressed={choice===color} disabled={online.busy||!online.connected} onClick={()=>setChoice(color)}><span aria-hidden="true">{translateUi(color==='w'?'♔':'♚')}</span><strong>{translateUi(color==='w'?'백 · 선공':'흑 · 후공')}</strong></button>))}</div><RuleOptions value={rules} onChange={setRules}/><button className="primary-button" disabled={online.busy||!online.connected} onClick={()=>void online.send({kind:'color',color:choice,rules})}>{translateUi("색 확정")}</button></>:<p>{translateUi("방장이 흑백을 선택하고 있어요. 선택이 끝나면 내 색이 표시됩니다.")}</p>:<p>{translateUi("위의 초대 링크나 방 코드를 공유하세요. 두 명이 입장하면 문명 선택이 시작됩니다.")}</p>)}</section>;
+export function OnlineWaitingRoom({online,onLeave}:{online:OnlineController;onLeave:()=>void}){
+  const ko=useLocale()==='ko';
+  const t=(kr:string,en:string)=>ko?kr:en;
+  const [rules,setRules]=useState(standard);
+  const [choice,setChoice]=useState<'w'|'b'>('w');
+  const [copied,setCopied]=useState('');
+  const [fallback,setFallback]=useState('');
+  const {room,session,connected,busy,error}=online;
+  const host=room?.hostColor===session?.color;
+  const editing=!!room && host && !room.colorsChosen;
+  const hostSide=room?.colorsChosen ? room.hostColor : editing ? choice : null;
+  const link=new URL(location.href);
+  link.search='';
+  link.searchParams.set('room',session?.id??'');
+  async function copy(value:string){
+    try{
+      await navigator.clipboard.writeText(value);
+      setCopied(value);setFallback('');
+    }catch{setCopied('');setFallback(value);}
+  }
+  useEffect(()=>{
+    if(!copied)return;
+    const timer=setTimeout(()=>setCopied(''),2000);
+    return ()=>clearTimeout(timer);
+  },[copied]);
+  const assigned=room?.rules??standard;
+  const sideName=(white:boolean)=>white?t('백 · 선공','White · First'):t('흑 · 후공','Black · Second');
+  function seat(isHost:boolean){
+    const mine=room && host===isHost;
+    const present=room && (isHost||room.joined);
+    const white=hostSide && (isHost===(hostSide==='w'));
+    return <div className="waiting-seat" data-side={white===null?'pending':white?'white':'black'}>
+      <div className="waiting-pennant">
+        <small>{isHost?t('방장','Host'):t('참가자','Guest')}</small>
+        <Crown aria-hidden/>
+        <strong>{!room?'…':!present?t('입장 대기','Waiting'):mine?t('나','You'):t('상대','Opponent')}</strong>
+        <span>{white===null?t('진영 미정','Unassigned'):sideName(white)}</span>
+      </div>
+    </div>;
+  }
+  return <section className="online-lobby room-wait" aria-labelledby="waiting-title">
+    <div className="waiting-top">
+      <button onClick={onLeave} disabled={busy}><ArrowLeft/>{translateUi('나가기')}</button>
+      <h1 id="waiting-title">{t('온라인 대기실','Online lobby')}</h1>
+      <span role="status"><Users/>{room?(room.joined?'2 / 2':'1 / 2'):'…'}</span>
+    </div>
+    <div className="waiting-invite">
+      {session && <button onClick={()=>copy(session.id)}>
+        {t('방 코드','Room code')} <b>{session.id}</b>{copied===session.id?<Check/>:<Copy/>}
+      </button>}
+      <button onClick={()=>copy(link.href)}><Link2/>{translateUi(copied===link.href?'초대 링크 복사됨':'초대 링크 복사')}</button>
+      {fallback && <input key={fallback} readOnly autoFocus aria-label={t('복사할 초대 정보','Invitation to copy')} value={fallback} onFocus={e=>e.target.select()} onClick={e=>e.currentTarget.select()}/>}
+    </div>
+    <div className="waiting-stage">
+      {seat(true)}
+      <div className="waiting-center">
+        {editing ? <>
+          <h2>{t('내 진영 선택','Choose your side')}</h2>
+          <div className="waiting-colors">
+            {(['w','b'] as const).map(color=><button key={color} disabled={busy||!connected} aria-pressed={choice===color}
+              onClick={()=>setChoice(color)}><i data-color={color}/>{sideName(color==='w')}{choice===color&&<Check/>}</button>)}
+          </div>
+          <RuleOptions value={rules} onChange={setRules}/>
+          <button className="waiting-confirm" disabled={busy||!connected}
+            onClick={()=>void online.send({kind:'color',color:choice,rules})}>
+            <Swords/>{t('진영과 규칙 확정','Confirm side and rules')}
+          </button>
+        </> : <div className="waiting-message">
+          <Swords/>
+          <h2>{!room?t('대기실 연결 중…','Connecting…'):room.colorsChosen?t('상대 입장 대기 중','Waiting for opponent'):t('방장 선택 중','Waiting for the host')}</h2>
+          {room?.colorsChosen && <strong>
+            {assigned.minutes?assigned.minutes+' + '+assigned.increment:translateUi('무제한')} · {translateUi(assigned.draft==='ban'?(assigned.banScope==='global'?'글로벌 밴':'상대만 밴'):assigned.draft==='random'?'전체 랜덤':'자유 선택')}
+            {assigned.draft==='ban'&&' × '+(assigned.banCount??1)}
+          </strong>}
+          {room && <p>{room.colorsChosen?t('초대 링크나 방 코드를 공유하세요. 상대가 입장하면 자동으로 시작합니다.','Share the invite link or room code. Play starts when your opponent joins.'):t('방장이 진영과 규칙을 확정하면 자동으로 시작합니다.','Play starts once the host confirms the sides and rules.')}</p>}
+        </div>}
+        {error ? <p role="alert">{translateUi(error)}</p> : (busy||!connected) && <p role="status">{translateUi(busy?'전송 중…':'연결 복구 중…')}</p>}
+      </div>
+      {seat(false)}
+    </div>
+  </section>;
 }

@@ -1,0 +1,61 @@
+.app-shell:has(.online-lobby.room-wait)::before {
+  background:linear-gradient(#06132299,#081321c9 45%,#07111ef7),url(/media/greece/background-clear-v1.webp) center/cover;
+  filter:blur(3px);
+}
+.app-shell .online-lobby.room-wait:not(.room-entry) {
+  --gold:#f3cf8f;max-width:none;width:80vw;margin:1vh auto 0;padding:0;
+  border:0;background:none;color:#fff4df;text-align:center;font-size:2vh;
+}
+.room-wait button {background:none;border:0;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:1vh;font:inherit}
+.room-wait button:enabled:hover {color:var(--gold)}
+.room-wait button:disabled {cursor:default}
+.room-wait button:focus-visible {outline:2px solid #fff;outline-offset:3px}
+.room-wait svg {width:2.4vh;height:2.4vh}
+.waiting-top {display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;padding:1vh 0 2vh;border-bottom:1px solid #d5bc8955}
+.waiting-top h1 {font-size:4.2vh;line-height:1.2;margin:0}
+.waiting-top button {justify-self:start}
+.waiting-top span {justify-self:end;display:flex;gap:1vh;align-items:center;color:var(--gold)}
+.waiting-invite {display:flex;align-items:center;justify-content:center;gap:1vw;margin:1.6vh 0;position:relative}
+.waiting-invite button {font-size:1.9vh;padding:.5vh 1vw;color:#e4edf9}
+.waiting-invite button+button {border-left:1px solid #ffe4ab66;color:var(--gold)}
+.waiting-invite b {font-size:2.5vh;letter-spacing:.14em;color:white}
+.waiting-invite input {position:absolute;top:100%;width:36vw;background:#091524;color:white;border:1px solid var(--gold);z-index:2;padding:1vh}
+.waiting-stage {display:grid;grid-template-columns:18vw 38vw 18vw;gap:3vw;align-items:start;min-height:62vh}
+.waiting-seat {filter:drop-shadow(0 1.6vh 2vh #0006);border-top:.65vh solid #edca88;margin-top:3vh}
+.waiting-pennant {
+  height:50vh;clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%);
+  background:linear-gradient(100deg,#0002,transparent 28%,#fff1 47%,#0001 90%),linear-gradient(#1b3650,#0a1929);
+  position:relative;display:flex;flex-direction:column;align-items:center;padding-top:5vh;
+  color:#fff1cd;transition:color .25s;
+}
+.waiting-seat[data-side=white] .waiting-pennant {background:linear-gradient(100deg,#c8b99a,#fff4d9 35%,#e0d1b3 85%,#b4a380);color:#322719}
+.waiting-seat[data-side=black] .waiting-pennant {background:linear-gradient(105deg,#07101e,#222f41 37%,#080e1a)}
+.waiting-pennant::before {content:"";position:absolute;inset:0 6%;border-inline:1px solid currentColor;opacity:.3}
+.room-wait .waiting-pennant small {color:inherit;font-size:2vh;letter-spacing:.14em}
+.waiting-pennant svg {width:10vh;height:10vh;stroke-width:1.15;margin:4vh 0 3vh}
+.waiting-pennant strong {font-size:3.6vh}
+.waiting-pennant span {padding-top:1.4vh;margin-top:1.6vh;border-top:1px solid #ac9257aa;width:60%}
+.waiting-center {padding:2vh 2vw;background:linear-gradient(90deg,transparent,#081421bf 15%,#081421bf 85%,transparent);align-self:stretch}
+.waiting-center h2 {font-size:2.5vh;margin:0 0 1.3vh}
+.waiting-colors {display:flex;gap:.6vw}
+.waiting-colors button {flex:1;height:5.4vh;background:#0915228c;border:1px solid #ffffff47;position:relative}
+.waiting-colors button[aria-pressed=true] {border-color:var(--gold);color:var(--gold);background:#d6aa551a}
+.waiting-colors svg {position:absolute;right:1vh}
+.waiting-colors i {border:1px solid #ffe4aa99;background:#091422;width:2vh;height:2vh;border-radius:50%}
+.waiting-colors i[data-color=w] {background:#fff4d8}
+.room-wait .rule-options fieldset {margin:1.6vh 0;gap:.35vw;min-width:0}
+.room-wait .rule-options legend {font-size:1.85vh;margin-bottom:.75vh}
+.room-wait .rule-options fieldset button:not(.ai-rank) {font-size:1.85vh;padding:0;height:4.35vh;border-radius:0}
+.room-wait .rule-options fieldset button:not(.ai-rank)[aria-pressed=true] {background:#ead09d;color:#101e30}
+.room-wait .rule-options p {font-size:1.75vh;margin:1.4vh 0}
+.room-wait .rule-options .ban-count {display:flex;align-items:center}
+.room-wait .rule-options .ban-count legend {margin-bottom:0}
+.room-wait .waiting-confirm {margin:2vh auto 0;background:#edca89;color:#112037;width:21vw;height:5.6vh;font-weight:750}
+.room-wait .waiting-confirm:enabled:hover {color:#101829;background:#ffe1a5}
+.waiting-confirm:disabled {opacity:.5}
+.waiting-message {display:grid;justify-items:center;align-content:center;min-height:44vh;gap:2vh}
+.waiting-message>svg {width:7vh;height:7vh;color:var(--gold);stroke-width:1.3}
+.waiting-message h2 {font-size:3.5vh}
+.waiting-message strong,.waiting-center [role=status] {color:var(--gold)}
+.waiting-message p {max-width:26vw;word-break:keep-all;line-height:1.7;color:#d4dfeb}
+.waiting-center [role=alert] {color:#ffb6a5}
