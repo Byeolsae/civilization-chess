@@ -1,4 +1,4 @@
-import MatchDecision from './MatchDecision';
+import MatchDecision, { MatchOffer } from './MatchDecision';
 import PromotionDialog from './PromotionDialog';
 import TerrainPlacement, { TerrainOutline } from './TerrainPlacement';
 import { turnLabel } from './turnNotation';
@@ -26,9 +26,9 @@ import EvaluationBar from './EvaluationBar';
 import { useOnlineRoom } from './useOnlineRoom';
 import { OnlineLobby, OnlineBanner, OnlineQuiz, OnlineWaitingRoom } from './OnlineLobby';
 import { completeDraft, skills } from './draft';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
-import { ArrowRight, ArrowLeftRight, Crown, RotateCcw, Swords, X } from 'lucide-react';
+import { ArrowRight, ArrowLeftRight, Crown, RotateCcw, Swords } from 'lucide-react';
 import SkillDial from './SkillDial';
 import { civilizations, colorNames, decodeMatch, encodeMatch, agreedDraw, gameStatus, legalMoves, opposite, pieceNames, playMove, STORAGE_KEY, type Civilization, type Players, type Promotion } from './game';
 
@@ -59,19 +59,6 @@ type DragSession = { pointerId: number; from: Square; type: PieceSymbol; color: 
 type DragVisual = { from: Square; type: PieceSymbol; color: Color; x: number; y: number; size: number; over: Square | null };
 
 const getCivilization = (id: Civilization) => civilizations.find(c => c.id === id)!;
-
-function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-  return <dialog ref={ref} className="modal" onCancel={onClose} aria-labelledby="modal-title">
-    <div className="modal-heading"><h2 id="modal-title">{translateUi(title)}</h2><button className="icon-button" onClick={onClose} aria-label={translateUi("닫기")}><X size={20} /></button></div>
-    {translateUi(children)}
-  </dialog>;
-}
 
 export default function App() {
   const online = useOnlineRoom();
@@ -730,18 +717,17 @@ function GameSession({online,practice,onReset,onExit}: {
     {promotion && !quiz && <PromotionDialog flipped={flipped} board={boardRef} {...promotion} color={game.turn()} civilization={players[game.turn()]}
       skill={game instanceof AbilityGame ? game.loadouts[game.turn()].piece : undefined}
       onClose={()=>setPromotion(null)} onChoose={type=>commit(promotion.from,promotion.to,type)}/>}
-    {settings.mode==='online' && online.room?.rematch && !confirm && <Modal title={translateUi('온라인 재대전')} onClose={()=>{void online.send({kind:'rematch-answer',accept:false});}}>
-      <p>{translateUi(online.room.rematch.color===online.session?.color?'상대의 재대전 수락을 기다리고 있습니다.':'상대가 재대전을 요청했습니다.')}</p>
-      <p><strong>{translateUi(online.room.rematch.mode==='loadouts'?'같은 문명 · 같은 스킬':'같은 문명 · 스킬 다시 선택')}</strong></p>
-      <p className="muted">{translateUi('두 참가자가 동의하면 현재 대전을 초기화합니다. 흑백과 방은 유지됩니다.')}</p>
-      <div className="modal-actions"><button className="secondary-button" disabled={online.busy||!online.connected} onClick={()=>void online.send({kind:'rematch-answer',accept:false})}>{translateUi(online.room.rematch.color===online.session?.color?'요청 취소':'거절')}</button>{online.room.rematch.color!==online.session?.color&&<button className="primary-button" disabled={online.busy||!online.connected} onClick={()=>void online.send({kind:'rematch-answer',accept:true})}>{translateUi('수락하고 재대전')}</button>}</div>
-      {online.error&&<p role="alert">{translateUi(online.error)}</p>}
-    </Modal>}
-    {!status.over && (draw||incoming) && <Modal title={draw==='rejected'?(ko?'AI가 거절했습니다':'AI declined'):incoming||settings.mode==='local'?(ko?'무승부를 수락할까요?':'Accept a draw?'):(ko?'무승부를 제안할까요?':'Offer a draw?')} onClose={()=>incoming?answerDraw(false):setDraw(null)}>
-      {settings.mode==='local'&&<p>{translateUi(colorNames[opposite(game.turn())])}{ko?' 플레이어가 결정해 주세요.':' to decide.'}</p>}
-      <div className="modal-actions"><button className="secondary-button" onClick={()=>incoming?answerDraw(false):setDraw(null)}>{incoming||settings.mode==='local'?(ko?'거절':'Decline'):(ko?'돌아가기':'Back')}</button>
-      {draw!=='rejected'&&<button className="primary-button" disabled={online.busy} onClick={()=>answerDraw(true)}>{incoming||settings.mode==='local'?(ko?'수락':'Accept'):(ko?'제안':'Offer')}</button>}</div>
-    </Modal>}
+    {settings.mode==='online' && online.room?.rematch && !confirm && <MatchOffer
+      mode={online.room.rematch.color===online.session?.color?'rematch-wait':'rematch-reply'}
+      players={players} requester={online.room.rematch.color} keepSkills={online.room.rematch.mode==='loadouts'}
+      blocked={online.busy||!online.connected} error={online.error}
+      onClose={()=>void online.send({kind:'rematch-answer',accept:false})}
+      onAccept={()=>void online.send({kind:'rematch-answer',accept:true})}/>}
+    {!confirm && !status.over && (draw||incoming) && !(settings.mode==='online' && online.room?.rematch) && <MatchOffer
+      mode={draw==='rejected'?'rejected':incoming||settings.mode==='local'?'draw-reply':'draw-offer'}
+      players={players} requester={onlineOffer ?? (settings.mode==='local'?game.turn():settings.humanColor)}
+      blocked={!!incoming && (online.busy||!online.connected)} error={incoming?online.error:null}
+      onClose={()=>incoming?answerDraw(false):setDraw(null)} onAccept={()=>answerDraw(true)}/>}
     {confirm && <MatchDecision kind={confirm} players={players} resigning={resigningColor}
       over={status.over} hasSkills={!!loadouts} online={settings.mode==='online'}
       blocked={settings.mode==='online' && (online.busy || !online.connected)}

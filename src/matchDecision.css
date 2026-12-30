@@ -68,3 +68,11 @@ dialog.match-decision {
   .match-decision[open] {animation:decision-show .22s ease-out}
 }
 @keyframes decision-show {from{opacity:0;transform:translateY(1.2vh)}}
+
+.decision-terms {
+  display:flex;align-items:center;justify-content:center;gap:1.2vh;
+  margin:2.6vh 4vh 0;padding:1.8vh 0;color:var(--gold);font-size:2.35vh;font-weight:650;
+  border-block:1px solid #deb9794d;background:linear-gradient(90deg,transparent,#dfb86e12,transparent);
+}
+.decision-terms svg {width:2.6vh;height:2.6vh}
+.decision-actions button:only-child {flex:0 1 32vh;margin:auto;color:inherit;background:transparent}
