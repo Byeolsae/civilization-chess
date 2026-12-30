@@ -1,5 +1,8 @@
+import { moveLabel } from './turnNotation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCw, X } from 'lucide-react';
+import { ChartSpline, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCw, ScrollText, X } from 'lucide-react';
+import { civilizationMedia } from './civilizationMedia';
+import CivilizationIcon from './CivilizationIcon';
 import type { Chess } from 'chess.js';
 import type { LiveAnalysis } from './liveAnalysis';
 import type { Players } from './game';
@@ -31,6 +34,7 @@ export default function GameAnalysis({analysis,game,players,flipped,onClose}: {
   const [index,setIndex] = useState(0);
   const [reverse,setReverse] = useState(flipped);
   const [preview,setPreview] = useState(false);
+  const [hover,setHover] = useState<number>();
   const current = results[index];
   const grade = current && grades[current.grade];
   const done = results.length === moves.length;
@@ -63,7 +67,17 @@ export default function GameAnalysis({analysis,game,players,flipped,onClose}: {
   const side = (i:number)=>moves[i].color==='w'?text('백','White'):text('흑','Black');
   const label = (key:Grade)=>grades[key][ko?1:2];
   const x = (i:number)=>1000*(i+1)/moves.length;
-  const points = results.map((r,i)=>x(i)+','+(100-92*Math.tanh(r.white/500))).join(' ');
+  const y = (score:number)=>100-92*Math.tanh(score/500);
+  const points = results.map((r,i)=>x(i)+','+y(r.white)).join(' ');
+  const cursor = hover ?? index;
+  const score = results[cursor]?.white;
+  const lead = score == null ? '…' : score === 0 ? text('균형','Equal') :
+    (score>0 ? text('백','White') : text('흑','Black')) +
+    (Math.abs(score)>50000 ? text(' 승세',' winning') : ' +'+(Math.abs(score)/100).toFixed(2));
+  const chartIndex = (el:HTMLElement,clientX:number)=>{
+    const rect=el.getBoundingClientRect();
+    return Math.max(0,Math.min(moves.length-1,Math.round((clientX-rect.left)*moves.length/rect.width)-1));
+  };
   const reason = current && (current.grade==='forced' ? text('가능한 행동이 하나뿐이었어요.','There was only one legal action.')
     : current.mate && current.loss===0 ? text('승리를 확정한 수예요.','This move secured the win.')
     : current.grade==='brilliant' ? current.gap>50000
@@ -80,34 +94,43 @@ export default function GameAnalysis({analysis,game,players,flipped,onClose}: {
         e.preventDefault(); jump(index+(e.key==='ArrowRight'?1:-1));
       }
     }}>
+    {(['w','b'] as const).map(color=><img key={color} className={'analysis-art '+color} alt=""
+      src={civilizationMedia[players[color]]?.background || '/media/ai-ranks/easy.webp'}/>)}
     <header className="analysis-top">
       <h2 id="analysis-title">{text('대전 분석','Game analysis')}</h2>
+      <div>
       <span role="status">{failed?text('분석 중단','Analysis stopped'):done?text('분석 완료','Complete'):text('분석 중','Analyzing')} · {results.length} / {moves.length}</span>
       {failed && <button onClick={analysis.retry}>{text('다시 시도','Retry')}</button>}
-      <button onClick={onClose}><X/>{text('닫기','Close')}</button>
+      </div>
+      <button onClick={onClose}>{text('닫기','Close')}<X/></button>
     </header>
     <div className="analysis-grid">
       <section className="analysis-summary">
-        <h3>{text('대전 흐름','Evaluation')}</h3>
-        <div className="analysis-chart" onClick={event=>{
-          const rect=event.currentTarget.getBoundingClientRect();
-          jump(Math.round((event.clientX-rect.left)*moves.length/rect.width)-1);
-        }}>
+        <h3><ChartSpline/>{text('대전 흐름','Evaluation')}<small>{moveLabel(moves[cursor])} {lead}</small></h3>
+        <div className="analysis-chart"
+          onPointerMove={e=>setHover(chartIndex(e.currentTarget,e.clientX))}
+          onPointerLeave={()=>setHover(undefined)}
+          onClick={e=>jump(chartIndex(e.currentTarget,e.clientX))}>
           <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 100H1000" stroke="#91a2ae" strokeWidth="2"/>
-            <polyline points={'0,100 '+points} fill="none" stroke="#f4d293" strokeWidth="5"/>
-            <path d={`M${x(index)} 0v200`} stroke="white" strokeWidth="4"/>
+            <path d="M0 100H1000" stroke="#efdab585" strokeWidth="2"/>
+            <polygon points={'0,100 '+points+' '+x(results.length-1)+',100'} fill="#f3c47555"/>
+            <polyline points={'0,100 '+points} fill="none" stroke="#ffda91" strokeWidth="5" strokeLinejoin="round"/>
+            <path d={`M${x(index)} 0v200`} stroke="#fff3cd" strokeWidth="4"/>
+            {hover!=null && <path d={`M${x(hover)} 0v200`} stroke="white" strokeDasharray="6 4" strokeWidth="3"/>}
           </svg>
+          {score!=null && <i style={{left:x(cursor)/10+'%', top:y(score)/2+'%'}}/>}
           <small>{text('백 우세','White')}</small><small>{text('흑 우세','Black')}</small>
         </div>
-        <div className="analysis-counts"><b>{text('수 평가','Move quality')}</b><b>{text('백','White')}</b><b>{text('흑','Black')}</b></div>
+        <div className="analysis-counts"><b><CivilizationIcon civilization={players.w}/>{text('백','White')}</b>
+          <h3>{text('수 평가','Move quality')}</h3><b>{text('흑','Black')}<CivilizationIcon civilization={players.b} color="b"/></b></div>
         {gradeKeys.map(key=><button key={key} className="analysis-counts" disabled={!counts.w[key]&&!counts.b[key]}
           onClick={()=>{
             const next = results.findIndex((r,i)=>i>index && r.grade===key);
             jump(next<0?results.findIndex(r=>r.grade===key):next);
           }}>
-          <span><i style={{background:grades[key][3]}}>{grades[key][0]}</i>{label(key)}</span>
-          <b>{counts.w[key]??0}</b><b>{counts.b[key]??0}</b>
+          <b>{counts.w[key]??0}</b>
+          <span><i style={{color:grades[key][3]}}>{grades[key][0]}</i>{label(key)}</span>
+          <b>{counts.b[key]??0}</b>
         </button>)}
         <p>{text('평가 항목을 누르면 해당 수로 이동합니다.','Select a category to jump to its moves.')}</p>
         <p>{text('기물 교환과 체크가 이어지면 추가로 탐색합니다. 폰 1개는 약 1점입니다.','Search extends through exchanges and checks. One pawn ≈ 1 point.')}</p>
@@ -126,9 +149,9 @@ export default function GameAnalysis({analysis,game,players,flipped,onClose}: {
       </section>
       <section className="analysis-detail">
         <div className="analysis-focus">
-          <strong>{index+1}. {side(index)} · {t(moves[index].san)}</strong>
+          <strong><CivilizationIcon civilization={players[moves[index].color]} color={moves[index].color}/>{moveLabel(moves[index])} {side(index)} · {t(moves[index].san)}</strong>
           {grade ? <>
-            <h3 style={{color:grade[3]}}>{grade[0]} {label(current.grade)}</h3>
+            <h3 style={{color:grade[3]}}><i style={{background:grade[3]}}>{grade[0]}</i>{label(current.grade)}</h3>
             <p>{reason}</p>
             {current.continuation.length>0 && <p>{text('예상 진행','Likely line')} · {current.continuation.map(san=>t(san)).join(' → ')}</p>}
             {current.limited && <p>{text('대상이 많은 스킬은 일부 후보만 검토했어요.','Some skill targets were sampled.')}</p>}
@@ -137,12 +160,12 @@ export default function GameAnalysis({analysis,game,players,flipped,onClose}: {
             </button>}
           </> : <p>{failed?text('이 수를 분석하지 못했어요.','Analysis unavailable.'):text('분석을 기다리고 있어요.','Waiting for analysis…')}</p>}
         </div>
-        <h3>{text('대전 기록','Move list')}</h3>
+        <h3><ScrollText/>{text('대전 기록','Move list')}<small>{index+1} / {moves.length}{ko?'수':' plies'}</small></h3>
         <div className="analysis-list" ref={rows}>
           {moves.map((move,i)=>{
             const key=results[i]?.grade;
             return <button key={i} onClick={()=>jump(i)} aria-current={index===i?'step':undefined}>
-              <small>{i+1}</small><b>{side(i)}</b><span>{t(move.san)}</span>
+              <small>{moveLabel(move)}</small><b>{side(i)}</b><span>{t(move.san)}</span>
               <strong style={{color:key&&grades[key][3]}}>{key?grades[key][0]+' '+label(key):'…'}</strong>
             </button>;
           })}

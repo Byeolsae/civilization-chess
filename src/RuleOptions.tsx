@@ -36,7 +36,7 @@ export default function RuleOptions({value,onChange,arena=false}:{value:Rules;on
       <fieldset><legend><Clock3 aria-hidden/>{ko?'제한 시간':'Time per side'}</legend>
         {minutes.map(m=><button key={m} aria-pressed={value.minutes===m} onClick={()=>onChange({...value,minutes:m,increment:m?value.increment:0})}>{m?m+(ko?'분':' min'):ko?'무제한':'Unlimited'}</button>)}
       </fieldset>
-      <fieldset disabled={!value.minutes}><legend><Hourglass aria-hidden/>{ko?'턴당 추가 시간':'Increment per turn'}</legend>
+      <fieldset disabled={!value.minutes}><legend><Hourglass aria-hidden/>{ko?'차례당 추가 시간':'Increment per side’s turn'}</legend>
         {increments.map(i=><button key={i} aria-pressed={value.increment===i} onClick={()=>onChange({...value,increment:i})}>+{i}{ko?'초':'s'}</button>)}
       </fieldset>
     </div>

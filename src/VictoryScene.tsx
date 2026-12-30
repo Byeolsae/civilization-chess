@@ -28,9 +28,9 @@ function LaurelBranches() {
   </svg>;
 }
 
-export default function VictoryScene({ winner, players, detail, onNew, onAnalyze, perspective, delay=0, actions, loadouts }: {
+export default function VictoryScene({ winner, players, detail, onNew, onAnalyze, perspective, delay=0, actions, completed, loadouts }: {
   winner: Color | null; players: Players; perspective?: Color; delay?:number; detail: string;
-  actions: number; loadouts: Loadouts | null; onAnalyze?: () => void; onNew: () => void;
+  actions: number; completed: number; loadouts: Loadouts | null; onAnalyze?: () => void; onNew: () => void;
 }) {
   const ko = useLocale() === 'ko';
   const dialog = useRef<HTMLDialogElement>(null);
@@ -96,7 +96,7 @@ export default function VictoryScene({ winner, players, detail, onNew, onAnalyze
         </div>
         <div className="victory-score">{!winner?'½  –  ½':winner==='w'?'1  –  0':'0  –  1'}</div>
         <p id="victory-detail">{translateUi(detail)}</p>
-        <small>{ko?`총 ${actions}행동`:`${actions} ${actions===1?'action':'actions'}`}</small>
+        <small>{ko?`총 ${actions}수 · ${completed}턴 완료`:`${actions} ${actions===1?'ply':'plies'} · ${completed} full ${completed===1?'move':'moves'}`}</small>
       </div>
       <div className="victory-actions">
         {onAnalyze && <button onClick={()=>{close();onAnalyze();}}><ChartNoAxesCombined/>{ko?'분석하기':'Analyze game'}</button>}

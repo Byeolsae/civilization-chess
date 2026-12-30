@@ -54,6 +54,7 @@ type State = AbilityState & {
   pieces: Record<string, ExtraPiece>;
   turn: Color;
   ply: number;
+  fullmoveOffset?: number;
   legacyVesta?: boolean;
   chargeSeed?: number;
   ep: Square | null;
@@ -162,6 +163,9 @@ export class AbilityGame extends Chess {
     this.rules = rules;
     this.state.turns =
       this.state.turn === "w" ? { w: 1, b: 0 } : { w: 0, b: 1 };
+    // A custom FEN may begin with Black to play or in a later full move.
+    const offset = super.moveNumber() - this.state.turns.w;
+    if (offset) this.state.fullmoveOffset = offset;
     for (const p of Object.values(this.state.pieces))
       if ((p.type === "p" && this.has(p.owner, "sparta")) || (p.type === "n" && this.has(p.owner, "praetorian"))) p.lives = 2;
     for (const c of ["w", "b"] as Color[])
@@ -253,7 +257,8 @@ export class AbilityGame extends Chess {
       ranks.push(row);
     }
     super.load(
-      `${ranks.join("/")} ${this.turn()} ${this.state.rights || "-"} ${this.state.ep ?? "-"} 0 ${Math.floor(this.state.ply / 2) + 1}`,
+      // Only returning to White after Black's main turn advances the full move.
+      `${ranks.join("/")} ${this.turn()} ${this.state.rights || "-"} ${this.state.ep ?? "-"} 0 ${this.state.turns.w + (this.state.fullmoveOffset ?? 0)}`,
       { skipValidation: true },
     );
   }

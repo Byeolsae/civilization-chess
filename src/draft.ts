@@ -82,7 +82,7 @@ export const skills: Record<Civilization, Record<Category, Skill[]>> = {
       { id: 'pilum', name: '마르스', subtitle: '전쟁신의 창', description: '상대 하나를 무장 해제해 다음 자기 턴의 공격을 막습니다.', detail: '이동은 가능하며 상대의 다음 자기 턴이 끝나면 해제됩니다.', symbol: 'swords' },
     ],
     piece: [
-      { id: 'gladiator', name: '글라디아토르', subtitle: '비숍의 변신', description: '본 게임을 멈추고 적 하나와 콜로세움에서 최대 8행동 동안 결투합니다. 매 턴 5초 안에 행동하지 않으면 해당 기물이 즉사합니다.', detail: '비숍마다 게임당 2회입니다. 8×8에서 시작해 4행동 후 6×6으로 축소됩니다. 글라는 퀸처럼 움직이며 8행동 안에 잡지 못하면 사망합니다.', symbol: 'swords' },
+      { id: 'gladiator', name: '글라디아토르', subtitle: '비숍의 변신', description: '본 게임을 멈추고 적 하나와 콜로세움에서 최대 8행동 동안 결투합니다. 차례마다 5초 안에 행동하지 않으면 해당 기물이 즉사합니다.', detail: '비숍마다 게임당 2회입니다. 8×8에서 시작해 4행동 후 6×6으로 축소됩니다. 글라는 퀸처럼 움직이며 8행동 안에 잡지 못하면 사망합니다.', symbol: 'swords' },
       { id: 'ballista', name: '발리스타', subtitle: '룩의 변신', description: '이동 대신 8방향으로 최대 5칸 사격합니다. 아군은 관통합니다.', detail: '처음 맞은 적을 잡고 자기 턴 3번 동안 재장전합니다.', symbol: 'crosshair' },
       { id: 'praetorian', name: '프라이토리아니', subtitle: '나이트의 변신', description: '방패가 있을 때는 나이트처럼 움직이며 킹을 한 번 보호합니다. 방패가 깨지면 폰처럼 움직입니다.', detail: '킹 주변 8칸에서 킹을 노린 공격을 방패로 막습니다. 공격자는 원래 칸에 생존하고 차례를 소모합니다. 방패를 잃으면 목숨 1개로 전방 한 칸 이동·대각선 포획만 가능합니다.', symbol: 'shield' },
     ],

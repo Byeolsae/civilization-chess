@@ -26,7 +26,7 @@ export default function CooldownBadge({ turns, total }: { turns: number; total: 
   const step = 360 / capacity;
   const gap = capacity > 1 ? 10 : 0;
   const lit = capacity - turns;
-  return <span className="cooldown-badge" role="img" aria-label={translateUi(`스킬 재사용까지 내 ${turns}턴`)} title={translateUi(`내 턴 기준 ${turns}턴 후 재사용`)}>
+  return <span className="cooldown-badge" role="img" aria-label={translateUi(`스킬 재사용까지 ${turns}턴`)} title={translateUi(`내 차례가 ${turns}번 돌아오면 재사용`)}>
     <svg viewBox="0 0 40 40" aria-hidden="true">
       <circle cx="20" cy="20" r="19.5" fill="#121923"/>
       {Array.from({ length: capacity }, (_, i) =>

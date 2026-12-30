@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { AbilityGame, highlightsSquare, type AbilityAction } from "../src/AbilityGame";
 import type { Loadouts } from "../src/draft";
 import { chooseAbilityAction } from "../src/abilityAi";
+import { moveLabel } from "../src/turnNotation";
 const blank = { passive: "pending", active: "pending", piece: "pending" };
 const create = (
   w: Partial<typeof blank> = {},
@@ -23,6 +24,39 @@ const skill = (g: AbilityGame, id: string, from?: string, to?: string) => {
   assert.ok(a, `Missing ${id} ${from} ${to}`);
   g.perform(a);
 };
+
+test("six plies complete three turns and Black alone advances the number", () => {
+  const g = create();
+  assert.equal(g.moveNumber(), 1);
+  for (const [from,to] of [["e2","e4"],["e7","e5"],["g1","f3"],["b8","c6"],["f1","b5"],["a7","a6"]]) {
+    g.move({from,to});
+  }
+  assert.deepEqual(g.history({verbose:true}).map(moveLabel), ["1.","1...","2.","2...","3.","3..."]);
+  assert.equal(g.moveNumber(),4);
+  assert.equal(g.reviewPosition(4).moveNumber(),3);
+  assert.equal(AbilityGame.restoreSave(g.save()).moveNumber(),4);
+  g.undo();
+  assert.equal(g.moveNumber(),3);
+  assert.equal(g.turn(),"b");
+});
+
+test("castling is one ply and a black skill completes the same turn", () => {
+  const g = create({}, {piece:"minotaur"}, "4k3/8/2n5/8/8/8/8/4K2R w K - 0 1");
+  g.move({from:"e1",to:"g1"});
+  assert.equal(g.get("f1")?.type,"r");
+  skill(g,"minotaur","c6","c6");
+  assert.deepEqual(g.history({verbose:true}).map(moveLabel),["1.","1..."]);
+  assert.equal(g.moveNumber(),2);
+  g.move({from:"g1",to:"h1"});
+  assert.equal(g.unit("c6")!.cooldownUntil-g.state.turns.b,4);
+  assert.equal(g.moveNumber(),2);
+});
+
+test("a black-to-move FEN keeps its full move number", () => {
+  const g = create({}, {}, "4k3/8/8/8/8/8/8/4K3 b - - 0 17");
+  assert.equal(moveLabel(g.move({from:"e8",to:"e7"})),"17...");
+  assert.equal(g.moveNumber(),18);
+});
 
 test("variant starts with normal moves and restores board and abilities after undo", () => {
   const g = create();
@@ -206,6 +240,7 @@ test("gladiator opens a bounded duel, resumes the main game and supports undo", 
   assert.equal(g.get("c3"), undefined);
   for (let n = 0; n < 8 && g.state.duel; n++) g.perform(g.actions()[0]);
   assert.equal(g.state.duel, null);
+  assert.equal(g.moveNumber(),1);
   while (g.history().length) g.undo();
   assert.equal(g.fen(), before);
 });
@@ -243,6 +278,10 @@ test("Olympics grants one same-piece action on the third successful capture", ()
   g.move({ from: "d4", to: "c3" });
   assert.equal(g.turn(), "b");
   assert.equal(g.state.turns.w, 1);
+  assert.equal(g.moveNumber(),1);
+  assert.deepEqual(g.history({verbose:true}).map(moveLabel),["1.","1."]);
+  g.move({from:"e8",to:"e7"});
+  assert.equal(g.moveNumber(),2);
 });
 test("River Flow never grants the old fourth-turn bonus advance", () => {
   const g = create({ passive: "nile" });

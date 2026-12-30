@@ -1,56 +1,101 @@
 dialog.game-analysis {
-  margin: auto; padding: 0 3vw 3vh; width: 96vw; max-width: none; height: 96vh; max-height: none;
-  background: #101923; color: #eff3f5; border: 1px solid #536173; border-radius: 1vh;
-  font-size: 1.65vh; text-align: left; overflow: hidden;
+  --gold:#edca89;
+  margin:0;padding:0 4vw 3vh;width:100vw;max-width:none;height:100vh;max-height:none;
+  isolation:isolate;background:#080f19;color:#fff4de;border:0;border-radius:0;
+  font-size:1.82vh;text-align:left;overflow:hidden;font-variant-numeric:tabular-nums;
 }
-.game-analysis::backdrop { background: #070e17df; }
-.game-analysis button { background: transparent; color: inherit; border: none; font: inherit; padding: 0; cursor: pointer; }
-.game-analysis button:enabled:hover { background: #344356; }
-.game-analysis button:disabled { opacity: .53; cursor: default; }
-.game-analysis button:focus-visible { outline: 3px solid #f7d190; outline-offset: -3px; }
-.game-analysis h2,.game-analysis h3,.game-analysis p { margin: 0; }
-.game-analysis h3 { font-size: 2vh; }
-.analysis-top,.analysis-top button,.analysis-center nav,.analysis-center nav button { display:flex; align-items:center; gap:1vh; }
-.analysis-top { height: 9vh; gap: 2vh; }
-.analysis-top h2 { font-size: 2.8vh; }
-.analysis-top span { color: #f7d190; }
-.analysis-top button { margin-left:auto; padding:1vh; }
-.analysis-grid { display:grid; height:83vh; grid-template-columns: 1fr 69vh 1.12fr; gap: 2.3vh; }
-.analysis-grid>section { min-width:0; min-height:0; }
-.analysis-detail,.analysis-summary { background:#1b2735; border:1px solid #354354; border-radius:1vh; padding:2vh; }
-.analysis-summary { display:flex; flex-direction:column; }
-.analysis-chart { position:relative; height:17vh; background:#0f1926; margin:1.6vh 0 2vh; cursor:pointer; }
-.analysis-chart svg { width:100%;height:100%; }
-.analysis-chart small { position:absolute; left:1vh; top:.6vh; color:#b4c6cb; font-size:1.4vh; }
-.analysis-chart small:last-child { top:auto;bottom:.6vh; }
-.analysis-counts { width:100%;display:grid;grid-template-columns:1fr 4vh 4vh;align-items:center;height:5.2vh; }
-.analysis-counts b { text-align:center; }
-.analysis-counts>b:first-child { text-align:left; }
-.analysis-counts span { display:flex; gap:1vh; align-items:center; }
-.analysis-counts i,.analysis-badge { border-radius:50%; display:grid;place-items:center; background:#eee; color:#101923; font-weight:900; font-style:normal; width:3.3vh; height:3.3vh; }
-.game-analysis p { line-height:1.55; color:#c1ceda; font-size:1.58vh; }
-.analysis-summary p { margin-top:auto; }
-.analysis-summary p:last-child { margin-top:1.5vh; padding-top:1.5vh; border-top:1px solid #ffffff24; }
-.analysis-center { display:flex;flex-direction:column;justify-content:space-between; }
-.game-analysis .analysis-center .inline-match-review { padding:0; }
-.game-analysis .analysis-center .review-player { min-height:4vh; height:4vh; padding:0; }
-.game-analysis .analysis-center .review-player strong { font-size:1.8vh; }
-.game-analysis .analysis-center .review-player small { font-size:1.45vh; }
-.game-analysis .analysis-center .review-frame { width:100%; }
-.analysis-center nav { justify-content:center; gap:1.4vh; }
-.analysis-center nav button { justify-content:center; width:5vh; height:5vh; background:#223145; border-radius:.6vh; }
-.analysis-center nav strong { min-width:10vh; text-align:center; }
-.analysis-center nav svg { height:2.6vh; width:2.6vh; }
-.analysis-badge { position:absolute; right:1px; top:1px; z-index:12; border:2px solid #141d29; }
-.analysis-detail { display:flex;flex-direction:column;gap:1.5vh; }
-.analysis-focus { background:#111c29; border-radius:.65vh; padding:1.8vh; display:grid;gap:1vh; }
-.analysis-focus strong { font-size:1.9vh; }
-.analysis-focus h3 { font-size:2.6vh; }
-.analysis-focus button { background:#344354; color:#ffda90; font-weight:700; padding:1vh; border-radius:.45vh; }
-.analysis-focus button[aria-pressed=true] { color:#b4f0a2; }
-.analysis-list { overflow:auto; flex:1; scrollbar-width:thin; }
-.analysis-list button { width:100%; display:grid;grid-template-columns:3.5vh auto 1fr auto; gap:.8vh; align-items:center; min-height:5vh; text-align:left; padding:0 .7vh; border-bottom:1px solid #ffffff14; }
-.analysis-list small { color:#b4c1cc; }
-.analysis-list strong { font-size:1.48vh; }
-.analysis-list button[aria-current] { background:#344356; box-shadow:inset 4px 0 #f7d190; }
-.analysis-list span { overflow-wrap:anywhere; }
+.game-analysis::backdrop {background:#080f19}
+.analysis-art {
+  position:absolute;inset:0 auto 0 0;width:70%;height:100%;object-fit:cover;pointer-events:none;z-index:-2;
+  mask-image:linear-gradient(90deg,black 25%,transparent 95%);
+}
+.analysis-art.b {left:auto;right:0;mask-image:linear-gradient(-90deg,black 25%,transparent 95%)}
+.game-analysis::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(#050c18aa,#060e19d6 35%,#060e19ed 88%,#060e19fa);
+}
+.game-analysis button {background:transparent;color:inherit;border:0;font:inherit;padding:0;cursor:pointer;border-radius:0}
+.game-analysis button:enabled:hover {background:#edca891a;color:#ffdfa1}
+.game-analysis button:disabled {opacity:.48;cursor:default}
+.game-analysis button:focus-visible {outline:3px solid var(--gold);outline-offset:-3px}
+.game-analysis h2,.game-analysis h3,.game-analysis p {margin:0}
+.game-analysis h3,.analysis-top button,.analysis-center nav,.analysis-center nav button,.analysis-top div {
+  display:flex;align-items:center;gap:1.1vh;
+}
+.game-analysis h3 {font-size:2.3vh;color:#ffe5ac}
+.game-analysis h3 svg,.analysis-top svg {height:2.6vh;width:2.6vh;color:var(--gold)}
+.game-analysis h3 small {margin-left:auto;font-size:1.7vh;font-weight:500;color:var(--gold)}
+.analysis-top {
+  height:10vh;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:relative;
+  text-shadow:0 2px 12px #000;
+}
+.analysis-top h2 {grid-column:2;grid-row:1;display:flex;align-items:center;gap:2vh;letter-spacing:.1em;font-size:3.6vh}
+.analysis-top h2::before,.analysis-top h2::after {
+  content:"";width:13vh;height:1.2vh;background:linear-gradient(90deg,transparent,var(--gold));
+  clip-path:polygon(0 45%,90% 45%,95% 0,100% 50%,95% 100%,90% 55%,0 55%);
+}
+.analysis-top h2::after {transform:scaleX(-1)}
+.analysis-top div {grid-area:1/1;color:#ffe1a3}
+.analysis-top>button {justify-self:end}
+.analysis-top button {padding:1vh}
+.analysis-grid {display:grid;height:87vh;grid-template-columns:1fr 70vh 1fr;gap:4.2vh}
+.analysis-grid>section {min-width:0;min-height:0}
+.analysis-detail,.analysis-summary {
+  display:flex;flex-direction:column;border-block:1px solid #deb97988;
+  background:linear-gradient(#07111dbc,transparent);padding:2.4vh 1.8vh 1.4vh;
+}
+.analysis-chart {
+  position:relative;height:19vh;margin:2vh 0 3vh;cursor:crosshair;
+  background:repeating-linear-gradient(90deg,#f6deaa14 0 1px,transparent 1px 12.5%),
+    repeating-linear-gradient(#f6deaa14 0 1px,transparent 1px 25%),linear-gradient(#ded4b814 50%,#040b16a3 50%);
+  box-shadow:inset 0 0 0 1px #f6deaa24;
+}
+.analysis-chart svg {width:100%;height:100%}
+.analysis-chart i {position:absolute;width:1.35vh;aspect-ratio:1;border-radius:50%;background:#fff0c1;box-shadow:0 0 1vh #ffb13c;transform:translate(-50%,-50%)}
+.analysis-chart small {position:absolute;left:1vh;top:.7vh;color:#d9dce1;font-size:1.5vh;text-shadow:0 1px 6px black}
+.analysis-chart small:last-child {top:auto;bottom:.7vh}
+.analysis-counts {display:grid;width:100%;grid-template-columns:1fr 18vh 1fr;align-items:center;height:5.6vh}
+.analysis-counts b,.analysis-counts h3,.analysis-counts span {display:flex;align-items:center;justify-content:center;gap:1vh}
+.analysis-counts img,.analysis-focus img {width:3.4vh;height:3.4vh}
+.game-analysis button.analysis-counts {border-top:1px solid #ffffff19}
+.analysis-counts b {font-size:2vh}
+.analysis-counts span {justify-content:start;padding-left:1.4vh}
+.analysis-counts i,.analysis-badge,.analysis-focus i {
+  display:grid;place-items:center;font-weight:900;font-style:normal;width:3.3vh;height:3.3vh;
+  border-radius:50%;color:#101923;
+}
+.analysis-counts i {border:1px solid currentColor;font-size:1.7vh}
+.game-analysis p {line-height:1.55;color:#d4d9df;font-size:1.72vh;word-break:keep-all;overflow-wrap:anywhere}
+.analysis-summary p {margin-top:auto;text-align:center;color:#e3c88e;font-size:1.57vh}
+.analysis-summary p:last-child {margin-top:1vh;color:#aab4bf}
+.analysis-center {display:flex;flex-direction:column;justify-content:space-between}
+.game-analysis .analysis-center .inline-match-review {padding:0}
+.game-analysis .analysis-center .review-player {min-height:5vh;height:5vh;padding:0;gap:1vh}
+.game-analysis .analysis-center .review-player .civilization-icon {width:3.4vh;height:3.4vh}
+.game-analysis .analysis-center .review-player strong {font-size:2vh}
+.game-analysis .analysis-center .color-chip {font-size:1.55vh;line-height:2.35vh;padding:0 .65vh}
+.game-analysis .analysis-center .review-player small {font-size:1.55vh;color:var(--gold)}
+.game-analysis .analysis-center .review-frame {width:100%;border-radius:0;outline:1px solid var(--gold);box-shadow:0 1vh 4vh #0009}
+.analysis-center nav {justify-content:center;gap:1.4vh;border-top:1px solid #edca894d;padding-top:.7vh;position:relative}
+.analysis-center nav button {justify-content:center;width:5vh;height:5vh;color:#ffe2ab}
+.analysis-center nav button:last-child {position:absolute;right:0}
+.analysis-center nav strong {min-width:10vh;text-align:center;font-size:2.1vh}
+.analysis-center nav svg {height:3vh;width:3vh}
+.analysis-badge {position:absolute;right:1px;top:1px;z-index:12;border:2px solid #141d29}
+.analysis-detail {gap:1.6vh}
+.analysis-focus {padding-bottom:2vh;display:grid;gap:1.25vh;border-bottom:1px solid #deb97966;max-height:49vh;overflow:auto}
+.analysis-focus strong {display:flex;align-items:center;gap:1vh;font-size:2.15vh;overflow-wrap:anywhere}
+.analysis-focus h3 {font-size:3vh}
+.analysis-focus i {width:4.1vh;height:4.1vh;font-size:2.3vh}
+.analysis-focus button {background:linear-gradient(90deg,transparent,#d4a65429,transparent);border-block:1px solid #edca8966;color:#ffda90;font-weight:700;padding:1.15vh;overflow-wrap:anywhere}
+.analysis-focus button[aria-pressed=true] {color:#b4f0a2}
+.analysis-list {overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:#c5ab76 transparent}
+.analysis-list button {width:100%;display:grid;grid-template-columns:5vh auto 1fr auto;gap:1vh;align-items:center;min-height:5.3vh;text-align:left;padding:.6vh 1vh;border-bottom:1px solid #ffffff18}
+.analysis-list small {color:#aab4bf}
+.analysis-list strong {font-size:1.63vh}
+.analysis-list button[aria-current] {background:linear-gradient(90deg,#edca8938,#edca890a);box-shadow:inset 4px 0 var(--gold)}
+.analysis-list span {overflow-wrap:anywhere}
+@media (prefers-reduced-motion:no-preference) {
+  .game-analysis[open] .analysis-grid {animation:analysis-arrive .36s ease-out}
+}
+@keyframes analysis-arrive {from{opacity:0;transform:translateY(1.2vh)}}

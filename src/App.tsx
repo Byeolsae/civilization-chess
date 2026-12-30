@@ -1,3 +1,4 @@
+import { turnLabel } from './turnNotation';
 import {useBoardMarks,MatchClock} from './BoardTools';
 import {positionScore} from './positionScore';
 import { finishedMatch, saveRecord } from './matchArchive';
@@ -636,13 +637,11 @@ function GameSession({online,practice,onReset,onExit}: {
           {translateUi(playerBar(bottomColor))}
           <div className="board-toolbar">
             <span className="board-progress">
-              {!started ? translateUi('백이 먼저 시작합니다') : game instanceof AbilityGame ? <>
-                {(['w','b'] as const).map(side=><span key={side}>
-                  <span className={`color-chip ${side}`}>{translateUi(colorNames[side])}</span>
-                  <b>{game.state.turns[side]}</b>{ko?'턴':'turns'}
-                </span>)}
-                <span><b>{history.length}</b>{ko?'행동':'actions'}</span>
-              </> : translateUi(`${Math.floor(history.length / 2) + 1} 라운드 · ${history.length}수 진행`)}
+              {!started ? translateUi('백이 먼저 시작합니다') : <>
+                {!status.over && <span><b>{turnLabel(game.moveNumber(),game.turn())}</b>{translateUi(colorNames[game.turn()])}</span>}
+                <span><b>{game.moveNumber()-1}</b>{ko?'턴 완료':' full moves'}</span>
+                <span><b>{history.length}</b>{ko?'수':' plies'}</span>
+              </>}
             </span>
             <div>
             <button onClick={undo} disabled={settings.mode === 'online' || !started || (!canUndoTurn(game, settings) && !resigned)}><RotateCcw size={19} /> {translateUi(settings.mode === 'ai' ? '내 차례로 무르기' : '한 수 무르기')}</button>
@@ -685,7 +684,7 @@ function GameSession({online,practice,onReset,onExit}: {
       <footer><span>{translateUi("문명체스")}</span><span>{translateUi("같은 체스판, 서로 다른 문명의 시작.")}</span><span>{translateUi((watching ? 'AI VS AI' : settings.mode === 'online' ? 'ONLINE PVP' : settings.mode === 'ai' ? 'VS AI' : 'LOCAL PLAY') + (game instanceof AbilityGame && game.state.clocks ? ' · TIMED' : ' · NO TIMER'))}</span></footer>
     </main>
     {analyzing && analyze && <GameAnalysis analysis={analysis} game={game} players={players} flipped={flipped} onClose={()=>setAnalyzing(false)}/>}
-    {translateUi(!practice && started && status.over && <VictoryScene loadouts={loadouts} actions={history.length} perspective={settings.mode==='ai'||settings.mode==='online'?settings.humanColor:undefined} delay={resigned?0:lastMove?.captured==='k'?860:lastMove?.promotion?710:lastMove?.captured?420:0} onAnalyze={analyze} winner={status.kind === 'draw' ? null : resigned ? opposite(resigned) : game instanceof AbilityGame && game.winner() || opposite(game.turn())} players={players} detail={status.detail} onNew={() => setConfirm('new')} />)}
+    {translateUi(!practice && started && status.over && <VictoryScene loadouts={loadouts} actions={history.length} completed={game.moveNumber()-1} perspective={settings.mode==='ai'||settings.mode==='online'?settings.humanColor:undefined} delay={resigned?0:lastMove?.captured==='k'?860:lastMove?.promotion?710:lastMove?.captured?420:0} onAnalyze={analyze} winner={status.kind === 'draw' ? null : resigned ? opposite(resigned) : game instanceof AbilityGame && game.winner() || opposite(game.turn())} players={players} detail={status.detail} onNew={() => setConfirm('new')} />)}
     {translateUi(dragVisual && <div className="drag-layer" aria-hidden="true"><div className="drag-piece" style={{ left: dragVisual.x, top: dragVisual.y, width: dragVisual.size, height: dragVisual.size }}><Piece type={dragVisual.type} color={dragVisual.color} civilization={players[dragVisual.color]} revived={game instanceof AbilityGame ? game.unit(dragVisual.from)?.revived : undefined} lives={game instanceof AbilityGame ? game.unit(dragVisual.from)?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[dragVisual.color].piece : undefined} /></div></div>)}
     {translateUi(settings.mode === 'online' && <OnlineQuiz online={online}/>)}
     {translateUi(quiz && <SphinxChallenge onResolve={correct => performAbility({ ...quiz, quiz: correct })} />)}{translateUi(promotion && !quiz && <Modal title={translateUi("폰을 승격하세요")} onClose={() => setPromotion(null)}><p className="muted">{translateUi("마지막 줄에 도착했습니다. 새로운 기물을 선택하세요.")}</p><div className="promotion-options">{translateUi((['q', 'r', 'b', 'n'] as Promotion[]).filter(type => !(game instanceof AbilityGame) || game.actions().some(a => a.kind === 'move' && a.from === promotion.from && a.to === promotion.to && a.promotion === type)).map(type => <button key={type} onClick={() => commit(promotion.from, promotion.to, type)}><Piece type={type} color={game.turn()} civilization={players[game.turn()]} skill={game instanceof AbilityGame ? game.loadouts[game.turn()].piece : undefined} /><span>{translateUi(pieceNames[type])}</span></button>))}</div></Modal>)}

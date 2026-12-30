@@ -1,3 +1,4 @@
+import { moveLabel } from './turnNotation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, History, RotateCw, X } from 'lucide-react';
@@ -64,7 +65,7 @@ function ReplayDialog({match,record,close}:{match:Replay;record:RecordSummary;cl
       if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();jump(ply+(e.key==='ArrowRight'?1:-1));}
     }}>
     <header className="analysis-top"><h2 id="archive-title">{ko?'대전 복기':'Match replay'}</h2>
-      <Result record={record}/><span>{t(record.detail)}</span><button onClick={close}><X/>{ko?'닫기':'Close'}</button>
+      <div><Result record={record}/><span>{t(record.detail)}</span></div><button onClick={close}><X/>{ko?'닫기':'Close'}</button>
     </header>
     <div className="analysis-grid">
       <section className="analysis-summary"><h3>{ko?'문명과 스킬':'Civilizations & skills'}</h3>
@@ -86,7 +87,7 @@ function ReplayDialog({match,record,close}:{match:Replay;record:RecordSummary;cl
         <div className="analysis-list">
           <button onClick={()=>jump(0)} aria-current={ply===0?'step':undefined}><small>0</small>{ko?'시작 배치':'Initial position'}</button>
           {moves.map((m,i)=><button key={i} onClick={()=>jump(i+1)} aria-current={ply===i+1?'step':undefined}>
-            <small>{i+1}</small><b>{t(m.color==='w'?'백':'흑')}</b><span>{t(m.san)}</span>
+            <small>{moveLabel(m)}</small><b>{t(m.color==='w'?'백':'흑')}</b><span>{t(m.san)}</span>
           </button>)}
         </div>
       </section>
