@@ -170,3 +170,76 @@
 .home-music-credit{position:fixed;left:5vw;bottom:78px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:11px;color:#e8dfcb;z-index:3;text-shadow:0 2px 5px #000}
 .home-music-credit button{border:1px solid #d7c19466;border-radius:4px;background:#0b121bd9;color:#f1dfb7;padding:7px 10px;cursor:pointer;font:inherit}
 @media(max-width:900px){.home-music-credit{left:6vw;right:6vw;bottom:100px;font-size:10px}}
+
+/* Main menu only. Keep the existing navigation anchors and hit areas. */
+.home-screen.is-main-menu {
+  --home-gold:#f4d293;
+  --home-ivory:#fff5df;
+}
+.is-main-menu .home-shade {
+  background:linear-gradient(90deg,#030c1ae0,#08162799 17%,#0a1a2c40 38%,transparent 65%),
+    linear-gradient(0deg,#030b18db,transparent 23%,transparent 78%,#08172a59);
+}
+.is-main-menu .home-brand {
+  gap:20px;color:var(--home-ivory);font-size:34px;letter-spacing:1px;
+  line-height:1.1;text-shadow:0 3px 14px #020913;
+}
+.is-main-menu .home-brand>svg {
+  box-sizing:content-box;width:38px;height:38px;padding:9px;
+  border:1px solid #e8c78b99;outline:1px solid #e8c78b55;outline-offset:5px;
+  border-radius:50%;color:var(--home-gold);background:#09152688;stroke-width:1.5;
+}
+.is-main-menu .home-brand small {
+  margin-top:7px;letter-spacing:3.6px;font:600 12px Georgia,serif;color:var(--home-gold);
+}
+.is-main-menu .home-nav {
+  position:relative;max-width:none;min-width:380px;
+  text-shadow:0 4px 14px #010811;
+}
+.is-main-menu .home-nav>.home-eyebrow {
+  display:flex;align-items:center;gap:16px;height:15px;
+  font:600 15px/1 Georgia,serif;letter-spacing:4px;color:var(--home-gold);
+}
+.is-main-menu .home-nav>.home-eyebrow::after {
+  content:"";width:80px;height:11px;background:linear-gradient(90deg,var(--home-gold),transparent);
+  clip-path:polygon(0 50%,7% 0,14% 42%,100% 42%,100% 58%,14% 58%,7% 100%);
+}
+.is-main-menu .home-nav>button {
+  position:relative;isolation:isolate;color:#f6f1e7;transform:none;
+  text-shadow:inherit;letter-spacing:.025em;font-weight:650;
+  transition:color .18s ease;
+}
+.is-main-menu .home-nav>.home-play {
+  color:var(--home-gold);font-weight:800;
+}
+.is-main-menu .home-nav>.home-play span::after {
+  content:"";position:absolute;bottom:-6px;left:0;width:100%;height:2px;
+  background:linear-gradient(90deg,#ffdfa5,#ffdfa56b 64%,transparent);
+}
+.is-main-menu .home-nav>button::after {
+  content:"";position:absolute;inset:0 -40px 0 -68px;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#edbf6c36 22%,#edbf6c17 65%,transparent);
+  opacity:0;transform-origin:left;transform:scaleX(.55);transition:opacity .2s,transform .28s;
+}
+.is-main-menu .home-nav>button:is(:hover,:focus-visible) {color:#ffe2a6}
+.is-main-menu .home-nav>button:is(:hover,:focus-visible)::after {opacity:1;transform:none}
+.is-main-menu .home-nav>button svg {width:30px;height:30px;color:var(--home-gold)}
+.is-main-menu .home-nav>button:focus-visible svg {opacity:1}
+.is-main-menu .home-nav>.home-resume {font-size:24px;color:var(--home-gold)}
+.is-main-menu .home-scene-controls {
+  background:linear-gradient(90deg,transparent,#081323c9 34%,#081323e0);
+  border-radius:0;border-bottom:1px solid #f2d39499;gap:14px;padding:16px 22px;
+}
+.is-main-menu .home-scene-controls small {font:600 13px Georgia,serif;letter-spacing:3px;color:var(--home-gold)}
+.is-main-menu .home-scene-controls strong {font-size:23px;color:var(--home-ivory)}
+.is-main-menu .home-scene-controls button {width:45px;height:45px;color:var(--home-ivory)}
+.is-main-menu .home-scene-controls button:hover {background:#ffdf9622;color:var(--home-gold)}
+.is-main-menu .home-music-credit,.is-main-menu .home-version {font-size:15px;letter-spacing:.5px}
+.is-main-menu .home-music-credit button,.is-main-menu .fullscreen-control button {
+  background:#09152899;color:var(--home-ivory);border:1px solid #f4d29377;border-radius:2px;
+}
+.is-main-menu .home-music-credit button:hover,.is-main-menu .fullscreen-control button:hover {border-color:var(--home-gold)}
+@media(prefers-reduced-motion:reduce) {
+  .is-main-menu .home-nav>button,
+  .is-main-menu .home-nav>button::after,.is-main-menu .home-nav>button svg {transition:none}
+}
