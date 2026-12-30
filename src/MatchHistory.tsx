@@ -7,8 +7,8 @@ import Piece from './Piece';
 import type { Players } from './game';
 import './matchHistory.css';
 
-export default function MatchHistory({ moves, players, listRef, onReview, waiting, reviewPly, onLive, onFlip, live, drawControl, onAction, onAnalyze, spectator, practiceControls }: {
-  moves: Move[]; players: Players; listRef: RefObject<HTMLDivElement | null>;
+export default function MatchHistory({ panelRef, moves, players, listRef, onReview, waiting, reviewPly, onLive, onFlip, live, drawControl, onAction, onAnalyze, spectator, practiceControls }: {
+  panelRef: (element:HTMLElement|null)=>void; moves: Move[]; players: Players; listRef: RefObject<HTMLDivElement | null>;
   onReview: (ply: number) => void; waiting: string; reviewPly:number|null; onLive:()=>void; onFlip:()=>void; live:boolean; onAnalyze?: () => void; spectator?: {paused:boolean;toggle:()=>void}; drawControl?: ReactNode; practiceControls?: ReactNode; onAction: (action: 'new' | 'resign') => void;
 }) {
   const ko = useLocale() === 'ko';
@@ -19,7 +19,7 @@ export default function MatchHistory({ moves, players, listRef, onReview, waitin
     if(row&&listRef.current){const list=listRef.current;list.scrollTo({top:list.scrollTop+row.getBoundingClientRect().top-list.getBoundingClientRect().top,behavior:'auto'});}
     else listRef.current?.scrollTo({top:0,behavior:'auto'});
   },[reviewPly,listRef]);
-  return <section className="match-history" aria-label={translateUi("대전 기록")}>
+  return <section ref={panelRef} className="match-history" aria-label={translateUi("대전 기록")}>
     <header className="match-history-heading"><div><History size={17}/><h3>{translateUi("대전 기록")}</h3><span>{moves.length}{ko?'수':' plies'}</span></div>
       <button className="history-review-action" disabled={!moves.length&&reviewPly===null} onClick={()=>reviewPly===null?onReview(moves.length):onLive()}><Play size={12} fill="currentColor"/>{translateUi(reviewPly===null?"복기":"현재 대전으로 돌아가기")}</button>
     </header>

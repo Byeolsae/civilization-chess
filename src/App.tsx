@@ -122,6 +122,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const [, refreshClock] = useState(0);
   const [confirm, setConfirm] = useState<'new' | 'resign' | null>(null);
   const [storageError, setStorageError] = useState(false);
+  const [historyPanel,setHistoryPanel] = useState<HTMLElement|null>(null);
   const historyRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const skipAnimationFen = useRef<string | null>(null);
@@ -548,7 +549,7 @@ function GameSession({online,practice,onReset,onExit}: {
     <header className="site-header">
       {practice ? <button className="practice-back" onClick={onExit}>← {ko ? '시연으로 돌아가기' : 'Back to demo'}</button> : <a href="/" className="brand" aria-label={translateUi("문명체스 홈")}><span className="brand-icon"><Crown size={25} /></span><span>{translateUi("문명체스")}<small>CIVILIZATION CHESS</small></span></a>}
       <div className="header-right"><LanguageSwitch /><FullscreenButton/><span className="mode-label"><Swords size={15} /> {translateUi(setupReady || started ? modeLabel : '대전 준비')}</span><span className="version">ALPHA 0.3</span>{started && <MatchTools practice={!!practice} mode={settings.mode} abilities={game instanceof AbilityGame} />}
-        {started&&<MatchAtmosphere entering={entering} audioState={{
+        {started&&<MatchAtmosphere panel={historyPanel} entering={entering} audioState={{
           round: game, fresh: !practice && game !== restored?.game, ply: history.length,
           move: !(game instanceof AbilityGame) || game.lastActionKind === 'move' || game.lastActionKind === 'duel' || game.lastActionKind === 'skill' || lastMove?.captured ? lastMove : undefined,
           skillAction: game instanceof AbilityGame && game.lastActionKind === 'skill' ? game.analysisStep(history.length-1).action : undefined,
@@ -693,7 +694,7 @@ function GameSession({online,practice,onReset,onExit}: {
               <p>{translateUi(practice.skill.description)}</p>
               {!history.length && openings[practice.skill.id] && <small>{ko?'추천':'Try'} · {openings[practice.skill.id]}</small>}
             </section>}
-            <MatchHistory drawControl={!watching&&!practice&&!status.over&&!placementOwner&&!(game instanceof AbilityGame&&game.state.duel)&&
+            <MatchHistory panelRef={setHistoryPanel} drawControl={!watching&&!practice&&!status.over&&!placementOwner&&!(game instanceof AbilityGame&&game.state.duel)&&
               <button className="draw-button" disabled={!!quiz||!!online.room?.quiz||online.busy||reviewPly!==null||(settings.mode==='ai'&&!humanTurn)}
                 onClick={()=>onlineOffer?answerDraw(false):setDraw('offer')}>{onlineOffer?(ko?'제안 취소':'Cancel'):(ko?'무승부 제안':'Draw')}</button>} onAnalyze={analyze} spectator={watching ? {paused:suspended, toggle:()=>{setReviewPly(null);setPaused(!suspended);}} : undefined} practiceControls={practice ? <>
               <button onClick={onReset}><RotateCcw size={20}/>{ko?'초기화':'Reset'}</button>

@@ -2,7 +2,7 @@ import { scheduleMoveTaps, skillTapOffset, matchSounds, playSounds, preloadSound
 import { getLocale, translateUi } from './i18n';
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Music2, Settings, Volume2, X } from 'lucide-react';
+import { AudioLines, History, Image, Maximize2, Music2, Settings, Volume2, X } from 'lucide-react';
 import { civilizations, type Civilization } from './civilizations';
 import { MEDIA_SETTINGS_KEY, mediaForCivilization, parseMediaPreferences } from './civilizationMedia';
 import { useBackgroundMusic } from './useBackgroundMusic';
@@ -25,9 +25,15 @@ function BackgroundViewer({ src, name, onClose }: { src: string; name: string; o
   </dialog>, document.body);
 }
 
-export default function MatchAtmosphere({ civilization, entering=false, audioState }: { audioState: MatchAudioState; civilization: Civilization; entering?:boolean }) {
+export default function MatchAtmosphere({ panel, civilization, entering=false, audioState }: { panel:HTMLElement|null; audioState: MatchAudioState; civilization: Civilization; entering?:boolean }) {
   const [fadeEntry] = useState(entering);
-  const settingsDialog=useRef<HTMLDialogElement>(null);
+  const [open,setOpen]=useState(false);
+  const trigger=useRef<HTMLButtonElement>(null);
+  const back=useRef<HTMLButtonElement>(null);
+  function closeOptions(){
+    setOpen(false);
+    trigger.current?.focus({preventScroll:true});
+  }
   const media = mediaForCivilization(civilization);
   const name = civilizations.find(civ => civ.id === civilization)!.name;
   const [preferences, setPreferences] = useState(() => {
@@ -38,6 +44,25 @@ export default function MatchAtmosphere({ civilization, entering=false, audioSta
   const [loadedBackground, setLoadedBackground] = useState<string | null>(null);
   const [backgroundRetry, setBackgroundRetry] = useState(0);
   const [viewing, setViewing] = useState<{ src: string; name: string } | null>(null);
+  useEffect(()=>{
+    if(!panel) return;
+    if(!open){
+      const list=panel.querySelector<HTMLElement>('.match-history-list');
+      const current=list?.querySelector<HTMLElement>('[aria-current="step"]');
+      if(list && current && current.getBoundingClientRect().bottom>list.getBoundingClientRect().bottom)
+        list.scrollTop+=current.getBoundingClientRect().bottom-list.getBoundingClientRect().bottom;
+      return;
+    }
+    back.current?.focus({preventScroll:true});
+    function escape(event:KeyboardEvent){
+      if(event.key!=='Escape' || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeOptions();
+    }
+    window.addEventListener('keydown',escape,true);
+    return ()=>window.removeEventListener('keydown',escape,true);
+  },[open,panel]);
   const previous = useRef<MatchAudioState | undefined>(undefined);
   const cancelTap=useRef<(() => void) | undefined>(undefined);
   useEffect(()=>()=>cancelTap.current?.(),[audioState.round,audioState.reviewing,preferences.moveSound]);
@@ -58,52 +83,73 @@ export default function MatchAtmosphere({ civilization, entering=false, audioSta
     try { localStorage.setItem(MEDIA_SETTINGS_KEY, JSON.stringify(preferences)); }
     catch { /* Audio controls remain usable when storage is unavailable. */ }
   }, [preferences]);
+  const ko = getLocale()==='ko';
+  const volume = Math.round(preferences.volume * 100);
+  const toggle = (key:'music'|'moveSound'|'background', label:string, available=true) =>
+    <button type="button" className="settings-toggle" role="switch" aria-label={label}
+      aria-checked={available && preferences[key]} disabled={!available}
+      onClick={()=>setPreferences(value=>({...value,[key]:!value[key]}))}>
+      <span>{available ? preferences[key]?'ON':'OFF' : translateUi('준비 중')}</span>
+    </button>;
+  const musicLabel = ko?'배경음악':'Background music';
+  const soundLabel = ko?'대전 효과음':'Match sounds';
+  const sceneLabel = ko?'대전 배경화면':'Match background';
   const background = preferences.background && media.background !== failedBackground ? media.background : null;
   return <>
-    <button type="button" className="match-settings-button" aria-label={translateUi('대전 설정')} title={translateUi('대전 설정')} aria-haspopup="dialog" onClick={()=>settingsDialog.current?.showModal()}><Settings size={21}/></button>
+    <button type="button" className="match-settings-button" aria-label={translateUi('대전 설정')} title={translateUi('대전 설정')} ref={trigger} aria-expanded={open} onClick={()=>setOpen(value=>!value)}><Settings size={21}/></button>
     {viewing && <BackgroundViewer {...viewing} onClose={() => setViewing(null)} />}
     {translateUi(background && createPortal(<div className={`civilization-backdrop ${fadeEntry?'has-entry-fade':''}`} aria-hidden="true">
       <img key={`${background}-${backgroundRetry}`} src={background} className={loadedBackground===background?'is-loaded':''} alt="" draggable={false} onLoad={() => setLoadedBackground(background)} onError={() => setFailedBackground(background)} />
     </div>, document.body))}
-    <dialog ref={settingsDialog} className="match-settings-dialog" aria-labelledby="match-settings-title">
-      <div className="match-settings-heading"><h2 id="match-settings-title">{translateUi('대전 설정')}</h2><button type="button" aria-label={translateUi('닫기')} onClick={()=>settingsDialog.current?.close()}><X size={20}/></button></div>
-      <section className="match-atmosphere" aria-label={translateUi("상대 문명 배경과 음악")} data-civilization={civilization}>
-    <div className="atmosphere-quick">
-      <button type="button" className="music-toggle" aria-label={translateUi(`BGM ${preferences.music ? '켜짐' : '꺼짐'}`)} aria-pressed={preferences.music} disabled={!media.bgm}
-        onClick={() => setPreferences(value => ({ ...value, music: !value.music }))}>
-        <span className="music-toggle-light" aria-hidden="true"/><strong>BGM {translateUi(media.bgm ? preferences.music ? '켜짐' : '꺼짐' : '준비 중')}</strong><span className="music-toggle-action">{translateUi(media.bgm ? preferences.music ? '눌러서 끄기' : '눌러서 켜기' : '')}</span>
-      </button>
-      <button type="button" className="music-toggle" aria-pressed={preferences.moveSound}
-        onClick={() => setPreferences(value => ({ ...value, moveSound: !value.moveSound }))}>
-        <span className="music-toggle-light" aria-hidden="true"/><strong>{getLocale()==='ko'?'대전 효과음':'Match sounds'} {translateUi(preferences.moveSound?'켜짐':'꺼짐')}</strong>
-        <span className="music-toggle-action">{translateUi(preferences.moveSound?'눌러서 끄기':'눌러서 켜기')}</span>
-      </button>
-    </div>
-    <div className="atmosphere-settings-content">
-    <div className="atmosphere-title"><Music2 size={17} /><span>{translateUi("상대 문명 ")}<strong>{translateUi(name)}</strong></span></div>
-    {translateUi(media.bgm && media.credit && <div className="music-credit" aria-label={translateUi("BGM 곡 정보")}>
-      <strong>{translateUi(media.credit.title)}</strong>
-      <span>{translateUi(media.credit.sourceOnly ? '음원 출처' : '아티스트')} · {translateUi(media.credit.artist)}</span>
-    </div>)}
-    <div className="atmosphere-controls">
-      <label><Volume2 size={15} /><span className="media-volume-label">{translateUi("음량")}</span>
-        <input aria-label={translateUi("BGM 음량")} type="range" min="0" max="100" value={Math.round(preferences.volume * 100)}
-          onChange={event => setPreferences(value => ({ ...value, volume: Number(event.target.value) / 100 }))} />
-      </label>
-      <button type="button" aria-pressed={!!media.background && preferences.background} disabled={!media.background}
-        onClick={() => setPreferences(value => ({ ...value, background: !value.background }))}>
-        {translateUi(!media.background ? '배경 준비 중' : preferences.background ? '배경 켜짐' : '배경 꺼짐')}
-      </button>
-      <button type="button" className="background-preview-button" disabled={!media.background} onClick={() => media.background && setViewing({ src: media.background, name })}>
-        <Image size={16}/>{translateUi('배경만 보기')}
-      </button>
-    </div>
-    </div>
-    {translateUi(!media.background && <p>{translateUi("상대 문명(")}{translateUi(name)}{translateUi(")의 배경은 준비 중입니다.")}</p>)}
-    {translateUi(background && loadedBackground !== background && <p role="status">{translateUi(name)}{translateUi(" 배경 불러오는 중…")}</p>)}
-    {translateUi(media.background && preferences.background && failedBackground === media.background && <p role="status">{translateUi("배경을 불러오지 못했어요. ")}<button onClick={() => { setFailedBackground(null); setBackgroundRetry(value => value + 1); }}>{translateUi("다시 불러오기")}</button></p>)}
-    {translateUi(media.bgm && preferences.music && music.status === 'loading' && <p role="status">{translateUi('음악 불러오는 중…')}</p>)}
-    {translateUi(media.bgm && preferences.music && music.status === 'blocked' && <button className="music-retry" onClick={music.retry}>{translateUi("눌러서 음악 재생")}</button>)}
-    {translateUi(media.bgm && preferences.music && music.status === 'error' && <p role="status">{translateUi("음악을 불러오지 못했어요. ")}<button onClick={() => setPreferences(value => ({ ...value, music: false }))}>{translateUi("음악 끄기")}</button></p>)}
-  </section></dialog></>;
+    {open && panel && createPortal(
+      <section className="match-options" aria-labelledby="match-settings-title">
+        <header>
+          <div>
+            <small>{ko?'상대 문명':'Opponent'} · {translateUi(name)}</small>
+            <h2 id="match-settings-title">{translateUi('대전 설정')}</h2>
+          </div>
+          <button type="button" ref={back} aria-label={translateUi('대전 기록')} onClick={closeOptions}><History/>{translateUi('대전 기록')}</button>
+        </header>
+        <div className="match-option">
+          <Music2 aria-hidden/>
+          <div>
+            <strong>{musicLabel}</strong>
+            {media.bgm && media.credit && <small aria-label={translateUi('BGM 곡 정보')}>
+              {translateUi(media.credit.title)} · {media.credit.sourceOnly && translateUi('음원 출처')+' '}{translateUi(media.credit.artist)}
+            </small>}
+          </div>
+          {toggle('music',musicLabel,!!media.bgm)}
+        </div>
+        <label className="match-option match-volume">
+          <Volume2 aria-hidden/>
+          <strong>{translateUi('BGM 음량')}</strong>
+          <input type="range" min="0" max="100" value={volume} aria-label={translateUi('BGM 음량')}
+            aria-valuetext={volume+'%'} onChange={event=>{
+              const level=event.currentTarget.valueAsNumber/100;
+              setPreferences(value=>({...value,volume:level}));
+            }}/>
+          <span>{volume}%</span>
+        </label>
+        <div className="match-option">
+          <AudioLines aria-hidden/>
+          <strong>{soundLabel}</strong>
+          {toggle('moveSound',soundLabel)}
+        </div>
+        <div className="match-option">
+          <Image aria-hidden/>
+          <strong>{sceneLabel}</strong>
+          {toggle('background',sceneLabel,!!media.background)}
+        </div>
+        {translateUi(background && loadedBackground !== background && <p role="status">{translateUi(name)}{translateUi(" 배경 불러오는 중…")}</p>)}
+        {translateUi(media.background && preferences.background && failedBackground === media.background && <p role="status">{translateUi("배경을 불러오지 못했어요. ")}<button onClick={() => { setFailedBackground(null); setBackgroundRetry(value => value + 1); }}>{translateUi("다시 불러오기")}</button></p>)}
+        {translateUi(media.bgm && preferences.music && music.status === 'loading' && <p role="status">{translateUi('음악 불러오는 중…')}</p>)}
+        {translateUi(media.bgm && preferences.music && music.status === 'blocked' && <button className="match-retry" onClick={music.retry}>{translateUi("눌러서 음악 재생")}</button>)}
+        {translateUi(media.bgm && preferences.music && music.status === 'error' && <p role="status">{translateUi("음악을 불러오지 못했어요. ")}<button onClick={() => setPreferences(value => ({ ...value, music: false }))}>{translateUi("음악 끄기")}</button></p>)}
+        {media.background && <button type="button" className="match-preview"
+          onClick={()=>media.background && setViewing({src:media.background,name})}>
+          {failedBackground!==media.background && <img src={media.background} alt=""/>}
+          <span><Maximize2 aria-hidden/>{translateUi('배경만 보기')}</span>
+        </button>}
+      </section>, panel)}
+  </>;
 }

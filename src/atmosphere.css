@@ -5,23 +5,9 @@
 .civilization-backdrop{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:0;overflow:hidden;pointer-events:none;background:#121918;transform:translateZ(0);user-select:none}
 .civilization-backdrop img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;}
 .civilization-backdrop::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#12191833,#12191866 70%,#121918aa)}
-.match-atmosphere{margin:16px 0;padding:15px;border:1px solid var(--line);border-radius:8px;background:#19231fed}
-.atmosphere-title{display:flex;align-items:center;gap:8px;color:#a9baa4;font-size:11px;margin-bottom:12px}
-.atmosphere-title strong{color:#e0e9d9;font-weight:500;margin-left:7px}
-.atmosphere-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.atmosphere-controls button,.music-retry,.match-atmosphere p button{padding:7px 9px;border:1px solid #465844;border-radius:5px;background:#233126;color:#c4d8b2;font-size:11px}
-.atmosphere-controls button[aria-pressed=true]{border-color:#819a69}
-.atmosphere-controls label{display:flex;align-items:center;gap:5px;color:#adbea3}
-.atmosphere-controls input{width:70px;accent-color:#bdd79d;cursor:pointer}
-.media-volume-label{font-size:10px}
-.music-retry{margin-top:12px}.match-atmosphere p{font-size:11px;margin-top:12px;color:#b8c8b0}
 @keyframes atmosphere-appear{from{opacity:0}to{opacity:.82}}
 @media(prefers-reduced-motion:reduce){.civilization-backdrop img{animation:none}}
 
-.music-credit{display:grid;gap:5px;margin:0 0 13px;padding-bottom:12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-.music-credit strong{font-size:12px;font-weight:600;line-height:1.5;color:var(--ui-text,#e6eae5)}
-.music-credit span{font-size:10px;line-height:1.6;color:var(--muted)}
-.background-preview-button{display:inline-flex;align-items:center;gap:6px}
 dialog.background-viewer{position:fixed;inset:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:#0b0e0d;overflow:hidden;color:#fff}
 .background-viewer::backdrop{background:#0b0e0d}
 .background-viewer>img{display:block;width:100%;height:100%;object-fit:contain;user-select:none}
@@ -34,3 +20,59 @@ dialog.background-viewer{position:fixed;inset:0;width:100vw;max-width:none;heigh
 .civilization-backdrop.has-entry-fade{animation:match-background-arrive 2.4s ease-out both}
 @keyframes match-background-arrive{0%,18%{opacity:0}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.civilization-backdrop.has-entry-fade,.civilization-backdrop img.is-loaded{animation:none}}
+
+.app-shell.is-playing .match-history:has(>.match-options)>:not(.match-options,.history-match-actions) {display:none}
+.match-settings-button[aria-expanded=true] svg {color:#ffd994}
+.match-options {
+  --gold:#f3cf8f;order:-1;display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;
+  color:#fff1d7;text-align:left;white-space:normal;line-height:1.4;
+}
+.match-options header {
+  display:flex;align-items:center;justify-content:space-between;position:relative;
+  isolation:isolate;padding:30px 24px;border-bottom:1px solid #e9c48566;
+}
+.match-options > * {flex-shrink:0}
+.match-options header small {color:var(--gold);font-size:17px;font-weight:600}
+.match-options header h2 {margin:5px 0 0;font-size:30px;line-height:1.2;color:#fff4db}
+.match-options button {
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  background:transparent;color:inherit;padding:0;border:0;border-radius:0;font:inherit;
+}
+.match-options button:focus-visible,.match-options input:focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+.match-options header button {gap:8px;font-size:18px;min-height:44px;text-shadow:0 1px 5px #000}
+.match-options header button:hover {color:var(--gold)}
+.match-options header svg {width:21px;height:21px}
+.match-option {
+  display:grid;grid-template-columns:26px 1fr 108px;gap:14px;align-items:center;
+  margin:0 24px;min-height:100px;padding:24px 0;font-size:21px;
+}
+.match-option+.match-option {border-top:1px solid #e9c4853d}
+.match-option>svg {width:24px;height:24px;color:var(--gold);stroke-width:1.6}
+.match-option strong {font-weight:600}
+.match-option small {display:block;color:#bbcadd;font-size:16px;overflow-wrap:anywhere;margin-top:6px}
+.match-option .settings-toggle {min-height:44px;font-weight:700;color:#bac6d2;font-size:20px}
+.match-option .settings-toggle span {width:68px;text-align:center}
+.match-option .settings-toggle[aria-checked=true] {color:var(--gold)}
+.match-option .settings-toggle::before,.match-option .settings-toggle::after {margin:0 6px;font-size:26px;color:#efd59f99}
+.match-option .settings-toggle:enabled:hover {background:linear-gradient(90deg,transparent,#e6c68822,transparent);color:#fff3cd}
+.match-option .settings-toggle:disabled {font-size:16px}
+.match-option .settings-toggle:disabled::before,.match-option .settings-toggle:disabled::after {display:none}
+.match-volume {grid-template-columns:26px 1fr 36% 58px}
+.match-volume input {width:100%;min-width:0;cursor:pointer;accent-color:var(--gold)}
+.match-volume span {color:var(--gold);font-size:19px;font-variant-numeric:tabular-nums;text-align:right}
+.match-options .match-retry,.match-options p button {
+  gap:8px;color:var(--gold);font-size:18px;min-height:36px;
+}
+.match-options .match-preview {
+  position:relative;isolation:isolate;flex:1 0 160px;max-height:300px;align-items:end;
+  padding:24px;font-size:19px;color:#ffe5b5;overflow:hidden;
+}
+.match-preview img,.match-preview::before {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;
+}
+.match-preview::before {content:"";z-index:-1;background:linear-gradient(#0b1727,transparent 42%,#081422ed)}
+.match-preview span {display:flex;align-items:center;gap:10px;text-shadow:0 2px 6px #000}
+.match-preview svg {width:19px;height:19px}
+.match-options .match-preview:hover,.match-options p button:hover,.match-options .match-retry:hover {text-decoration:underline}
+.match-options p,.match-options .match-retry {margin:12px 24px;font-size:18px}
+.match-options p button {display:inline-flex}
