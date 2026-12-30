@@ -26,7 +26,7 @@ import { OnlineLobby, OnlineBanner, OnlineQuiz, OnlineWaitingRoom } from './Onli
 import { completeDraft, skills } from './draft';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
-import { ScrollText, ArrowRight, ArrowLeftRight, Crown, RotateCcw, Swords, X } from 'lucide-react';
+import { ArrowRight, ArrowLeftRight, Crown, RotateCcw, Swords, X } from 'lucide-react';
 import SkillDial from './SkillDial';
 import { civilizations, colorNames, decodeMatch, encodeMatch, agreedDraw, gameStatus, legalMoves, opposite, pieceNames, playMove, STORAGE_KEY, type Civilization, type Players, type Promotion } from './game';
 
@@ -142,6 +142,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const [dragVisual, setDragVisual] = useState<DragVisual | null>(null);
   const placementOwner = game instanceof AbilityGame ? game.placementOwner() : undefined;
   const choosingLaw = !!placementOwner && game instanceof AbilityGame && game.loadouts[placementOwner].passive === "twelve-tables";
+  const [lawHidden,setLawHidden] = useState(false);
   const [placementHover, setPlacementHover] = useState<Square | null>(null);
   const [placementSquare, setPlacementSquare] = useState<Square | null>(null);
   const [placementAxis, setPlacementAxis] = useState<'row' | 'column'>('row');
@@ -156,7 +157,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const placementTarget = canPlace ? placementSquare ?? placementHover : null;
   const placementArea = game instanceof AbilityGame && placementOwner && placementTarget
     ? game.placementSquares(placementOwner, {square:placementTarget,axis:placementAxis}) : [];
-  useEffect(() => { setPlacementHover(null); setPlacementSquare(null); setPlacementAxis('row'); }, [game, placementOwner]);
+  useEffect(() => { setLawHidden(false); setPlacementHover(null); setPlacementSquare(null); setPlacementAxis('row'); }, [game, placementOwner]);
   useEffect(() => {
     if (home || entering || !(game instanceof AbilityGame) || !placementOwner || suspended || !isAiSide(settings,placementOwner)) return;
     const timer = setTimeout(() => {
@@ -235,7 +236,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const ai = useAiTurn(game, revision, aiTurn && !suspended && !confirm && !home && !entering, difficulty, setRevision);
   const modeLabel = watching ? 'AI vs AI' : practice ? (ko ? '연습 · 양쪽 직접 조작' : 'Practice · Both sides') : settings.mode === 'online' ? '온라인 PvP' : settings.mode === 'ai' ? `AI 대전 · ${(ko ? difficultyNames : difficultyEnglish)[settings.difficulty]}` : '로컬 2인 대전';
   const activeOwner = watching || settings.mode === 'local' ? placementOwner ?? game.turn() : settings.humanColor;
-  const placementCard = placementOwner && !choosingLaw && game instanceof AbilityGame
+  const placementCard = placementOwner && game instanceof AbilityGame
     ? skills[players[placementOwner]].passive.find(card=>card.id===game.loadouts[placementOwner].passive)
     : undefined;
   const activeTarget = useActiveTargeting(game, humanTurn && !confirm && !promotion && !(game instanceof AbilityGame && game.state.duel), revision, flipped, activeOwner, performAbility);
@@ -582,15 +583,19 @@ function GameSession({online,practice,onReset,onExit}: {
           <div className={`board-with-evaluation ${game instanceof AbilityGame ? 'board-with-active' : ''}`}>
           {translateUi(game instanceof AbilityGame && <aside className="skill-rail" data-civilization={players[activeOwner]} aria-label={translateUi("문명과 기물 능력")}>
             {!placementOwner && <PlayerSkills rail="passive" onInspect={watching ? setInspecting : undefined} game={game} color={activeOwner} civilization={players[activeOwner]} name={getCivilization(players[activeOwner]).name}/>}
-            {choosingLaw && <button className="active-skill-button passive-placement-button armed" disabled={!placementHuman} onClick={()=>document.getElementById('law-selection')?.scrollIntoView({behavior:'smooth',block:'center'})}><ScrollText size={24}/><span>{translateUi('12표법')}</span><small>{translateUi('법 선택')}</small></button>}
             {placementOwner && placementCard && <>
               <span className="skill-rail-label">{translateUi("시작 배치")}</span>
-              <SkillDial passive orbit={canPlace && !placementSquare} card={placementCard}
+              {choosingLaw ? <SkillDial passive orbit={placementHuman} card={placementCard}
+                name={placementCard.name} label={ko?'12표법 선택창':'Twelve Tables selection'}
+                status={!placementHuman ? (ko?'상대 선택 중':'Waiting') : lawHidden ? (ko?'법 선택':'Choose law') : (ko?'보드 보기':'View board')}
+                hint={ko?'다시 누르면 법 선택창을 열고 닫습니다.':'Toggle the law selection screen.'}
+                armed={!lawHidden} disabled={!placementHuman || !!confirm} onClick={()=>setLawHidden(!lawHidden)}/>
+                : <SkillDial passive orbit={canPlace && !placementSquare} card={placementCard}
                 name={placementCard.name} label={translateUi(placementCard.name)+(placementSquare?(ko?' 선택 취소':' · Clear selection'):(ko?' 위치 선택':' · Select position'))}
                 status={!placementHuman ? '상대 배치 중' : placementSquare ? (ko?'선택 취소':'Clear selection') : (ko?'위치 선택':'Select position')}
                 hint={placementHuman ? '보드에서 배치할 칸을 누르세요.' : ''}
                 armed={!!placementSquare} disabled={!canPlace}
-                onClick={focusPlacement}/>
+                onClick={focusPlacement}/>}
             </>}
             {watching ? !placementOwner && <SpectatorSkills flipped={flipped} game={game} color={activeOwner} civilization={players[activeOwner]}
               name={getCivilization(players[activeOwner]).name} over={status.over} onInspect={setInspecting}/> : <>
@@ -656,7 +661,7 @@ function GameSession({online,practice,onReset,onExit}: {
               {marks.overlay}
               <SkillEffects game={game} flipped={flipped} players={players} viewer={settings.mode==='local'?game.turn():settings.humanColor} />
             </div>
-            {!watching && placementOwner && choosingLaw && game instanceof AbilityGame && <div className="board-law-overlay"><LawSelection key={placementOwner} enabled={placementHuman && !confirm} onSelect={law => {
+            {!watching && placementOwner && choosingLaw && game instanceof AbilityGame && <div className="board-law-overlay" hidden={lawHidden}><LawSelection key={placementOwner} owner={placementOwner} hidden={lawHidden} onHide={()=>setLawHidden(true)} enabled={placementHuman && !confirm} onSelect={law => {
             if (!placementHuman || confirm) return;
             if (settings.mode === 'online') void online.send({kind:'place',placement:{law}});
             else { game.placePassive(placementOwner,{law}); setRevision(value=>value+1); }
@@ -682,12 +687,12 @@ function GameSession({online,practice,onReset,onExit}: {
 
         <aside className="side-panel">
           <>
-            {!watching && placementOwner && placementCard && reviewPly===null ?
+            {!watching && placementOwner && !choosingLaw && placementCard && reviewPly===null ?
               <TerrainPlacement owner={placementOwner} civilization={players[placementOwner]}
                 name={placementCard.name} roads={placementCard.id==='roads'} human={placementHuman}
                 square={placementTarget} locked={!!placementSquare} area={placementArea} axis={placementAxis}
                 onAxis={setPlacementAxis} onClear={clearPlacement} onConfirm={confirmPlacement}/>
-              : <section className={`status-panel ${status.kind}`} aria-live="polite"><div className="panel-kicker">{translateUi(placementOwner ? 'PLACEMENT' : status.over ? 'GAME OVER' : aiTurn ? 'AI TURN' : 'YOUR MOVE')}</div><div className="status-title">{translateUi(status.over ? <Crown size={25} /> : <span className={`side-dot large ${game.turn()}`} />)}<h2>{translateUi(placementOwner ? choosingLaw ? '12표법 선택' : `${colorNames[placementOwner]} 지형 배치` : suspended ? (ko?'관전 일시정지':'Paused') : aiTurn ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : status.title)}</h2></div>{(!!placementOwner||status.over||status.kind==='check'||!!ai.error)&&<p>{translateUi(placementOwner ? watching ? (ko?'AI가 시작 배치를 준비합니다.':'AI is setting up the board.') : choosingLaw ? '체스판 위에서 이번 대전에 적용할 법을 선택하세요.' : '보드에서 배치할 칸을 누르세요.' : aiTurn ? ai.error ?? `${(ko ? difficultyNames : difficultyEnglish)[difficulty]} AI가 다음 수를 고르고 있어요.` : status.detail)}</p>}{translateUi(aiTurn && ai.error && <button className="secondary-button" onClick={ai.retry}>{translateUi("AI 다시 시도")}</button>)}{translateUi(status.over && <button className="primary-button" onClick={() => setConfirm('new')}>{translateUi("새로운 대전 ")}<ArrowRight size={17} /></button>)}</section>}
+              : <section className={`status-panel ${status.kind}`} aria-live="polite"><div className="panel-kicker">{translateUi(placementOwner ? 'PLACEMENT' : status.over ? 'GAME OVER' : aiTurn ? 'AI TURN' : 'YOUR MOVE')}</div><div className="status-title">{translateUi(status.over ? <Crown size={25} /> : <span className={`side-dot large ${placementOwner ?? game.turn()}`} />)}<h2>{translateUi(placementOwner ? choosingLaw ? '12표법 선택' : `${colorNames[placementOwner]} 지형 배치` : suspended ? (ko?'관전 일시정지':'Paused') : aiTurn ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : status.title)}</h2></div>{(!!placementOwner||status.over||status.kind==='check'||!!ai.error)&&<p>{translateUi(placementOwner ? watching ? (ko?'AI가 시작 배치를 준비합니다.':'AI is setting up the board.') : choosingLaw ? !placementHuman ? '상대가 법을 선택하고 있습니다.' : lawHidden ? (ko?'왼쪽 12표법 버튼을 눌러 선택창을 여세요.':'Reopen the picker with the Twelve Tables button.') : (ko?'숫자 1–3으로 법 선택 · Enter로 확정':'Choose with 1–3 · Enter to confirm') : '보드에서 배치할 칸을 누르세요.' : aiTurn ? ai.error ?? `${(ko ? difficultyNames : difficultyEnglish)[difficulty]} AI가 다음 수를 고르고 있어요.` : status.detail)}</p>}{translateUi(aiTurn && ai.error && <button className="secondary-button" onClick={ai.retry}>{translateUi("AI 다시 시도")}</button>)}{translateUi(status.over && <button className="primary-button" onClick={() => setConfirm('new')}>{translateUi("새로운 대전 ")}<ArrowRight size={17} /></button>)}</section>}
             {reviewPly===null && <>
               {(!!flameChoices.length || flameBonus) && <section className="active-guide vesta-guide" role="status">{translateUi(flameChoices.length?'성화를 계승할 아군을 선택하세요.':endFlameTurn?'같은 기물로 한 번 더 이동할 수 있습니다.':'성화 기물로 먼저 이동하세요. 이후 일반 수를 둡니다.')}{endFlameTurn && <button className="active-cancel" disabled={!!confirm || !!promotion} onClick={()=>performAbility(endFlameTurn)}>{translateUi('턴 종료')}</button>}</section>}
               {translateUi(!watching && game instanceof AbilityGame && <ActiveGuide game={game} target={activeTarget} players={players} />)}

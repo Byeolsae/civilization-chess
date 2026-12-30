@@ -50,7 +50,6 @@
   paint-order: stroke fill;
   -webkit-text-stroke: 3px #162026;
 }
-.app-shell .skill-rail .passive-placement-button { width: 136px; }
 .skill-rail .skill-dial {
   background: transparent;
   display: grid;
