@@ -93,12 +93,8 @@
 @keyframes result-fade {from{opacity:0}}
 @keyframes result-rise {from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:none}}
 
-.victory-standard {position:absolute;inset:0;width:100%;height:100%;z-index:-2}
-.victory-banner::before {
-  content:"";position:absolute;z-index:-1;inset:0;
-  background:linear-gradient(90deg,transparent 4%,#0004 8%,#fff1 23%,#0003 36%,transparent 51%,#fff1 68%,#0004 90%,transparent 96%);
-  clip-path:polygon(0 0,100% 0,100% 87%,50% 100%,0 87%);
-}
+.victory-standard {position:absolute;inset:0;width:100%;height:100%;z-index:-2;overflow:visible;pointer-events:none}
+
 [data-outcome=won] .victory-banner {--cloth:#102636d9;color:#ffe099}
 [data-outcome=lost] .victory-banner {--cloth:#151721ba;color:#9e9686}
 [data-outcome=draw] .victory-banner {color:#cedff1}

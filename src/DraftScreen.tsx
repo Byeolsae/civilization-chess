@@ -12,7 +12,7 @@ import type { Color } from 'chess.js';
 import { aiDifficulty, isAiSide, isManualSpectatorDraft, difficultyNames, difficultyEnglish, type MatchSettings } from './matchSettings';
 import { civilizationAppearance } from './civilizations';
 import CivilizationPicker, { BanMark, DraftCivilizationCard } from './CivilizationPicker';
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Swords } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Swords } from 'lucide-react';
 import { civilizations, colorNames, type Civilization, type Players } from './game';
 import { categories, completeDraft, confirmPick, DRAFT_KEY, draftSteps, previousPick, previousHumanPick, optionsAt, restoreDraft, skills, type Loadouts } from './draft';
 
@@ -28,6 +28,18 @@ export function LoadoutList({ players, loadouts }: { players: Players; loadouts:
 }
 
 type DraftProps = { onBackgroundChange?:(civilization:Civilization|null)=>void; initialPicks?:string[]; network?: {rules?:Rules;bans?:string[];onBan:(id:string)=>Promise<boolean>;picks:string[];color:Color;busy:boolean;connected:boolean;onPick:(choice:string)=>Promise<boolean>}; settings: MatchSettings; onSettings: () => void; onStart: (players: Players, loadouts: Loadouts) => void };
+function BanImpact() {
+  return <svg className="ban-impact" viewBox="0 0 200 200" preserveAspectRatio="none" aria-hidden="true">
+    <circle className="ban-wave" cx="100" cy="100" r="88" fill="none" stroke="#ff7259" strokeWidth="3"/>
+    {[0, 38, 67, 104, 132, 155, 188, 219, 247, 276, 312, 339].map((angle,i)=>
+      <g key={angle} transform={`rotate(${angle} 100 100)`}>
+        <path className="ban-shard" d={i%2?'M97 42l5 -22 2 17Z':'M98 54l2 -38 4 34Z'} fill={i%2?'#ff604c':'#ffce94'}/>
+      </g>)}
+    <path className="ban-streak" d="M-25 225L86 94 225 -25 110 107Z" fill="#ff3427"/>
+    <path className="ban-streak" d="M-25 225L94 97 225 -25 106 103Z" fill="#fff5c9"/>
+  </svg>;
+}
+
 export default function Draft(props:DraftProps){
   const {network,settings,initialPicks}=props;
   const rules=network?.rules??settings.rules;
@@ -47,7 +59,6 @@ export default function Draft(props:DraftProps){
   const [hover,setHover]=useState<Civilization|null>(null);
   const [shown,setShown]=useState(bans.length);
   const grid=useRef<HTMLDivElement>(null);
-  const [atEnd,setAtEnd]=useState(false);
   const [handoff,setHandoff]=useState(false);
   const striking=shown<bans.length;
   const color=shown%2?'b':'w';
@@ -101,26 +112,25 @@ export default function Draft(props:DraftProps){
     const civ=choosing?undefined:draftCivilizations.find(c=>c.id===history.at(-1));
     const preview=seat===color&&!waiting&&!striking?hover:null;
     const emblem=civ?.id??preview;
-    const scene=emblem&&civilizationMedia[emblem]?.background;
+    const scene=emblem ? civilizationMedia[emblem]?.background ?? '/media/ai-ranks/easy.webp' : null;
     return <aside className="ban-seat" data-current={seat===color} data-locked={!!civ} data-impact={striking&&seat===color}>
-      {scene&&<img className="ban-scene" key={scene} src={scene} alt=""/>}
-      <small>{seat==='w'?'WHITE':'BLACK'} · BAN</small>
+      {scene&&<div className="ban-scene"><img key={scene} src={scene} alt=""/></div>}
       <span>{ko?colorNames[seat]+'의 밴':seat==='w'?'White ban':'Black ban'}</span>
       <div className="ban-medal">
+        {striking&&seat===color&&<BanImpact key={shown}/>}
         <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true">
           <circle cx="100" cy="100" r="95" opacity=".45"/>
           <circle cx="100" cy="100" r="88" strokeDasharray="1 5.283" strokeWidth="4"/>
           <circle cx="100" cy="100" className="ban-outline" r="80" pathLength="1" transform="rotate(-90 100 100)" strokeWidth="2"/>
           {[0,90,180,270].map(angle=><path key={angle} transform={'rotate('+angle+' 100 100)'} fill="#091624" d="M100 0 107 10 100 20 93 10Z"/>)}
         </svg>
-        {emblem?<CivilizationIcon civilization={emblem} size={220}/>:<img className="ban-king" src={`/pieces/classic/${seat}K.svg`} alt=""/>}
+        {emblem?<CivilizationIcon civilization={emblem} size={220} color={seat}/>:<img className="ban-king" src={`/pieces/classic/${seat}K.svg`} alt=""/>}
       </div>
       <strong>{emblem?translateUi(civilizations.find(c=>c.id===emblem)?.name):seat===color?(ko?'선택 중':'Choosing'):(ko?'대기 중':'Waiting')}</strong>
-      <i aria-hidden="true"/>
       {count>1&&<div className="ban-history">
         {Array.from({length:count},(_,slot)=>{
           const item=draftCivilizations.find(c=>c.id===history[slot]);
-          return <span key={slot} title={item?translateUi(item.name):undefined} data-next={choosing&&slot===history.length}>
+          return <span key={slot} title={item?translateUi(item.name):undefined} data-new={striking&&seat===color&&slot===history.length-1} data-next={choosing&&slot===history.length}>
             {item?<><CivilizationIcon civilization={item.id}/><span className="ban-sr">{translateUi(item.name)}</span></>:slot+1}
           </span>;
         })}
@@ -135,29 +145,21 @@ export default function Draft(props:DraftProps){
     <p role="status"><b>{translateUi(colorNames[color])}{count>1&&` · ${Math.floor(shown/2)+1} / ${count}`}</b> · {striking?(ko?'밴 확정':'Ban confirmed'):waiting?(ko?'상대가 선택 중입니다.':'Waiting for opponent…'):globalBan?(ko?'양쪽 모두 사용할 수 없는 문명을 선택하세요.':'Choose a civilization to ban for both sides.'):(ko?'상대가 사용할 수 없는 문명을 선택하세요.':'Choose a civilization to ban for your opponent.')}</p>
     <div className="ban-layout">
       {side('w',0)}
-      <div className="ban-list">
-      <div className="ban-grid" ref={grid} role="group" aria-label={ko?'문명 목록':'Civilizations'} onScroll={e=>{
-        const el=e.currentTarget;
-        setAtEnd(el.scrollTop+el.clientHeight>=el.scrollHeight-2);
-      }}>
+      {side('b',1)}
+      <div className="ban-grid" ref={grid} role="group" aria-label={ko?'문명 목록':'Civilizations'}>
         {draftCivilizations.map(c=>{
           const marked=bans.slice(0,shown+1).includes(c.id);
           return <button key={c.id} disabled={waiting||striking||blockedBans.includes(c.id)} data-marked={marked} data-strike={strike===c.id}
             onMouseEnter={()=>setHover(c.id)} onMouseLeave={()=>setHover(null)}
             onFocus={()=>setHover(c.id)} onBlur={()=>setHover(null)} onClick={()=>ban(c.id)}>
-            {civilizationMedia[c.id]?.background&&<img className="ban-land" src={civilizationMedia[c.id]?.background??undefined} alt=""/>}
+            <img className="ban-land" src={civilizationMedia[c.id]?.background ?? '/media/ai-ranks/easy.webp'} alt=""/>
             <CivilizationIcon civilization={c.id} size={180}/>
             <strong>{translateUi(c.name)}</strong>
+            {strike===c.id&&<BanImpact/>}
             {marked&&<BanMark key={strike===c.id?shown:'done'}/>}
           </button>;
         })}
       </div>
-      <button className="ban-scroll" data-end={atEnd} disabled={striking} onClick={()=>{
-        const list=grid.current;
-        if(list)list.scrollTo({top:atEnd?0:list.scrollHeight,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-      }}><ChevronDown/>{atEnd?(ko?'맨 위로':'Back to top'):(ko?'더 보기':'Show more')}</button>
-      </div>
-      {side('b',1)}
     </div>
   </section></>;
 }
