@@ -1,3 +1,4 @@
+import MatchDecision from './MatchDecision';
 import PromotionDialog from './PromotionDialog';
 import TerrainPlacement, { TerrainOutline } from './TerrainPlacement';
 import { turnLabel } from './turnNotation';
@@ -741,6 +742,23 @@ function GameSession({online,practice,onReset,onExit}: {
       <div className="modal-actions"><button className="secondary-button" onClick={()=>incoming?answerDraw(false):setDraw(null)}>{incoming||settings.mode==='local'?(ko?'거절':'Decline'):(ko?'돌아가기':'Back')}</button>
       {draw!=='rejected'&&<button className="primary-button" disabled={online.busy} onClick={()=>answerDraw(true)}>{incoming||settings.mode==='local'?(ko?'수락':'Accept'):(ko?'제안':'Offer')}</button>}</div>
     </Modal>}
-    {translateUi(confirm && <Modal title={translateUi(confirm === 'new' ? '새로운 대전을 시작할까요?' : `${colorNames[resigningColor]}이 기권할까요?`)} onClose={() => setConfirm(null)}><p className="muted">{translateUi(confirm === 'new' ? '다시 대전할 방식을 선택하세요. 현재 진행 상황은 초기화됩니다.' : `${colorNames[opposite(resigningColor)]}의 승리로 대전이 종료됩니다.`)}</p>{confirm==='new' && settings.mode==='online' && <><p className="muted">{translateUi('두 참가자가 동의하면 현재 대전을 초기화합니다. 흑백과 방은 유지됩니다.')}</p>{online.error&&<p role="alert">{translateUi(online.error)}</p>}</>}{confirm==='new' && <div className="rematch-options"><button className="secondary-button" disabled={settings.mode==='online'&&(online.busy||!online.connected||!!online.room?.rematch)} onClick={()=>rematch(false)}><strong>{translateUi('같은 문명 · 스킬 다시 선택')}</strong><small>{translateUi('양쪽 문명과 흑백을 유지하고 스킬을 다시 고릅니다.')}</small></button><button className="secondary-button" disabled={!loadouts||(settings.mode==='online'&&(online.busy||!online.connected||!!online.room?.rematch))} onClick={()=>rematch(true)}><strong>{translateUi('같은 문명 · 같은 스킬')}</strong><small>{translateUi('현재 조합으로 새 대전을 시작합니다. 시작 배치는 다시 선택합니다.')}</small></button></div>}<div className="modal-actions"><button className="secondary-button" onClick={() => setConfirm(null)}>{translateUi("계속 두기")}</button><button className="primary-button" onClick={() => { if (confirm === 'new') { if(settings.mode==='online')void leaveOnline();else reset(); } else if(settings.mode==='online'){void online.send({kind:'resign'});setConfirm(null);} else { ai.cancel(); setResigned(resigningColor); setSelected(null); setConfirm(null); } }}>{translateUi(confirm === 'new' ? '대전 다시 설정' : '기권하기')}</button></div></Modal>)}
+    {confirm && <MatchDecision kind={confirm} players={players} resigning={resigningColor}
+      over={status.over} hasSkills={!!loadouts} online={settings.mode==='online'}
+      blocked={settings.mode==='online' && (online.busy || !online.connected)}
+      pending={settings.mode==='online' && !!online.room?.rematch}
+      error={settings.mode==='online' ? online.error : null} onClose={()=>setConfirm(null)}
+      onRestart={mode=>{
+        if(mode!=='setup') rematch(mode==='repeat');
+        else if(settings.mode==='online') void leaveOnline();
+        else reset();
+      }}
+      onResign={()=>{
+        if(settings.mode==='online') {
+          void online.send({kind:'resign'}).then(ok=>{if(ok)setConfirm(null);});
+        } else {
+          ai.cancel(); setResigned(resigningColor); setSelected(null); setConfirm(null);
+        }
+      }}/>}
+
   </div>;
 }
