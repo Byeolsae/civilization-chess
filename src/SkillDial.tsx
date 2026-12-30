@@ -37,7 +37,7 @@ export default function SkillDial({card,name,status,hint,label,reference,passive
     onFocus={e=>{if(e.target.matches(':focus-visible')) setVisible(true);}}
     onBlur={()=>setVisible(false)}>
     <button type="button" className={['skill-dial',passive && 'passive-dial',deploy && 'deploy-dial',piece && 'piece-rail-button',armed && 'armed',spent && 'spent'].filter(Boolean).join(' ')}
-    aria-label={label} aria-haspopup={passive || reference ? "dialog" : undefined} aria-pressed={armed} disabled={disabled} onClick={()=>{setVisible(false);onClick?.();}} aria-describedby={visible && card ? tipId : undefined}>
+    aria-label={label} aria-haspopup={reference ? "dialog" : undefined} aria-pressed={armed} disabled={disabled} onClick={()=>{setVisible(false);onClick?.();}} aria-describedby={visible && card ? tipId : undefined}>
     <span className="dial-face">
       <svg className="dial-ring" data-filled={filled} viewBox="0 0 120 120" aria-hidden="true">
         <circle cx="60" cy="60" r="57" stroke={circulating ? "#657579" : "#bcae8c"} strokeWidth="2" />

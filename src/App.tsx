@@ -1,3 +1,4 @@
+import TerrainPlacement, { TerrainOutline } from './TerrainPlacement';
 import { turnLabel } from './turnNotation';
 import {useBoardMarks,MatchClock} from './BoardTools';
 import {positionScore} from './positionScore';
@@ -22,11 +23,11 @@ import VictoryScene from './VictoryScene';
 import EvaluationBar from './EvaluationBar';
 import { useOnlineRoom } from './useOnlineRoom';
 import { OnlineLobby, OnlineBanner, OnlineQuiz, OnlineWaitingRoom } from './OnlineLobby';
-import { completeDraft } from './draft';
+import { completeDraft, skills } from './draft';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
-import { ScrollText, Route, ArrowRight, ArrowLeftRight, Crown, RotateCcw, Swords, X } from 'lucide-react';
-import EgyptianSkillIcon from './EgyptianSkillIcon';
+import { ScrollText, ArrowRight, ArrowLeftRight, Crown, RotateCcw, Swords, X } from 'lucide-react';
+import SkillDial from './SkillDial';
 import { civilizations, colorNames, decodeMatch, encodeMatch, agreedDraw, gameStatus, legalMoves, opposite, pieceNames, playMove, STORAGE_KEY, type Civilization, type Players, type Promotion } from './game';
 
 import Draft from './DraftScreen';
@@ -141,7 +142,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const [dragVisual, setDragVisual] = useState<DragVisual | null>(null);
   const placementOwner = game instanceof AbilityGame ? game.placementOwner() : undefined;
   const choosingLaw = !!placementOwner && game instanceof AbilityGame && game.loadouts[placementOwner].passive === "twelve-tables";
-  const [placementArmed, setPlacementArmed] = useState(false);
+  const [placementHover, setPlacementHover] = useState<Square | null>(null);
   const [placementSquare, setPlacementSquare] = useState<Square | null>(null);
   const [placementAxis, setPlacementAxis] = useState<'row' | 'column'>('row');
   const watching = settings.mode === 'spectate';
@@ -151,8 +152,11 @@ function GameSession({online,practice,onReset,onExit}: {
   const difficulty = aiDifficulty(settings, game.turn());
   const rankName = (color: Color) => (ko ? difficultyNames : difficultyEnglish)[aiDifficulty(settings,color)];
   const placementHuman = !watching && reviewPly === null && !entering && !!placementOwner && (settings.mode === 'local' || placementOwner === settings.humanColor) && (settings.mode !== 'online' || (online.connected && !online.busy));
-  const placementArea = game instanceof AbilityGame && placementOwner && placementArmed && placementSquare ? game.placementSquares(placementOwner, {square:placementSquare,axis:placementAxis}) : [];
-  useEffect(() => { setPlacementArmed(false); setPlacementSquare(null); setPlacementAxis('row'); }, [game, placementOwner]);
+  const canPlace = placementHuman && !choosingLaw && !confirm;
+  const placementTarget = canPlace ? placementSquare ?? placementHover : null;
+  const placementArea = game instanceof AbilityGame && placementOwner && placementTarget
+    ? game.placementSquares(placementOwner, {square:placementTarget,axis:placementAxis}) : [];
+  useEffect(() => { setPlacementHover(null); setPlacementSquare(null); setPlacementAxis('row'); }, [game, placementOwner]);
   useEffect(() => {
     if (home || entering || !(game instanceof AbilityGame) || !placementOwner || suspended || !isAiSide(settings,placementOwner)) return;
     const timer = setTimeout(() => {
@@ -175,7 +179,7 @@ function GameSession({online,practice,onReset,onExit}: {
       setQueued(null);setDraw(null);
       onlineRound.current=roundKey;
       setConfirm(null);setResigned(null);setReviewPly(null);setSelected(null);setPromotion(null);setQuiz(null);
-      setPieceMode('');setPieceCargo('');setPlacementArmed(false);setPlacementSquare(null);
+      setPieceMode('');setPieceCargo('');setPlacementHover(null);setPlacementSquare(null);
       dragRef.current=null;setDragVisual(null);activeTarget.cancel();
       setFlipped(online.session.color==='b');
       if(!room.variant){setStarted(false);setLoadouts(null);setGame(new Chess());}
@@ -230,7 +234,10 @@ function GameSession({online,practice,onReset,onExit}: {
   const resigningColor = settings.mode !== 'local' ? settings.humanColor : game.turn();
   const ai = useAiTurn(game, revision, aiTurn && !suspended && !confirm && !home && !entering, difficulty, setRevision);
   const modeLabel = watching ? 'AI vs AI' : practice ? (ko ? '연습 · 양쪽 직접 조작' : 'Practice · Both sides') : settings.mode === 'online' ? '온라인 PvP' : settings.mode === 'ai' ? `AI 대전 · ${(ko ? difficultyNames : difficultyEnglish)[settings.difficulty]}` : '로컬 2인 대전';
-  const activeOwner = watching ? placementOwner ?? game.turn() : settings.mode === 'local' ? game.turn() : settings.humanColor;
+  const activeOwner = watching || settings.mode === 'local' ? placementOwner ?? game.turn() : settings.humanColor;
+  const placementCard = placementOwner && !choosingLaw && game instanceof AbilityGame
+    ? skills[players[placementOwner]].passive.find(card=>card.id===game.loadouts[placementOwner].passive)
+    : undefined;
   const activeTarget = useActiveTargeting(game, humanTurn && !confirm && !promotion && !(game instanceof AbilityGame && game.state.duel), revision, flipped, activeOwner, performAbility);
 
   const flameChoices = humanTurn && game instanceof AbilityGame ? game.flameChoices : [];
@@ -396,7 +403,7 @@ function GameSession({online,practice,onReset,onExit}: {
       }else if(queued)setQueued({...queued,to:square});
       return;
     }
-    if (placementOwner) { if (!choosingLaw && placementHuman && placementArmed && !confirm) setPlacementSquare(square); return; }
+    if (placementOwner) { if (canPlace) { setPlacementHover(null); setPlacementSquare(square); } return; }
     if (!humanTurn || promotion || confirm) return;
     if (flameChoices.length) {
       const choice = flameChoices.find(a=>a.to===square);
@@ -466,7 +473,7 @@ function GameSession({online,practice,onReset,onExit}: {
     ai.cancel(); setSetupReady(false); setFlipped(false); dragRef.current = null; setDragVisual(null);
     setGame(new Chess()); setStarted(false); setResigned(null); setSelected(null);
     setRematchPicks(undefined); setReviewPly(null); setPieceMode(''); setPieceCargo(''); activeTarget.cancel();
-    setPlacementArmed(false); setPlacementSquare(null);
+    setPlacementHover(null); setPlacementSquare(null);
     setPromotion(null); setQuiz(null); setConfirm(null); setRevision(0); setLoadouts(null);
     try { localStorage.removeItem(DRAFT_KEY); localStorage.removeItem(DRAFT_KEY+".bans"); localStorage.removeItem(SETUP_KEY); } catch { /* Draft handles save failures. */ }
   }
@@ -497,8 +504,18 @@ function GameSession({online,practice,onReset,onExit}: {
     setSelected(null); setPromotion(null); setQuiz(null); setRevision(value => value + 1);
   }
 
+  function clearPlacement() {
+    setPlacementHover(null);
+    setPlacementSquare(null);
+  }
+  function focusPlacement() {
+    if (placementSquare) return clearPlacement();
+    const start = placementOwner==='w' ? 'd2' : 'd7';
+    boardRef.current?.querySelector<HTMLButtonElement>('[data-square='+start+']')?.focus();
+    setPlacementHover(start);
+  }
   function confirmPlacement() {
-    if (!(game instanceof AbilityGame) || !placementOwner || !placementSquare || !placementHuman || !placementArmed || confirm) return;
+    if (!(game instanceof AbilityGame) || !placementOwner || !placementSquare || !canPlace) return;
     const placement={square:placementSquare,axis:placementAxis};
     if(settings.mode==='online')void online.send({kind:'place',placement});
     else {game.placePassive(placementOwner,placement);setRevision(value=>value+1);}
@@ -566,13 +583,15 @@ function GameSession({online,practice,onReset,onExit}: {
           {translateUi(game instanceof AbilityGame && <aside className="skill-rail" data-civilization={players[activeOwner]} aria-label={translateUi("문명과 기물 능력")}>
             {!placementOwner && <PlayerSkills rail="passive" onInspect={watching ? setInspecting : undefined} game={game} color={activeOwner} civilization={players[activeOwner]} name={getCivilization(players[activeOwner]).name}/>}
             {choosingLaw && <button className="active-skill-button passive-placement-button armed" disabled={!placementHuman} onClick={()=>document.getElementById('law-selection')?.scrollIntoView({behavior:'smooth',block:'center'})}><ScrollText size={24}/><span>{translateUi('12표법')}</span><small>{translateUi('법 선택')}</small></button>}
-            {translateUi(placementOwner && !choosingLaw && <>
+            {placementOwner && placementCard && <>
               <span className="skill-rail-label">{translateUi("시작 배치")}</span>
-              <button className={`active-skill-button passive-placement-button ${placementArmed ? 'armed' : ''}`} aria-label={translateUi(`${game.loadouts[placementOwner].passive === 'pyramid' ? '피라미드' : '로마길'} 배치 모드`)} aria-pressed={placementArmed} disabled={!placementHuman || !!confirm} onClick={() => { setPlacementArmed(value => !value); setPlacementSquare(null); setSelected(null); }}>
-                {game.loadouts[placementOwner].passive === 'pyramid' ? <EgyptianSkillIcon skill="pyramid" size={24}/> : <Route size={24}/>}
-                <span>{translateUi(game.loadouts[placementOwner].passive === 'pyramid' ? '피라미드' : '로마길')}</span><small>{translateUi(!placementHuman ? '상대 배치 중' : placementArmed ? '배치 중 · 취소' : '눌러서 배치')}</small>
-              </button>
-            </>)}
+              <SkillDial passive orbit={canPlace && !placementSquare} card={placementCard}
+                name={placementCard.name} label={translateUi(placementCard.name)+(placementSquare?(ko?' 선택 취소':' · Clear selection'):(ko?' 위치 선택':' · Select position'))}
+                status={!placementHuman ? '상대 배치 중' : placementSquare ? (ko?'선택 취소':'Clear selection') : (ko?'위치 선택':'Select position')}
+                hint={placementHuman ? '보드에서 배치할 칸을 누르세요.' : ''}
+                armed={!!placementSquare} disabled={!canPlace}
+                onClick={focusPlacement}/>
+            </>}
             {watching ? !placementOwner && <SpectatorSkills flipped={flipped} game={game} color={activeOwner} civilization={players[activeOwner]}
               name={getCivilization(players[activeOwner]).name} over={status.over} onInspect={setInspecting}/> : <>
             <span className="skill-rail-label">{translateUi("액티브")}</span>
@@ -582,7 +601,7 @@ function GameSession({online,practice,onReset,onExit}: {
           </aside>)}
           <EvaluationBar analysis={analysis} ply={practice ? 0 : history.length} players={players} game={game} revision={revision} resigned={resigned} flipped={flipped} viewer={settings.mode === 'local' ? game.turn() : settings.humanColor} />
           <div data-board-theme={opponentCivilization(players, settings, game.turn())} className={`board-frame ${!started ? 'awaiting-start' : ''}`}>
-            <div className={`board ${dragVisual ? 'is-dragging' : ''} ${activeTarget.armed || pieceMode ? 'is-targeting' : ''}`} ref={boardRef} {...marks.events} role="group" aria-label={translateUi("체스판. 클릭 또는 드래그로 이동. 방향키로 칸 이동, Enter로 선택")}>
+            <div className={`board ${dragVisual ? 'is-dragging' : ''} ${activeTarget.armed || pieceMode ? 'is-targeting' : ''}`} ref={boardRef} {...marks.events} onPointerLeave={()=>{if(canPlace) setPlacementHover(null);}} role="group" aria-label={translateUi("체스판. 클릭 또는 드래그로 이동. 방향키로 칸 이동, Enter로 선택")}>
               {translateUi(ranks.flatMap((rank, row) => files.map((file, column) => {
                 const square = `${file}${rank}` as Square;
                 const piece = game.get(square);
@@ -593,9 +612,14 @@ function GameSession({online,practice,onReset,onExit}: {
                 return <button key={square} type="button" data-square={square} data-queued={queued?.from===square||queued?.to===square}
                   className={`square ${placementArea.includes(square) ? 'placement-preview' : ''} ${flameChoices.some(a=>a.to===square) ? 'vesta-choice' : activeTarget.valid.has(square) ? 'active-target' : ''} ${activeTarget.chosen.has(square) ? 'judgment-chosen' : ''} ${activeTarget.area.includes(square) ? 'active-area' : ''} ${(file.charCodeAt(0) - 97 + rank) % 2 === 1 ? 'dark' : 'light'} ${selected === square ? 'selected' : ''} ${highlightsSquare(lastMove, square) ? 'last-move' : ''} ${checked ? 'in-check' : ''} ${piece?.color === game.turn() && humanTurn ? 'can-drag' : ''} ${dragVisual?.from === square ? 'drag-origin' : ''} ${dragVisual?.over === square ? 'drop-target' : ''}`}
                   title={translateUi(abilityNote || undefined)} aria-label={translateUi(`${square}${fogged ? ' 시야 제한' : piece ? ` ${colorNames[piece.color]} ${pieceNames[piece.type]}` : ' 빈 칸'}${possible ? ' 이동 가능' : ''}${checked ? ' 체크' : ''}`)}
-                  aria-pressed={selected === square} disabled={placementOwner ? !placementHuman || !placementArmed : (!humanTurn&&!queueing) || (game instanceof AbilityGame && !!game.state.duel)}
+                  aria-pressed={placementOwner ? placementSquare===square : selected===square} disabled={placementOwner ? !canPlace : (!humanTurn&&!queueing) || (game instanceof AbilityGame && !!game.state.duel)}
                   onPointerDown={event => beginDrag(event, square)}
-                  onPointerEnter={() => activeTarget.hover(square)}
+                  onPointerEnter={event => {
+                    if (canPlace && !placementSquare && event.pointerType==='mouse') setPlacementHover(square);
+                    else activeTarget.hover(square);
+                  }}
+                  onFocus={event=>{if(canPlace && !placementSquare && event.currentTarget.matches(':focus-visible')) setPlacementHover(square);}}
+                  onBlur={()=>{if(canPlace) setPlacementHover(null);}}
                   onPointerLeave={() => activeTarget.hover(null)}
                   onPointerMove={moveDrag}
                   onPointerUp={event => endDrag(event)}
@@ -607,6 +631,11 @@ function GameSession({online,practice,onReset,onExit}: {
                   }}
                   onKeyDown={event => {
                     if (event.key === 'Escape') { setSelected(null); return; }
+                    if (canPlace && event.key==='Enter' && (event.repeat || placementSquare===square)) {
+                      event.preventDefault();
+                      if (!event.repeat) confirmPlacement();
+                      return;
+                    }
                     const offsets: Record<string, number> = { ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 };
                     if (!(event.key in offsets)) return;
                     event.preventDefault();
@@ -623,6 +652,7 @@ function GameSession({online,practice,onReset,onExit}: {
                 </button>;
               })))}
               {translateUi(game instanceof AbilityGame && <Sandstorm game={game} viewer={settings.mode !== 'local' ? settings.humanColor : game.turn()} flipped={flipped} />)}
+              {placementArea.length>0 && <TerrainOutline area={placementArea} files={files} ranks={ranks}/>}
               {marks.overlay}
               <SkillEffects game={game} flipped={flipped} players={players} viewer={settings.mode==='local'?game.turn():settings.humanColor} />
             </div>
@@ -652,12 +682,13 @@ function GameSession({online,practice,onReset,onExit}: {
 
         <aside className="side-panel">
           <>
-            <section className={`status-panel ${status.kind}`} aria-live="polite"><div className="panel-kicker">{translateUi(placementOwner ? 'PLACEMENT' : status.over ? 'GAME OVER' : aiTurn ? 'AI TURN' : 'YOUR MOVE')}</div><div className="status-title">{translateUi(status.over ? <Crown size={25} /> : <span className={`side-dot large ${game.turn()}`} />)}<h2>{translateUi(placementOwner ? choosingLaw ? '12표법 선택' : `${colorNames[placementOwner]} 지형 배치` : suspended ? (ko?'관전 일시정지':'Paused') : aiTurn ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : status.title)}</h2></div>{(!!placementOwner||status.over||status.kind==='check'||!!ai.error)&&<p>{translateUi(placementOwner ? watching ? (ko?'AI가 시작 배치를 준비합니다.':'AI is setting up the board.') : choosingLaw ? '체스판 위에서 이번 대전에 적용할 법을 선택하세요.' : placementArmed ? '보드에서 위치를 선택하고 대전 기록 위에서 배치를 확정하세요.' : '보드 왼쪽의 시작 배치 버튼을 눌러주세요.' : aiTurn ? ai.error ?? `${(ko ? difficultyNames : difficultyEnglish)[difficulty]} AI가 다음 수를 고르고 있어요.` : status.detail)}</p>}{translateUi(aiTurn && ai.error && <button className="secondary-button" onClick={ai.retry}>{translateUi("AI 다시 시도")}</button>)}{translateUi(status.over && <button className="primary-button" onClick={() => setConfirm('new')}>{translateUi("새로운 대전 ")}<ArrowRight size={17} /></button>)}</section>
+            {!watching && placementOwner && placementCard && reviewPly===null ?
+              <TerrainPlacement owner={placementOwner} civilization={players[placementOwner]}
+                name={placementCard.name} roads={placementCard.id==='roads'} human={placementHuman}
+                square={placementTarget} locked={!!placementSquare} area={placementArea} axis={placementAxis}
+                onAxis={setPlacementAxis} onClear={clearPlacement} onConfirm={confirmPlacement}/>
+              : <section className={`status-panel ${status.kind}`} aria-live="polite"><div className="panel-kicker">{translateUi(placementOwner ? 'PLACEMENT' : status.over ? 'GAME OVER' : aiTurn ? 'AI TURN' : 'YOUR MOVE')}</div><div className="status-title">{translateUi(status.over ? <Crown size={25} /> : <span className={`side-dot large ${game.turn()}`} />)}<h2>{translateUi(placementOwner ? choosingLaw ? '12표법 선택' : `${colorNames[placementOwner]} 지형 배치` : suspended ? (ko?'관전 일시정지':'Paused') : aiTurn ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : status.title)}</h2></div>{(!!placementOwner||status.over||status.kind==='check'||!!ai.error)&&<p>{translateUi(placementOwner ? watching ? (ko?'AI가 시작 배치를 준비합니다.':'AI is setting up the board.') : choosingLaw ? '체스판 위에서 이번 대전에 적용할 법을 선택하세요.' : '보드에서 배치할 칸을 누르세요.' : aiTurn ? ai.error ?? `${(ko ? difficultyNames : difficultyEnglish)[difficulty]} AI가 다음 수를 고르고 있어요.` : status.detail)}</p>}{translateUi(aiTurn && ai.error && <button className="secondary-button" onClick={ai.retry}>{translateUi("AI 다시 시도")}</button>)}{translateUi(status.over && <button className="primary-button" onClick={() => setConfirm('new')}>{translateUi("새로운 대전 ")}<ArrowRight size={17} /></button>)}</section>}
             {reviewPly===null && <>
-              {translateUi(!watching && placementOwner && !choosingLaw && game instanceof AbilityGame && <section className="placement-guide placement-toolbar" aria-label={translateUi("시작 지형 배치")}>
-                <div role="status"><strong>{translateUi(colorNames[placementOwner])} · {translateUi(game.loadouts[placementOwner].passive === 'pyramid' ? '피라미드' : '로마길')}</strong><p>{translateUi(!placementHuman ? '상대의 시작 배치를 기다리고 있어요.' : !placementArmed ? '왼쪽 시작 배치 버튼을 눌러주세요.' : placementSquare ? `${placementSquare} 선택됨 · 강조된 영역을 확인하고 확정하세요.` : '보드에서 배치할 칸을 누르세요. 기물이 있는 칸도 선택할 수 있어요.')}</p></div>
-                {translateUi(placementHuman && placementArmed && <div className="placement-controls">{translateUi(game.loadouts[placementOwner].passive === 'roads' && (['row','column'] as const).map(axis => <button key={axis} aria-pressed={placementAxis === axis} onClick={() => setPlacementAxis(axis)}>{translateUi(axis === 'row' ? '가로 2행' : '세로 2열')}</button>))}<button className="primary-button" disabled={!placementSquare || !!confirm} onClick={confirmPlacement}>{translateUi("배치 확정")}</button><button onClick={() => {setPlacementArmed(false);setPlacementSquare(null);}}>{translateUi("취소")}</button></div>)}
-              </section>)}
               {(!!flameChoices.length || flameBonus) && <section className="active-guide vesta-guide" role="status">{translateUi(flameChoices.length?'성화를 계승할 아군을 선택하세요.':endFlameTurn?'같은 기물로 한 번 더 이동할 수 있습니다.':'성화 기물로 먼저 이동하세요. 이후 일반 수를 둡니다.')}{endFlameTurn && <button className="active-cancel" disabled={!!confirm || !!promotion} onClick={()=>performAbility(endFlameTurn)}>{translateUi('턴 종료')}</button>}</section>}
               {translateUi(!watching && game instanceof AbilityGame && <ActiveGuide game={game} target={activeTarget} players={players} />)}
               {translateUi(game instanceof AbilityGame && selected && !activeTarget.armed && <PieceSkillGuide game={game} square={selected} players={players} mode={pieceMode} cargo={pieceCargo} onCargo={setPieceCargo} />)}
