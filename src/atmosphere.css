@@ -22,7 +22,6 @@ dialog.background-viewer{position:fixed;inset:0;width:100vw;max-width:none;heigh
 @media(prefers-reduced-motion:reduce){.civilization-backdrop.has-entry-fade,.civilization-backdrop img.is-loaded{animation:none}}
 
 .app-shell.is-playing .match-history:has(>.match-options)>:not(.match-options,.history-match-actions) {display:none}
-.match-settings-button[aria-expanded=true] svg {color:#ffd994}
 .match-options {
   --gold:#f3cf8f;order:-1;display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;
   color:#fff1d7;text-align:left;white-space:normal;line-height:1.4;

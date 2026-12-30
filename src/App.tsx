@@ -548,18 +548,7 @@ function GameSession({online,practice,onReset,onExit}: {
     {entering&&<VersusScene players={players} loadouts={loadouts} opening/>}
     <header className="site-header">
       {practice ? <button className="practice-back" onClick={onExit}>← {ko ? '시연으로 돌아가기' : 'Back to demo'}</button> : <a href="/" className="brand" aria-label={translateUi("문명체스 홈")}><span className="brand-icon"><Crown size={25} /></span><span>{translateUi("문명체스")}<small>CIVILIZATION CHESS</small></span></a>}
-      <div className="header-right"><LanguageSwitch /><FullscreenButton/><span className="mode-label"><Swords size={15} /> {translateUi(setupReady || started ? modeLabel : '대전 준비')}</span><span className="version">ALPHA 0.3</span>{started && <MatchTools practice={!!practice} mode={settings.mode} abilities={game instanceof AbilityGame} />}
-        {started&&<MatchAtmosphere panel={historyPanel} entering={entering} audioState={{
-          round: game, fresh: !practice && game !== restored?.game, ply: history.length,
-          move: !(game instanceof AbilityGame) || game.lastActionKind === 'move' || game.lastActionKind === 'duel' || game.lastActionKind === 'skill' || lastMove?.captured ? lastMove : undefined,
-          skillAction: game instanceof AbilityGame && game.lastActionKind === 'skill' ? game.analysisStep(history.length-1).action : undefined,
-          player: watching || settings.mode === 'local' ? undefined : settings.humanColor,
-          check: status.kind === 'check', over: status.over,
-          mate: status.over && !resigned && !(game instanceof AbilityGame && game.winner()) && game.isCheckmate(),
-          reviewing: reviewPly !== null, illegal: illegalAttempts,
-          request: settings.mode === 'online' && !!online.room?.rematch && online.room.rematch.color !== online.session?.color,
-          clocks: game instanceof AbilityGame && game.state.clocks ? {...game.state.clocks} : null,
-        }} civilization={opponentCivilization(players, settings, game.turn())}/>}</div>
+      <div className="header-right"><LanguageSwitch /><FullscreenButton/><span className="mode-label"><Swords size={15} /> {translateUi(setupReady || started ? modeLabel : '대전 준비')}</span><span className="version">ALPHA 0.3</span></div>
     </header>
 
     <main>
@@ -677,6 +666,18 @@ function GameSession({online,practice,onReset,onExit}: {
         </section>
 
         <aside className="side-panel">
+          <MatchAtmosphere panel={historyPanel} entering={entering}
+            guide={<MatchTools practice={!!practice} mode={settings.mode} abilities={game instanceof AbilityGame} />} audioState={{
+            round: game, fresh: !practice && game !== restored?.game, ply: history.length,
+            move: !(game instanceof AbilityGame) || game.lastActionKind === 'move' || game.lastActionKind === 'duel' || game.lastActionKind === 'skill' || lastMove?.captured ? lastMove : undefined,
+            skillAction: game instanceof AbilityGame && game.lastActionKind === 'skill' ? game.analysisStep(history.length-1).action : undefined,
+            player: watching || settings.mode === 'local' ? undefined : settings.humanColor,
+            check: status.kind === 'check', over: status.over,
+            mate: status.over && !resigned && !(game instanceof AbilityGame && game.winner()) && game.isCheckmate(),
+            reviewing: reviewPly !== null, illegal: illegalAttempts,
+            request: settings.mode === 'online' && !!online.room?.rematch && online.room.rematch.color !== online.session?.color,
+            clocks: game instanceof AbilityGame && game.state.clocks ? {...game.state.clocks} : null,
+          }} civilization={opponentCivilization(players, settings, game.turn())}/>
           <>
             {!watching && placementOwner && !choosingLaw && placementCard && reviewPly===null ?
               <TerrainPlacement owner={placementOwner} civilization={players[placementOwner]}

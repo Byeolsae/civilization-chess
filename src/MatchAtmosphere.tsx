@@ -1,8 +1,8 @@
 import { scheduleMoveTaps, skillTapOffset, matchSounds, playSounds, preloadSounds, type MatchAudioState } from './pieceSound';
 import { getLocale, translateUi } from './i18n';
 import { createPortal } from 'react-dom';
-import { useEffect, useRef, useState } from 'react';
-import { AudioLines, History, Image, Maximize2, Music2, Settings, Volume2, X } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { AudioLines, CircleHelp, History, Image, Maximize2, Music2, Settings, Volume2, X } from 'lucide-react';
 import { civilizations, type Civilization } from './civilizations';
 import { MEDIA_SETTINGS_KEY, mediaForCivilization, parseMediaPreferences } from './civilizationMedia';
 import { useBackgroundMusic } from './useBackgroundMusic';
@@ -25,14 +25,16 @@ function BackgroundViewer({ src, name, onClose }: { src: string; name: string; o
   </dialog>, document.body);
 }
 
-export default function MatchAtmosphere({ panel, civilization, entering=false, audioState }: { panel:HTMLElement|null; audioState: MatchAudioState; civilization: Civilization; entering?:boolean }) {
+export default function MatchAtmosphere({ guide, panel, civilization, entering=false, audioState }: { guide:ReactNode; panel:HTMLElement|null; audioState: MatchAudioState; civilization: Civilization; entering?:boolean }) {
   const [fadeEntry] = useState(entering);
-  const [open,setOpen]=useState(false);
+  const [open,setOpen]=useState<'guide'|'settings'|null>(null);
+  const showingGuide=open==='guide';
+  const helpTrigger=useRef<HTMLButtonElement>(null);
   const trigger=useRef<HTMLButtonElement>(null);
   const back=useRef<HTMLButtonElement>(null);
   function closeOptions(){
-    setOpen(false);
-    trigger.current?.focus({preventScroll:true});
+    setOpen(null);
+    (showingGuide?helpTrigger:trigger).current?.focus({preventScroll:true});
   }
   const media = mediaForCivilization(civilization);
   const name = civilizations.find(civ => civ.id === civilization)!.name;
@@ -53,6 +55,8 @@ export default function MatchAtmosphere({ panel, civilization, entering=false, a
         list.scrollTop+=current.getBoundingClientRect().bottom-list.getBoundingClientRect().bottom;
       return;
     }
+    const options=back.current?.closest(".match-options");
+    if(options) options.scrollTop=0;
     back.current?.focus({preventScroll:true});
     function escape(event:KeyboardEvent){
       if(event.key!=='Escape' || document.querySelector('dialog[open]')) return;
@@ -96,7 +100,18 @@ export default function MatchAtmosphere({ panel, civilization, entering=false, a
   const sceneLabel = ko?'대전 배경화면':'Match background';
   const background = preferences.background && media.background !== failedBackground ? media.background : null;
   return <>
-    <button type="button" className="match-settings-button" aria-label={translateUi('대전 설정')} title={translateUi('대전 설정')} ref={trigger} aria-expanded={open} onClick={()=>setOpen(value=>!value)}><Settings size={21}/></button>
+    <div className="match-shortcuts">
+      <button type="button" className="match-tool" ref={helpTrigger} aria-expanded={showingGuide}
+        aria-label={translateUi('플레이 안내')} title={translateUi('플레이 안내')}
+        onClick={()=>setOpen(showingGuide?null:'guide')}>
+        <CircleHelp/>
+      </button>
+      <button type="button" className="match-settings-button" ref={trigger} aria-expanded={open==='settings'}
+        aria-label={translateUi('대전 설정')} title={translateUi('대전 설정')}
+        onClick={()=>setOpen(open==='settings'?null:'settings')}>
+        <Settings/>
+      </button>
+    </div>
     {viewing && <BackgroundViewer {...viewing} onClose={() => setViewing(null)} />}
     {translateUi(background && createPortal(<div className={`civilization-backdrop ${fadeEntry?'has-entry-fade':''}`} aria-hidden="true">
       <img key={`${background}-${backgroundRetry}`} src={background} className={loadedBackground===background?'is-loaded':''} alt="" draggable={false} onLoad={() => setLoadedBackground(background)} onError={() => setFailedBackground(background)} />
@@ -105,11 +120,12 @@ export default function MatchAtmosphere({ panel, civilization, entering=false, a
       <section className="match-options" aria-labelledby="match-settings-title">
         <header>
           <div>
-            <small>{ko?'상대 문명':'Opponent'} · {translateUi(name)}</small>
-            <h2 id="match-settings-title">{translateUi('대전 설정')}</h2>
+            {!showingGuide && <small>{ko?'상대 문명':'Opponent'} · {translateUi(name)}</small>}
+            <h2 id="match-settings-title">{translateUi(showingGuide?'플레이 안내':'대전 설정')}</h2>
           </div>
           <button type="button" ref={back} aria-label={translateUi('대전 기록')} onClick={closeOptions}><History/>{translateUi('대전 기록')}</button>
         </header>
+        {showingGuide ? guide : <>
         <div className="match-option">
           <Music2 aria-hidden/>
           <div>
@@ -150,6 +166,7 @@ export default function MatchAtmosphere({ panel, civilization, entering=false, a
           {failedBackground!==media.background && <img src={media.background} alt=""/>}
           <span><Maximize2 aria-hidden/>{translateUi('배경만 보기')}</span>
         </button>}
+        </>}
       </section>, panel)}
   </>;
 }
