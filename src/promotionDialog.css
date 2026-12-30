@@ -1,0 +1,28 @@
+dialog.promotion-dialog {
+  position:fixed;inset:auto;max-height:none;max-width:none;box-sizing:border-box;
+  margin:0;padding:0;border:0;background:transparent;overflow:visible;
+}
+.promotion-dialog::backdrop {background:#06102088;backdrop-filter:blur(.28vh)}
+.promotion-lineup {
+  position:absolute;inset:0;pointer-events:none;
+}
+.promotion-dialog button {
+  position:absolute;transform:translate(-50%,-50%);width:11.5%;aspect-ratio:1;
+  padding:0;display:grid;place-items:center;pointer-events:auto;cursor:pointer;
+  border-radius:50%;border:0;background:#f8f2e6;box-shadow:0 .35vh .9vh #07132355;
+}
+.promotion-dialog .piece {width:77%;height:77%;object-fit:contain;pointer-events:none}
+.promotion-dialog .promotion-close {width:10%;background:transparent;box-shadow:none;color:#273443}
+.promotion-close svg {
+  box-sizing:border-box;width:54%;height:auto;padding:8%;border-radius:50%;
+  background:#f8f2e6d9;stroke-width:2.4;pointer-events:none;
+}
+.promotion-close:is(:hover,:focus-visible) svg {background:#fff2e8;color:#ad3636}
+.promotion-lineup button:is(:hover,:focus-visible) {background:#f7ce7b;color:#132033}
+.promotion-lineup button:focus-visible,.promotion-close:focus-visible svg {outline:2px solid white;outline-offset:3px}
+@media (prefers-reduced-motion:no-preference) {
+  .promotion-dialog[open] .promotion-lineup {animation:promotion-fan .2s ease-out both}
+  .promotion-dialog button {transition:background-color .15s}
+  .promotion-close svg {transition:background-color .15s,color .15s}
+}
+@keyframes promotion-fan {from{opacity:0;transform:scale(.45)}}

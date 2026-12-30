@@ -1,3 +1,4 @@
+import PromotionDialog from './PromotionDialog';
 import TerrainPlacement, { TerrainOutline } from './TerrainPlacement';
 import { turnLabel } from './turnNotation';
 import {useBoardMarks,MatchClock} from './BoardTools';
@@ -128,7 +129,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const [pieceMode, setPieceMode] = useState('');
   const [pieceCargo, setPieceCargo] = useState('');
   const [flipped, setFlipped] = useState(onlineRequested ? online.session?.color === 'b' : restored?.settings.mode === 'spectate' ? false : restored?.settings.mode === 'ai' ? restored.settings.humanColor === 'b' : restored?.game.turn() === 'b');
-  const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
+  const [promotion, setPromotion] = useState<{ from: Square; to: Square; choices: Promotion[] } | null>(null);
   const [quiz, setQuiz] = useState<AbilityAction | null>(null);
   const [, refreshClock] = useState(0);
   const [confirm, setConfirm] = useState<'new' | 'resign' | null>(null);
@@ -392,7 +393,8 @@ function GameSession({online,practice,onReset,onExit}: {
       if (game.get(to)?.color !== game.turn()) setIllegalAttempts(count => count + 1);
       return false;
     }
-    if (options.some(move => move.promotion)) setPromotion({ from, to });
+    const choices = options.map(move=>move.promotion).filter((type): type is Promotion=>!!type);
+    if (choices.length) setPromotion({ from, to, choices });
     else commit(from, to);
     return true;
   }
@@ -723,7 +725,10 @@ function GameSession({online,practice,onReset,onExit}: {
     {translateUi(!practice && started && status.over && <VictoryScene loadouts={loadouts} actions={history.length} completed={game.moveNumber()-1} perspective={settings.mode==='ai'||settings.mode==='online'?settings.humanColor:undefined} delay={resigned?0:lastMove?.captured==='k'?860:lastMove?.promotion?710:lastMove?.captured?420:0} onAnalyze={analyze} winner={status.kind === 'draw' ? null : resigned ? opposite(resigned) : game instanceof AbilityGame && game.winner() || opposite(game.turn())} players={players} detail={status.detail} onNew={() => setConfirm('new')} />)}
     {translateUi(dragVisual && <div className="drag-layer" aria-hidden="true"><div className="drag-piece" style={{ left: dragVisual.x, top: dragVisual.y, width: dragVisual.size, height: dragVisual.size }}><Piece type={dragVisual.type} color={dragVisual.color} civilization={players[dragVisual.color]} revived={game instanceof AbilityGame ? game.unit(dragVisual.from)?.revived : undefined} lives={game instanceof AbilityGame ? game.unit(dragVisual.from)?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[dragVisual.color].piece : undefined} /></div></div>)}
     {translateUi(settings.mode === 'online' && <OnlineQuiz online={online}/>)}
-    {translateUi(quiz && <SphinxChallenge onResolve={correct => performAbility({ ...quiz, quiz: correct })} />)}{translateUi(promotion && !quiz && <Modal title={translateUi("폰을 승격하세요")} onClose={() => setPromotion(null)}><p className="muted">{translateUi("마지막 줄에 도착했습니다. 새로운 기물을 선택하세요.")}</p><div className="promotion-options">{translateUi((['q', 'r', 'b', 'n'] as Promotion[]).filter(type => !(game instanceof AbilityGame) || game.actions().some(a => a.kind === 'move' && a.from === promotion.from && a.to === promotion.to && a.promotion === type)).map(type => <button key={type} onClick={() => commit(promotion.from, promotion.to, type)}><Piece type={type} color={game.turn()} civilization={players[game.turn()]} skill={game instanceof AbilityGame ? game.loadouts[game.turn()].piece : undefined} /><span>{translateUi(pieceNames[type])}</span></button>))}</div></Modal>)}
+    {translateUi(quiz && <SphinxChallenge onResolve={correct => performAbility({ ...quiz, quiz: correct })} />)}
+    {promotion && !quiz && <PromotionDialog flipped={flipped} board={boardRef} {...promotion} color={game.turn()} civilization={players[game.turn()]}
+      skill={game instanceof AbilityGame ? game.loadouts[game.turn()].piece : undefined}
+      onClose={()=>setPromotion(null)} onChoose={type=>commit(promotion.from,promotion.to,type)}/>}
     {settings.mode==='online' && online.room?.rematch && !confirm && <Modal title={translateUi('온라인 재대전')} onClose={()=>{void online.send({kind:'rematch-answer',accept:false});}}>
       <p>{translateUi(online.room.rematch.color===online.session?.color?'상대의 재대전 수락을 기다리고 있습니다.':'상대가 재대전을 요청했습니다.')}</p>
       <p><strong>{translateUi(online.room.rematch.mode==='loadouts'?'같은 문명 · 같은 스킬':'같은 문명 · 스킬 다시 선택')}</strong></p>
