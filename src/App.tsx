@@ -1,3 +1,4 @@
+import TurnStatus from './TurnStatus';
 import SpectatorStatus from './SpectatorStatus';
 import MatchDecision, { MatchOffer } from './MatchDecision';
 import PromotionDialog from './PromotionDialog';
@@ -29,7 +30,7 @@ import { OnlineLobby, OnlineBanner, OnlineQuiz, OnlineWaitingRoom } from './Onli
 import { completeDraft, skills } from './draft';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
-import { ArrowRight, ArrowLeftRight, Crown, RotateCcw, Swords } from 'lucide-react';
+import { ArrowLeftRight, Crown, RotateCcw, Swords } from 'lucide-react';
 import SkillDial from './SkillDial';
 import { civilizations, colorNames, decodeMatch, encodeMatch, agreedDraw, gameStatus, legalMoves, opposite, pieceNames, playMove, STORAGE_KEY, type Civilization, type Players, type Promotion } from './game';
 
@@ -695,7 +696,16 @@ function GameSession({online,practice,onReset,onExit}: {
               : watching && !status.over && !ai.error ?
                 <SpectatorStatus players={players} rank={rankName} active={activeOwner} paused={suspended}
                   reviewing={reviewPly !== null} placing={!!placementOwner} check={status.kind==='check'} duel={inDuel}/>
-              : <section className={`status-panel ${status.kind}`} aria-live="polite"><div className="panel-kicker">{translateUi(placementOwner ? 'PLACEMENT' : status.over ? 'GAME OVER' : aiTurn ? 'AI TURN' : 'YOUR MOVE')}</div><div className="status-title">{translateUi(status.over ? <Crown size={25} /> : <span className={`side-dot large ${placementOwner ?? game.turn()}`} />)}<h2>{translateUi(placementOwner ? choosingLaw ? '12표법 선택' : `${colorNames[placementOwner]} 지형 배치` : suspended ? (ko?'관전 일시정지':'Paused') : aiTurn ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : status.title)}</h2></div>{(!!placementOwner||status.over||status.kind==='check'||!!ai.error)&&<p>{translateUi(placementOwner ? watching ? (ko?'AI가 시작 배치를 준비합니다.':'AI is setting up the board.') : choosingLaw ? !placementHuman ? '상대가 법을 선택하고 있습니다.' : lawHidden ? (ko?'왼쪽 12표법 버튼을 눌러 선택창을 여세요.':'Reopen the picker with the Twelve Tables button.') : (ko?'숫자 1–3으로 법 선택 · Enter로 확정':'Choose with 1–3 · Enter to confirm') : '보드에서 배치할 칸을 누르세요.' : aiTurn ? ai.error ?? `${(ko ? difficultyNames : difficultyEnglish)[difficulty]} AI가 다음 수를 고르고 있어요.` : status.detail)}</p>}{translateUi(aiTurn && ai.error && <button className="secondary-button" onClick={ai.retry}>{translateUi("AI 다시 시도")}</button>)}{translateUi(status.over && <button className="primary-button" onClick={() => setConfirm('new')}>{translateUi("새로운 대전 ")}<ArrowRight size={17} /></button>)}</section>}
+              : <TurnStatus status={status} turn={game.moveNumber()} color={placementOwner ?? game.turn()}
+                  ai={aiTurn} error={ai.error} retry={ai.retry} reviewing={reviewPly !== null}
+                  online={settings.mode !== 'online' ? null : !online.connected ? 'offline' :
+                    online.busy ? 'sending' : game.turn() !== settings.humanColor ? 'waiting' : null}
+                  placement={!placementOwner ? null : !placementHuman ? 'waiting' :
+                    !choosingLaw ? 'terrain' : lawHidden ? 'hidden' : 'law'}
+                  action={inDuel ? 'duel' : promotion ? 'promotion' : activeTarget.armed || pieceMode ? 'skill' :
+                    game instanceof AbilityGame && (game.state.extraAction || game.state.vestaBonus) ? 'bonus' : null}
+                  queued={queued?.to ? queued.from+' → '+queued.to : undefined}
+                  onNew={()=>setConfirm('new')}/>}
             {reviewPly===null && <>
               {(!!flameChoices.length || flameBonus) && <SkillGuide
                 card={skills[players[activeOwner]].active.find(card=>card.id==='vesta')}
