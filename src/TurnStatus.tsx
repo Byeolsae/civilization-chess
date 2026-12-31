@@ -1,7 +1,7 @@
 import { ArrowRight, Bot, Castle, ChevronRight, Crown, Hourglass, RotateCcw, Scale, ShieldAlert, Sparkles, Swords, WifiOff } from 'lucide-react';
 import type { Color } from 'chess.js';
 import { colorNames, gameStatus } from './game';
-import { translateUi, useLocale } from './i18n';
+import { localize, translateUi, useLocale } from './i18n';
 import './turnStatus.css';
 
 type Props = {
@@ -18,7 +18,7 @@ type Props = {
 
 export default function TurnStatus({status,turn,color,ai,error,retry,online,placement,action,queued,reviewing,onNew}:Props) {
   const ko = useLocale()==='ko';
-  const t = (kr:string,en:string) => ko ? kr : en;
+  const t = (kr:string,en:string) => ko ? kr : localize(en);
   const side = translateUi(colorNames[color]);
   const check = !placement && status.kind==='check';
   const waiting = ai || online==='waiting' || placement==='waiting';
@@ -44,7 +44,7 @@ export default function TurnStatus({status,turn,color,ai,error,retry,online,plac
     : disconnected ? t('서버 연결을 확인하세요.','Check your server connection.')
     : placement==='hidden' ? t('왼쪽 12표법 버튼으로 선택창을 여세요.','Open the picker with the Twelve Tables button.')
     : placement==='law' ? t('법 선택 후 Enter로 확정하세요.','Select a law and press Enter to confirm.')
-    : queued ? t('예약 이동  ','Premove  ')+queued
+    : queued ? t('예약 이동','Premove')+' '+queued
     : waiting && action==='bonus' ? t('추가 이동 중','Bonus move')
     : null;
   const Icon = status.over ? (status.kind==='draw' ? Scale : Crown)
@@ -53,7 +53,7 @@ export default function TurnStatus({status,turn,color,ai,error,retry,online,plac
     : action==='skill' || action==='bonus' ? Sparkles : Crown;
   return <section className="status-panel turn-status" data-alert={check || failed || disconnected} aria-live="polite" aria-atomic="true">
     <div className="turn-sequence">
-      <strong>{status.over ? t('대전 종료','Game over') : placement ? t('시작 준비','Setup') : ko ? turn+'턴' : 'Turn '+turn}</strong>
+      <strong>{status.over ? t('대전 종료','Game over') : placement ? t('시작 준비','Setup') : ko ? turn+'턴' : localize('Turn')+' '+turn}</strong>
       {!status.over && <>
         <span data-current={color==='w'}>{translateUi('백')}</span>
         <ChevronRight size={16}/>

@@ -2,9 +2,15 @@
 .language-switch button{border:0;border-radius:5px;background:transparent;color:#aebbbd;font-size:12px;font-weight:600;padding:7px 9px;cursor:pointer;white-space:nowrap}
 .language-switch button[aria-pressed=true]{background:#dae3d8;color:#152021}
 .language-switch button:focus-visible{outline:2px solid #e7bf76;outline-offset:2px}
-html[lang=en] .draft-card h2{overflow-wrap:anywhere;font-size:clamp(19px,2vw,27px)}
-html[lang=en] .active-skill-button{overflow-wrap:anywhere;font-size:11px}
-html[lang=en] .brand>span:last-child{font-size:17px}
+html:is([lang=en],[lang=de]) .draft-card h2{overflow-wrap:anywhere;font-size:clamp(19px,2vw,27px)}
+html:is([lang=en],[lang=de]) .active-skill-button{overflow-wrap:anywhere;font-size:11px}
+html:is([lang=en],[lang=de]) .brand>span:last-child{font-size:17px}
 @media(max-width:700px){.site-header{flex-wrap:wrap;gap:10px}.header-right{flex-wrap:wrap;justify-content:flex-end}.header-right .version{display:none}.language-switch button{padding:7px}.brand small{font-size:8px}}
-html[lang=en] .demo-chapters li{grid-template-columns:82px minmax(0,1fr)}
-html[lang=en] .demo-chapters li span{overflow-wrap:anywhere}
+html:is([lang=en],[lang=de]) .demo-chapters li{grid-template-columns:82px minmax(0,1fr)}
+html:is([lang=en],[lang=de]) .demo-chapters li span{overflow-wrap:anywhere}
+
+.home-header .language-switch button {font-size:17px;padding:8px 14px}
+html[lang=de] .skill-rail-label {font-size:17px;letter-spacing:0}
+html[lang=de] .match-history-heading {gap:6px}
+html[lang=de] .match-history-heading>div>span {font-size:15px}
+html[lang=ja] :is(.skill-reverse,.civilization-skill-panel,.match-options,.home-mode-card) {word-break:normal;line-break:strict}

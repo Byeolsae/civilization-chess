@@ -1,7 +1,32 @@
 import { useSyncExternalStore } from 'react';
 import english from './locales/en.json';
 
-export type Locale = 'ko' | 'en';
+import german from './locales/de.json';
+import japanese from './locales/ja.json';
+
+export const languages = {ko:'한국어', en:'English', de:'Deutsch', ja:'日本語'} as const;
+export type Locale = keyof typeof languages;
+const isLocale = (id: unknown): id is Locale => typeof id === 'string' && Object.hasOwn(languages,id);
+const messages: Record<'de'|'ja', Record<string,string>> = {de:german,ja:japanese};
+
+// Inline bilingual labels and the Korean game catalog share English message keys.
+export function localize(text: string, language: Locale = locale): string {
+  if (language === 'ko' || language === 'en') return text;
+  const key = normalize(text);
+  const table = messages[language];
+  if (!Object.hasOwn(table,key)) return text;
+  return text.replace(text.trim(), () => table[key]);
+}
+export function localizedPair(pair: {ko:string; en:string}, language: Locale) {
+  return language === 'ko' ? pair.ko : localize(pair.en,language);
+}
+export function moveCount(count:number, full=false, language:Locale=locale) {
+  if (language==='ko') return count+(full?'턴':'수');
+  if (language==='ja') return count+(full?'ターン':'手');
+  const unit = language==='de' ? (full?['Zug','Züge']:['Halbzug','Halbzüge'])
+    : (full?['full move','full moves']:['ply','plies']);
+  return count+' '+unit[count===1?0:1];
+}
 export const LOCALE_KEY = 'civilization-chess-locale';
 const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
 const catalog: Record<string, string> = english;
@@ -19,31 +44,33 @@ const phrases = Object.keys(catalog).filter(key => /[가-힣]/.test(key) && !key
 const fragments = new RegExp(phrases.map(escape).join('|'), 'g');
 
 export function translate(text: string, language: Locale, depth = 0): string {
-  if (language === 'ko' || !/[가-힣]/.test(text)) return text;
+  if (language === 'ko') return text;
+  if (!/[가-힣]/.test(text)) return localize(text,language);
   const key = normalize(text);
-  let result: string | undefined = catalog[key];
+  let result = Object.hasOwn(catalog,key) ? localize(catalog[key], language) : undefined;
   if (result === undefined && depth < 4) {
     for (const template of templates) {
       const match = key.match(template.pattern);
       if (!match) continue;
-      result = template.value.replace(/\{(\d+)\}/g, (_, id: string) => translate(match[template.ids.indexOf(id) + 1], language, depth + 1));
+      result = localize(template.value, language).replace(/\{(\d+)\}/g, (_, id: string) => translate(match[template.ids.indexOf(id) + 1], language, depth + 1));
       break;
     }
   }
   // Composed labels (piece names, move records, tooltips) retain punctuation and numbers.
-  if (result === undefined) result = key.replace(fragments, part => catalog[part]);
+  if (result === undefined) result = key.replace(fragments, part => localize(catalog[part],language));
   return (text.match(/^\s*/)?.[0] ?? '') + result + (text.match(/\s*$/)?.[0] ?? '');
 }
 
 function initialLocale(): Locale {
-  try { const saved = localStorage.getItem(LOCALE_KEY); if (saved === 'ko' || saved === 'en') return saved; } catch { /* Storage is optional. */ }
-  return typeof navigator !== 'undefined' && !navigator.language.toLowerCase().startsWith('ko') ? 'en' : 'ko';
+  try { const saved = localStorage.getItem(LOCALE_KEY); if (isLocale(saved)) return saved; } catch { /* Storage is optional. */ }
+  const code = typeof navigator === 'undefined' ? 'ko' : navigator.language.toLowerCase().split('-')[0];
+  return isLocale(code) ? code : 'en';
 }
 let locale = initialLocale();
 const listeners = new Set<() => void>();
 export const getLocale = () => locale;
 export function setLocale(next: Locale) {
-  if (next !== 'ko' && next !== 'en') return;
+  if (!isLocale(next)) return;
   locale = next;
   try { localStorage.setItem(LOCALE_KEY, next); } catch { /* Switching still works. */ }
   if (typeof document !== 'undefined') {
@@ -65,6 +92,6 @@ export function translateUi<T>(value: T): T {
 if (typeof window !== 'undefined') {
   setLocale(locale);
   window.addEventListener('storage', event => {
-    if (event.key === LOCALE_KEY && (event.newValue === 'en' || event.newValue === 'ko')) setLocale(event.newValue);
+    if (event.key === LOCALE_KEY && isLocale(event.newValue)) setLocale(event.newValue);
   });
 }

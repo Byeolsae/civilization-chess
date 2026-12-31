@@ -6,7 +6,7 @@ import { unavailableBans, bansBySeat, bannedForPick, playable, randomDraft, type
 import {draftCivilizations,isDraftCivilization} from './draftRoster';
 import VersusScene from './VersusScene';
 import SkillFlipCard from './SkillFlipCard';
-import { translateUi, useLocale } from './i18n';
+import { localize, translateUi, useLocale } from './i18n';
 import { chooseAiDraftPick } from './civilizationReadiness';
 import { useEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
@@ -116,7 +116,7 @@ export default function Draft(props:DraftProps){
     const scene=emblem ? civilizationMedia[emblem]?.background ?? '/media/ai-ranks/easy.webp' : null;
     return <aside className="ban-seat" data-current={seat===color} data-locked={!!civ} data-impact={striking&&seat===color}>
       {scene&&<div className="ban-scene"><img key={scene} src={scene} alt=""/></div>}
-      <span>{ko?colorNames[seat]+'의 밴':seat==='w'?'White ban':'Black ban'}</span>
+      <span>{ko?colorNames[seat]+'의 밴':localize(seat==='w'?'White ban':'Black ban')}</span>
       <div className="ban-medal">
         {striking&&seat===color&&<BanImpact key={shown}/>}
         <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true">
@@ -127,7 +127,7 @@ export default function Draft(props:DraftProps){
         </svg>
         {emblem?<CivilizationIcon civilization={emblem} size={220} color={seat}/>:<img className="ban-king" src={`/pieces/classic/${seat}K.svg`} alt=""/>}
       </div>
-      <strong>{emblem?translateUi(civilizations.find(c=>c.id===emblem)?.name):seat===color?(ko?'선택 중':'Choosing'):(ko?'대기 중':'Waiting')}</strong>
+      <strong>{emblem?translateUi(civilizations.find(c=>c.id===emblem)?.name):seat===color?(ko?'선택 중':localize('Choosing')):(ko?'대기 중':localize('Waiting'))}</strong>
       {count>1&&<div className="ban-history">
         {Array.from({length:count},(_,slot)=>{
           const item=draftCivilizations.find(c=>c.id===history[slot]);
@@ -140,14 +140,14 @@ export default function Draft(props:DraftProps){
   };
   return <>{veil}<section className="ban-stage" aria-labelledby="ban-title">
     <div className="ai-heading">
-      <button onClick={props.onSettings}><ArrowLeft/>{ko?'돌아가기':'Back'}</button>
-      <h1 id="ban-title">{globalBan?(ko?'글로벌 밴':'Global ban'):(ko?'상대만 밴':'Opponent ban')}</h1>
+      <button onClick={props.onSettings}><ArrowLeft/>{ko?'돌아가기':localize('Back')}</button>
+      <h1 id="ban-title">{globalBan?(ko?'글로벌 밴':localize('Global ban')):(ko?'상대만 밴':localize('Opponent ban'))}</h1>
     </div>
-    <p role="status"><b>{translateUi(colorNames[color])}{count>1&&` · ${Math.floor(shown/2)+1} / ${count}`}</b> · {striking?(ko?'밴 확정':'Ban confirmed'):waiting?(ko?'상대가 선택 중입니다.':'Waiting for opponent…'):globalBan?(ko?'양쪽 모두 사용할 수 없는 문명을 선택하세요.':'Choose a civilization to ban for both sides.'):(ko?'상대가 사용할 수 없는 문명을 선택하세요.':'Choose a civilization to ban for your opponent.')}</p>
+    <p role="status"><b>{translateUi(colorNames[color])}{count>1&&` · ${Math.floor(shown/2)+1} / ${count}`}</b> · {striking?(ko?'밴 확정':localize('Ban confirmed')):waiting?(ko?'상대가 선택 중입니다.':localize('Waiting for opponent…')):globalBan?(ko?'양쪽 모두 사용할 수 없는 문명을 선택하세요.':localize('Choose a civilization to ban for both sides.')):(ko?'상대가 사용할 수 없는 문명을 선택하세요.':localize('Choose a civilization to ban for your opponent.'))}</p>
     <div className="ban-layout">
       {side('w',0)}
       {side('b',1)}
-      <div className="ban-grid" ref={grid} role="group" aria-label={ko?'문명 목록':'Civilizations'}>
+      <div className="ban-grid" ref={grid} role="group" aria-label={ko?'문명 목록':localize('Civilizations')}>
         {draftCivilizations.map(c=>{
           const marked=bans.slice(0,shown+1).includes(c.id);
           return <button key={c.id} disabled={waiting||striking||blockedBans.includes(c.id)} data-marked={marked} data-strike={strike===c.id}
@@ -191,7 +191,8 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
     }, reduced ? 0 : 180);
     return () => { window.clearTimeout(exitTimer); window.clearTimeout(enterTimer); };
   }, [sourceKey]);
-  const ko = useLocale() === 'ko';
+  const locale = useLocale();
+  const ko = locale === 'ko';
   const [choice, setChoice] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [locking, setLocking] = useState(false);
@@ -277,7 +278,7 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
       <button className="draft-navigation-back" onClick={navigateBack} disabled={backDisabled} aria-label={translateUi(backLabel)}><ArrowLeft size={18}/><span>{translateUi('뒤로가기')}</span></button>
       <span className="draft-pick-mode" title={translateUi(watching ? 'AI vs AI' : network ? `온라인 PvP · 나 ${colorNames[network.color]}` : settings.mode === 'ai' ? `AI 대전 · ${(ko ? difficultyNames : difficultyEnglish)[settings.difficulty]} · 나 ${colorNames[settings.humanColor]}` : '로컬 2인 대전')}>{translateUi(watching?'AI vs AI':network?'온라인 PvP':settings.mode==='ai'?'AI 대전':'로컬 2인 대전')}</span>
       <nav className="draft-pick-steps" aria-label={translateUi('선택 진행 상황')}>{['문명','패시브','액티브','기물 스킬'].map((name,index)=><span key={name} aria-current={stageIndex===index?'step':undefined} className={stageIndex===index?'current':''}>{translateUi(name)}{index<3&&<ChevronRight size={12}/>}</span>)}</nav>
-      <h1 className="draft-pick-status" key={`title-${picks.length}`} ref={titleRef} tabIndex={-1} aria-live="polite"><small className="draft-pick-mobile-step">{stageIndex+1}/4 · </small>{translateUi(colorNames[step.color])} · {translateUi(category?.name??'문명')} <span>{translateUi(onlineWaiting?'상대 선택 대기':aiTurn?'AI 선택 중':'선택')}</span></h1>
+      <h1 className="draft-pick-status" key={`title-${picks.length}`} ref={titleRef} tabIndex={-1} aria-live="polite"><small className="draft-pick-mobile-step">{stageIndex+1}/4 · </small>{translateUi(colorNames[step.color])} · {translateUi(category?.name??'문명')}{locale==='ja'?'':' '}<span>{onlineWaiting?translateUi('상대 선택 대기'):aiTurn?translateUi('AI 선택 중'):ko?'선택':localize('Selection')}</span></h1>
       {previous&&<button className="draft-pick-menu" onClick={onSettings} aria-label={translateUi('플레이 메뉴로')}>{translateUi('플레이 메뉴로')}</button>}
     </header>
     <div ref={theaterRef} className={`draft-theater ${category?'theater-skills':'theater-civilizations'}`}>
@@ -292,14 +293,14 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
               label={translateUi(skill.name)+' '+translateUi('선택')}
               onChoose={()=>setChoice(skill.id)}/>)}
           </div>
-          {!blocked&&<p className="skill-pick-hint">{ko?'카드에 마우스를 올리면 설명과 시연을 볼 수 있습니다.':'Hover over a card to see its description and demo.'}</p>}
+          {!blocked&&<p className="skill-pick-hint">{ko?'카드에 마우스를 올리면 설명과 시연을 볼 수 있습니다.':localize('Hover over a card to see its description and demo.')}</p>}
         </div>:<CivilizationPicker onPreview={setPreview} banned={banned} rosterOnly key={`civilizations-${picks.length}`} picks={picks} settings={settings} choice={choice} color={step.color} disabled={locking||transitioning||aiTurn||onlineWaiting} onChoose={setChoice}/>}
       </div>
       <div className="theater-card theater-black"><DraftCivilizationCard side="b" color={step?.color??'b'} choice={shownCivilization} picks={picks} settings={settings} skillStage={category?.id??false}/></div>
     </div>
     <div className="draft-controls draft-confirm-controls"><button className="primary-button" disabled={!choice || locking || transitioning || aiTurn || onlineWaiting} onClick={() => setLocking(true)}>{translateUi(onlineWaiting ? '상대 선택 대기' : aiTurn ? 'AI 선택 중' : locking ? '선택 확정 중' : '선택 확정')}{locking && <Check size={18} />}</button></div>
     {saveFailed && <SystemNotice kind="storage" onRetry={()=>retrySave(n=>n+1)}>
-      {ko?'선택 저장 실패. 새로고침하면 다시 선택해야 해요.':'Draft not saved. Reloading will reset your picks.'}
+      {ko?'선택 저장 실패. 새로고침하면 다시 선택해야 해요.':localize('Draft not saved. Reloading will reset your picks.')}
     </SystemNotice>}
   </section>;
 }

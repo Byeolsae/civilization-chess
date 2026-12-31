@@ -2,7 +2,7 @@ import { Eye, Pause, Radio } from 'lucide-react';
 import type { Color } from 'chess.js';
 import { civilizations, type Players } from './game';
 import CivilizationIcon from './CivilizationIcon';
-import { translateUi, useLocale } from './i18n';
+import { localize, translateUi, useLocale } from './i18n';
 import './spectator.css';
 
 export default function SpectatorStatus({ players, rank, active, paused, reviewing, placing, check, duel }: {
@@ -11,11 +11,11 @@ export default function SpectatorStatus({ players, rank, active, paused, reviewi
 }) {
   const ko = useLocale() === 'ko';
   const side = translateUi(active === 'w' ? '백' : '흑');
-  const state = reviewing ? (ko ? '복기 중 · 대전 정지' : 'Review · Paused')
-    : paused ? (ko ? '일시정지' : 'Paused')
+  const state = reviewing ? (ko ? '복기 중 · 대전 정지' : localize('Review · Paused'))
+    : paused ? (ko ? '일시정지' : localize('Paused'))
     : placing ? (ko ? side+' 배치 중' : side+' setting up')
-    : duel ? (ko ? '콜로세움 결투' : 'Colosseum duel')
-    : side + (check ? (ko ? ' 체크' : ' in check') : (ko ? ' 계산 중' : ' thinking'));
+    : duel ? (ko ? '콜로세움 결투' : localize('Colosseum duel'))
+    : side + (check ? (ko ? ' 체크' : localize(' in check')) : (ko ? ' 계산 중' : localize(' thinking')));
   function team(color: Color) {
     const name = civilizations.find(c=>c.id===players[color])?.name;
     return <div className="spectator-team" data-active={!reviewing && active===color}>

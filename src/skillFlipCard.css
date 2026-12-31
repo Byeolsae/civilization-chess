@@ -109,7 +109,7 @@
 .civilization-skill-row-cards .skill-flip-hit:hover + .skill-flip-inner {filter:brightness(1.18)}
 .passive-symbol-options .skill-seal {width:min(65cqw,50cqh);height:min(65cqw,50cqh);margin-bottom:8cqmin}
 .passive-symbol-options .skill-subtitle{font-size:min(6cqw,5.4cqh)}
-.skill-reverse:lang(en) p{font-size:min(5.6cqw,5cqh);word-break:normal}
+.skill-reverse:is(:lang(en),:lang(de)) p{font-size:min(5.6cqw,5cqh);word-break:normal}
 .skill-sample .live-demo-stage .embedded-duel,
 .skill-sample .embedded-duel .duel-arena,
 .skill-sample .embedded-duel .arena-floor{width:100%;margin:0;padding:0;border:0}

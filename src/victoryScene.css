@@ -59,10 +59,10 @@
   background:linear-gradient(#fff9e8 12%,var(--metal) 65%,color-mix(in srgb,var(--metal) 68%,#5f371a));
   background-clip:text;color:transparent;filter:drop-shadow(0 6px 12px #0006);
 }
-.victory-summary h2:lang(en) {font:700 124px/1.2 Georgia,serif;letter-spacing:0;padding:0}
+.victory-summary h2:is(:lang(en),:lang(de)) {font:700 124px/1.2 Georgia,serif;letter-spacing:0;padding:0}
 .victory-summary h2[data-long=true] {font-size:132px}
-.victory-summary h2:lang(en)[data-long=true] {font-size:88px}
-.victory-ribbon:lang(en) {font-size:18px;letter-spacing:.24em}
+.victory-summary h2:is(:lang(en),:lang(de))[data-long=true] {font-size:88px}
+.victory-ribbon:is(:lang(en),:lang(de)) {font-size:18px;letter-spacing:.24em}
 .victory-ribbon {font:700 24px Georgia,serif;letter-spacing:.45em;padding-left:.45em}
 .victory-score {
   display:flex;gap:38px;align-items:center;font:64px Georgia,serif;

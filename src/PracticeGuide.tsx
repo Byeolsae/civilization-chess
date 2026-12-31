@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Crosshair, GraduationCap } from 'lucide-react';
-import { useLocale, translateUi } from './i18n';
+import { localize, useLocale, translateUi } from './i18n';
 import { AbilityGame, abilityNames } from './AbilityGame';
 import { practicePlan, practiceProgress } from './practicePlan';
 import SkillSymbol from './SkillSymbol';
@@ -23,7 +23,7 @@ export function usePracticeGuide(practice:Practice|undefined, game:unknown, revi
 
 export default function PracticeGuide({practice,guide,flipped}: {practice:Practice;flipped:boolean;guide:ReturnType<typeof usePracticeGuide>}) {
   const ko=useLocale()==='ko';
-  const t=(kr:string,en:string)=>ko?kr:en;
+  const t=(kr:string,en:string)=>ko?kr:localize(en);
   const {progress,squares,marked,toggle,piece}=guide;
   const action=progress?.action;
   const placement=progress?.placement;

@@ -5,7 +5,7 @@ import { civilizations, type Players } from './game';
 import CivilizationIcon, { hasCivilizationIcon } from './CivilizationIcon';
 import { civilizationMedia } from './civilizationMedia';
 import { categories, skills, type Loadouts } from './draft';
-import { translateUi as t, useLocale } from './i18n';
+import { localize, translateUi as t, useLocale } from './i18n';
 import SkillSymbol from './SkillSymbol';
 import './versusScene.css';
 
@@ -29,7 +29,7 @@ export default function VersusScene({players,loadouts,opening=false,children}:{p
       return <div className={`versus-half versus-${side}`} key={side} style={{clipPath:halfClips[side]}}>
         <img className="versus-landscape" src={background ?? '/media/ai-ranks/easy.webp'} alt=""/>
         <div className="versus-identity">
-          <span className="versus-side">{side==='w'?(ko?'백 진영':'WHITE'):(ko?'흑 진영':'BLACK')}</span>
+          <span className="versus-side">{side==='w'?(ko?'백 진영':localize('WHITE')):(ko?'흑 진영':localize('BLACK'))}</span>
           <div className="versus-emblem">
             {hasCivilizationIcon(id)?<CivilizationIcon civilization={id} color={side} size={192}/>:<Crown size={112}/>}
           </div>

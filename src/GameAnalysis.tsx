@@ -6,7 +6,7 @@ import CivilizationIcon from './CivilizationIcon';
 import type { Chess } from 'chess.js';
 import type { LiveAnalysis } from './liveAnalysis';
 import type { Players } from './game';
-import { translateUi as t, useLocale } from './i18n';
+import { localize, translateUi as t, useLocale } from './i18n';
 import MatchReview from './MatchReview';
 import type { Grade } from './moveAnalysis';
 import './gameAnalysis.css';
@@ -26,7 +26,7 @@ export default function GameAnalysis({analysis,game,players,flipped,onClose}: {
   analysis: LiveAnalysis; game: Chess; players: Players; flipped: boolean; onClose: () => void;
 }) {
   const ko = useLocale() === 'ko';
-  const text = (kr:string,en:string) => ko ? kr : en;
+  const text = (kr:string,en:string) => ko ? kr : localize(en);
   const dialog = useRef<HTMLDialogElement>(null);
   const rows = useRef<HTMLDivElement>(null);
   const moves = useMemo(()=>game.history({verbose:true}),[game]);
@@ -65,7 +65,7 @@ export default function GameAnalysis({analysis,game,players,flipped,onClose}: {
     return totals;
   },[moves,results]);
   const side = (i:number)=>moves[i].color==='w'?text('백','White'):text('흑','Black');
-  const label = (key:Grade)=>grades[key][ko?1:2];
+  const label = (key:Grade)=>localize(grades[key][ko?1:2]);
   const x = (i:number)=>1000*(i+1)/moves.length;
   const y = (score:number)=>100-92*Math.tanh(score/500);
   const points = results.map((r,i)=>x(i)+','+y(r.white)).join(' ');
@@ -160,7 +160,7 @@ export default function GameAnalysis({analysis,game,players,flipped,onClose}: {
             </button>}
           </> : <p>{failed?text('이 수를 분석하지 못했어요.','Analysis unavailable.'):text('분석을 기다리고 있어요.','Waiting for analysis…')}</p>}
         </div>
-        <h3><ScrollText/>{text('대전 기록','Move list')}<small>{index+1} / {moves.length}{ko?'수':' plies'}</small></h3>
+        <h3><ScrollText/>{text('대전 기록','Move list')}<small>{index+1} / {moves.length}{ko?'수':localize(' plies')}</small></h3>
         <div className="analysis-list" ref={rows}>
           {moves.map((move,i)=>{
             const key=results[i]?.grade;

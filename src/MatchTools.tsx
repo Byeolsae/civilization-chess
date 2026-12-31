@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowUpRight, BookOpen, Crown, Flag, History, Hourglass, MousePointer2, Shield, Sparkles, Swords, TimerReset } from 'lucide-react';
 import type { MatchSettings } from './matchSettings';
-import { useLocale } from './i18n';
+import { localize, useLocale } from './i18n';
 import './matchTools.css';
 
 type Props = {
@@ -12,7 +12,7 @@ type Props = {
 
 export default function MatchTools({ mode, abilities, practice }: Props) {
   const ko = useLocale()==='ko';
-  const t = (kr:string,en:string)=>ko?kr:en;
+  const t = (kr:string,en:string)=>ko?kr:localize(en);
   const [page,setPage] = useState('controls');
   const pages = [
     {id:'controls',label:t('조작','Controls'),items:[

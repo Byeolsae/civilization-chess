@@ -23,7 +23,7 @@ export const civilizationEras: Record<Civilization, readonly Era[]> = {
 const normalizeSearch = (value: string) => value.toLocaleLowerCase().replace(/\s+/g, '');
 // Civilization data is static. Build bilingual search terms once, not on each render.
 const searchIndex = new Map(civilizations.map(civ => [civ.id, normalizeSearch(
-  `${civ.name}${civ.english} ${'aliases' in civ ? civ.aliases : ''} ${civ.countries.join(' ')} ${translate(civ.name, 'en')} ${civ.countries.map(c => translate(c, 'en')).join(' ')}`
+  `${civ.name}${civ.english} ${'aliases' in civ ? civ.aliases : ''} ${civ.countries.join(' ')} ${(['en','de','ja'] as const).flatMap(lang => [civ.name,...civ.countries].map(name => translate(name,lang))).join(' ')}`
 )]));
 const orderedRosters = new Map<ReturnType<typeof getLocale>, (typeof civilizations[number])[]>();
 function orderedCivilizations() {

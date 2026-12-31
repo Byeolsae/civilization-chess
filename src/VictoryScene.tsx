@@ -1,4 +1,4 @@
-import { translateUi, useLocale } from './i18n';
+import { translateUi, useLocale, localize, moveCount } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
 import { ChartNoAxesCombined, Crown, Handshake, Shield, Swords, X } from 'lucide-react';
@@ -37,13 +37,13 @@ export default function VictoryScene({ notice, winner, players, detail, onNew, o
   const [dismissed, setDismissed] = useState(false);
   const result = !winner ? 'draw' : perspective && winner !== perspective ? 'defeat' : 'victory';
   const Icon = result==='draw' ? Handshake : result==='defeat' ? Swords : Crown;
-  const title = result==='draw' ? (ko?'무승부':'Draw') : result==='defeat' ? (ko?'패배':'Defeat') : (ko?'승리':'Victory');
+  const title = result==='draw' ? (ko?'무승부':localize('Draw')) : result==='defeat' ? (ko?'패배':localize('Defeat')) : (ko?'승리':localize('Victory'));
   const sides = (['w','b'] as const).map(color=>{
     const id = players[color];
     const civ = civilizations.find(c=>c.id===id)!;
-    return {color,id,name:ko?civ.name:civ.english,background:civilizationMedia[id]?.background};
+    return {color,id,name:ko?civ.name:localize(civ.english),background:civilizationMedia[id]?.background};
   });
-  const headline = winner && !perspective ? (ko ? (winner==='w'?'백 승리':'흑 승리') : (winner==='w'?'White wins':'Black wins')) : title;
+  const headline = winner && !perspective ? (ko ? (winner==='w'?'백 승리':'흑 승리') : localize(winner==='w'?'White wins':'Black wins')) : title;
   useEffect(() => {
     const element = dialog.current;
     const previous = document.activeElement as HTMLElement | null;
@@ -72,10 +72,10 @@ export default function VictoryScene({ notice, winner, players, detail, onNew, o
               <path d="M240 1034l9 17-9 17-9-17Z" fill="currentColor"/>
             </svg>
             <div className="victory-emblem">
-              {color===winner && <Crown className="victory-crown" size={54} aria-label={ko?'승자':'Winner'}/>}
+              {color===winner && <Crown className="victory-crown" size={54} aria-label={ko?'승자':localize('Winner')}/>}
               {hasCivilizationIcon(id)?<CivilizationIcon civilization={id} color={color} size={188}/>:<Shield size={120}/>}
             </div>
-            <span>{color==='w'?(ko?'백 진영':'White'):(ko?'흑 진영':'Black')}{perspective===color && (ko?' · 나':' · You')}</span>
+            <span>{color==='w'?(ko?'백 진영':localize('White')):(ko?'흑 진영':localize('Black'))}{perspective===color && (ko?' · 나':localize(' · You'))}</span>
             <h3>{name}</h3>
             {loadouts && <div className="victory-loadout">
               {categories.map(({id:category})=>{
@@ -88,19 +88,19 @@ export default function VictoryScene({ notice, winner, players, detail, onNew, o
           </div>
         </section>)}
       <div className="victory-summary">
-        <div className="victory-crest" lang={ko?'ko':'en'}>
+        <div className="victory-crest" >
           <LaurelBranches/>
           <Icon aria-hidden="true" size={88} strokeWidth={1.45}/>
           <h2 id="victory-heading" data-long={ko ? headline.length>2 : headline.length>7}>{headline}</h2>
-          <div className="victory-ribbon" aria-hidden="true">{ko?result.toUpperCase():'CIVILIZATION CHESS'}</div>
+          <div className="victory-ribbon" aria-hidden="true">{ko?result.toUpperCase():localize('CIVILIZATION CHESS')}</div>
         </div>
         <div className="victory-score">{!winner?'½  –  ½':winner==='w'?'1  –  0':'0  –  1'}</div>
         <p id="victory-detail">{translateUi(detail)}</p>
-        <small>{ko?`총 ${actions}수 · ${completed}턴 완료`:`${actions} ${actions===1?'ply':'plies'} · ${completed} full ${completed===1?'move':'moves'}`}</small>
+        <small>{ko?`총 ${actions}수 · ${completed}턴 완료`:moveCount(actions)+' · '+moveCount(completed,true)}</small>
       </div>
       {notice}
       <div className="victory-actions">
-        {onAnalyze && <button onClick={()=>{close();onAnalyze();}}><ChartNoAxesCombined/>{ko?'분석하기':'Analyze game'}</button>}
+        {onAnalyze && <button onClick={()=>{close();onAnalyze();}}><ChartNoAxesCombined/>{ko?'분석하기':localize('Analyze game')}</button>}
         <button onClick={() => { close(); onNew(); }}><Swords/>{translateUi("다시 대전")}</button>
         <button onClick={close}>{translateUi("보드 보기")}</button>
       </div>

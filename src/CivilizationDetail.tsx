@@ -3,7 +3,7 @@ import type { Civilization } from './civilizations';
 import { civilizations } from './civilizations';
 import { civilizationIntros } from './civilizationIntros';
 import { categories, skills, type Skill } from './draft';
-import { translateUi as t, useLocale } from './i18n';
+import { translateUi as t, useLocale, localize, localizedPair } from './i18n';
 import CivilizationIcon, { hasCivilizationIcon } from './CivilizationIcon';
 import CivilizationProgress from './CivilizationProgressDisplay';
 import SkillDemo from './LazySkillDemo';
@@ -17,7 +17,7 @@ export default function CivilizationDetail({civilization, developerMode, tab, on
   onTab: (tab:CivilizationDetailTab)=>void; demo: Skill|null; onDemo:(skill:Skill|null)=>void;
   history?:HistoryNote;
 }) {
-  const locale=useLocale(), text=(ko:string,en:string)=>locale==='ko'?ko:en;
+  const locale=useLocale(), text=(ko:string,en:string)=>locale==='ko'?ko:localize(en);
   const civ=civilizations.find(c=>c.id===civilization)!;
   const tabs=(<nav className="civilization-detail-tabs" aria-label={text('문명 상세 메뉴','Civilization details')}>
         <button aria-pressed={tab==='intro'} onClick={()=>onTab('intro')}>{text('소개','Introduction')}</button>
@@ -47,7 +47,7 @@ export default function CivilizationDetail({civilization, developerMode, tab, on
         <h2 id="civilization-history-title">{tab==='intro'?text('문명 소개','Introduction'):text('역사와 풍경','History and landscape')}</h2>
       </div>
       <div key={tab} className="civilization-history-scroll" role="region" aria-label={tab==='intro'?text(`${civ.name} 소개문구`,`${t(civ.name)} introduction`):text(`${civ.name} 역사 본문`,`${t(civ.name)} history text`)} tabIndex={0}>
-        {tab==='intro'?<p>{civilizationIntros[civilization][locale]}</p>:history?<><p>{history[locale]}</p><a href={history.source} target="_blank" rel="noreferrer">{text('역사 자료 보기 ↗','Read historical source ↗')}</a></>:<p>{text('역사 설명을 준비하고 있습니다. 역사 자료를 확인한 뒤 추가할 예정입니다.','Historical notes are being prepared and will be added after reviewing sources.')}</p>}
+        {tab==='intro'?<p>{localizedPair(civilizationIntros[civilization],locale)}</p>:history?<><p>{localizedPair(history,locale)}</p><a href={history.source} target="_blank" rel="noreferrer">{text('역사 자료 보기 ↗','Read historical source ↗')}</a></>:<p>{text('역사 설명을 준비하고 있습니다. 역사 자료를 확인한 뒤 추가할 예정입니다.','Historical notes are being prepared and will be added after reviewing sources.')}</p>}
       </div>
 
     </section>:<section className={`civilization-history-panel civilization-skill-panel theme-${civilization}`} aria-label={text('문명 스킬 9칸','Nine civilization skill slots')}>

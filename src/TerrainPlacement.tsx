@@ -4,7 +4,7 @@ import type { Color, Square } from 'chess.js';
 import type { Civilization } from './civilizations';
 import { civilizationMedia } from './civilizationMedia';
 import CivilizationIcon from './CivilizationIcon';
-import { translateUi, useLocale } from './i18n';
+import { localize, translateUi, useLocale } from './i18n';
 import './terrainPlacement.css';
 
 type Axis = 'row' | 'column';
@@ -16,7 +16,7 @@ type Props = {
 
 export default function TerrainPlacement({owner,civilization,name,roads,locked,human,square,area,axis,onAxis,onClear,onConfirm}: Props) {
   const ko = useLocale()==='ko';
-  const t = (kr:string,en:string)=>ko?kr:en;
+  const t = (kr:string,en:string)=>ko?kr:localize(en);
   const art = civilizationMedia[civilization]?.background;
   const lines = [...new Set(area.map(s=>s[axis==='row'?1:0]))].sort().join('–');
   const range = roads ? (axis==='row'? t(lines+'행','Ranks '+lines) : t(lines+'열','Files '+lines))

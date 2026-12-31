@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import { ArrowDownToLine, Swords, Zap } from 'lucide-react';
 import type { Skill } from './draft';
 import SkillSymbol from './SkillSymbol';
-import { translateUi, useLocale } from './i18n';
+import { localize, translateUi, useLocale } from './i18n';
 import './skillDial.css';
 
 type DialProps = {
@@ -24,7 +24,7 @@ export default function SkillDial({card,name,status,hint,label,reference,passive
   const ko = useLocale() === 'ko';
   const tipId = useId();
   const [visible, setVisible] = useState(false);
-  const category = passive ? (ko?'패시브':'Passive') : piece ? (ko?'기물 스킬':'Piece skill') : (ko?'액티브':'Active');
+  const category = passive ? (ko?'패시브':localize('Passive')) : piece ? (ko?'기물 스킬':localize('Piece skill')) : (ko?'액티브':localize('Active'));
   useEffect(()=>{
     if (!visible) return;
     const dismiss = (e:KeyboardEvent)=>{ if(e.key==='Escape') setVisible(false); };
@@ -63,7 +63,7 @@ export default function SkillDial({card,name,status,hint,label,reference,passive
     {visible && card && <div role="tooltip" id={tipId} className="dial-tooltip">
       <div className="dial-tooltip-header">
         <span>{category}</span>
-        <span>{translateUi(status)}{cooldown>0 && (ko?' · '+chargingSquare+' '+cooldown+'턴 남음':' · '+chargingSquare+' '+cooldown+' turns left')}</span>
+        <span>{translateUi(status)}{cooldown>0 && (ko?' · '+chargingSquare+' '+cooldown+'턴 남음':' · '+chargingSquare+' '+cooldown+localize(' turns left'))}</span>
       </div>
       <strong>{translateUi(card.name)}</strong>
       <p>{translateUi(card.description)}</p>
@@ -83,15 +83,15 @@ export function PieceMeters({meters,card,selected,armed,enabled,onSelect,onToggl
     {meters.map(m=>{
       const current=m.square===selected;
       const targeting=current && armed;
-      const status=inactive ?? (m.remaining ? (ko?'충전 중':'Charging') : targeting ? (ko?'취소':'Cancel')
-        : !enabled && !onInspect ? (ko?'대기':'Waiting') : !m.ready ? (ko?'조건 미충족':'Not ready')
-        : current ? (ko?'사용하기':'Use') : (ko?'준비 완료':'Ready'));
+      const status=inactive ?? (m.remaining ? (ko?'충전 중':localize('Charging')) : targeting ? (ko?'취소':localize('Cancel'))
+        : !enabled && !onInspect ? (ko?'대기':localize('Waiting')) : !m.ready ? (ko?'조건 미충족':localize('Not ready'))
+        : current ? (ko?'사용하기':localize('Use')) : (ko?'준비 완료':localize('Ready')));
       return <SkillDial key={m.id} piece compact selected={current} card={card} name={card.name}
         label={[m.square,translateUi(card.name),status,m.capacity-m.remaining+'/'+m.capacity].join(' · ')}
         chargingSquare={m.square} cooldown={m.remaining} capacity={m.capacity}
         status={status} reference={!!onInspect} armed={onInspect ? undefined : !!targeting}
         disabled={!onInspect && (!enabled || (current && !m.ready && !targeting))}
-        hint={current ? (ko?'보드에서 대상을 선택하세요':'Choose a target on the board') : (ko?'눌러서 기물 선택':'Select this piece')}
+        hint={current ? (ko?'보드에서 대상을 선택하세요':localize('Choose a target on the board')) : (ko?'눌러서 기물 선택':localize('Select this piece'))}
         onClick={()=>onInspect ? onInspect() : current ? onToggle?.() : onSelect?.(m.square)}/>;
     })}
   </div>;

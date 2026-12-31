@@ -18,7 +18,7 @@ import VersusScene, { MATCH_ENTRY_MS } from './VersusScene';
 import { romanLaws } from './romanLaws';
 import LawSelection from './LawSelection';
 import { greekActionDuration, BALLISTA_EFFECT_MS, MARS_RESTORE_MS } from './skillTiming';
-import { translateUi, useLocale } from './i18n';
+import { localize, translateUi, useLocale } from './i18n';
 import MatchHistory from './MatchHistory';
 import BoardTerrain from './BoardTerrain';
 import GameAnalysis from './GameAnalysis';
@@ -157,7 +157,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const [inspecting, setInspecting] = useState(false);
   const suspended = watching && (inspecting || paused || reviewPly !== null || !!confirm);
   const difficulty = aiDifficulty(settings, game.turn());
-  const rankName = (color: Color) => (ko ? difficultyNames : difficultyEnglish)[aiDifficulty(settings,color)];
+  const rankName = (color: Color) => localize((ko ? difficultyNames : difficultyEnglish)[aiDifficulty(settings,color)]);
   const placementHuman = !watching && reviewPly === null && !entering && !!placementOwner && (settings.mode === 'local' || placementOwner === settings.humanColor) && (settings.mode !== 'online' || (online.connected && !online.busy));
   const canPlace = placementHuman && !choosingLaw && !confirm;
   const placementTarget = canPlace ? placementSquare ?? placementHover : null;
@@ -538,7 +538,7 @@ function GameSession({online,practice,onReset,onExit}: {
     const captured = game instanceof AbilityGame ? ordinaryGraves.map(piece => piece.type) : history.filter(move => move.color === color && move.captured).map(move => move.captured!);
     return <div className={`player-bar ${started && !status.over && (placementOwner ?? game.turn()) === color ? 'current-player' : ''}`}>
       {translateUi(hasCivilizationIcon(players[color]) && <div className={`player-avatar ${color}`}><CivilizationIcon civilization={players[color]} color={color} size={36} /></div>)}
-      <div className="player-identity"><strong>{translateUi(civ.name)}{translateUi(settings.mode !== 'local' && <small className="opponent-label">{translateUi(watching ? 'AI · '+rankName(color) : color === settings.humanColor ? '나' : settings.mode === 'online' ? '상대' : 'AI')}</small>)}</strong><span>{translateUi(placementOwner ? placementOwner === color ? '시작 준비 중' : '상대 준비를 기다리는 중' : started ? (game.turn() === color && !status.over ? (settings.mode === 'online' && color !== settings.humanColor ? '상대의 차례' : suspended ? (ko?'관전 일시정지':'Paused') : isAiSide(settings,color) ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : '당신의 차례') : status.over ? '대전 종료' : '상대의 수를 기다리는 중') : '문명 선택 중')}</span></div>
+      <div className="player-identity"><strong>{translateUi(civ.name)}{translateUi(settings.mode !== 'local' && <small className="opponent-label">{translateUi(watching ? 'AI · '+rankName(color) : color === settings.humanColor ? '나' : settings.mode === 'online' ? '상대' : 'AI')}</small>)}</strong><span>{translateUi(placementOwner ? placementOwner === color ? '시작 준비 중' : '상대 준비를 기다리는 중' : started ? (game.turn() === color && !status.over ? (settings.mode === 'online' && color !== settings.humanColor ? '상대의 차례' : suspended ? (ko?'관전 일시정지':localize('Paused')) : isAiSide(settings,color) ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : '당신의 차례') : status.over ? '대전 종료' : '상대의 수를 기다리는 중') : '문명 선택 중')}</span></div>
       <span className={`color-chip ${color}`}>{translateUi(colorNames[color])}</span>
       <div className="player-details">
         {game instanceof AbilityGame && <PlayerSkills game={game} color={color} civilization={players[color]} name={civ.name} />}
@@ -564,7 +564,7 @@ function GameSession({online,practice,onReset,onExit}: {
     try { localStorage.setItem(SETUP_KEY, JSON.stringify(next)); } catch { setStorageError(true); }
   }}/>;
   const recordWarning = archiveError && <SystemNotice kind="storage" onRetry={()=>persistRecord(...archiveError)}>
-    {ko?'대전 기록을 저장하지 못했어요.':'Could not save match history.'}
+    {ko?'대전 기록을 저장하지 못했어요.':localize('Could not save match history.')}
   </SystemNotice>;
   return <div inert={entering} className={`app-shell ${started?'is-playing':''} ${entering?'match-entering':''}`} data-ui-theme={started ? opponentCivilization(players, settings, game.turn()) : undefined}>
     {started && (loadouts?.w.piece==='sphinx' || loadouts?.b.piece==='sphinx') && <link rel="preload" as="image" href={sphinxHall}/>}
@@ -586,13 +586,13 @@ function GameSession({online,practice,onReset,onExit}: {
             {placementOwner && placementCard && <>
               <span className="skill-rail-label">{translateUi("시작 배치")}</span>
               {choosingLaw ? <SkillDial passive orbit={placementHuman} card={placementCard}
-                name={placementCard.name} label={ko?'12표법 선택창':'Twelve Tables selection'}
-                status={!placementHuman ? (ko?'상대 선택 중':'Waiting') : lawHidden ? (ko?'법 선택':'Choose law') : (ko?'보드 보기':'View board')}
-                hint={ko?'다시 누르면 법 선택창을 열고 닫습니다.':'Toggle the law selection screen.'}
+                name={placementCard.name} label={ko?'12표법 선택창':localize('Twelve Tables selection')}
+                status={!placementHuman ? (ko?'상대 선택 중':localize('Waiting')) : lawHidden ? (ko?'법 선택':localize('Choose law')) : (ko?'보드 보기':localize('View board'))}
+                hint={ko?'다시 누르면 법 선택창을 열고 닫습니다.':localize('Toggle the law selection screen.')}
                 armed={!lawHidden} disabled={!placementHuman || !!confirm} onClick={()=>setLawHidden(!lawHidden)}/>
                 : <SkillDial passive orbit={canPlace && !placementSquare} card={placementCard}
-                name={placementCard.name} label={translateUi(placementCard.name)+(placementSquare?(ko?' 선택 취소':' · Clear selection'):(ko?' 위치 선택':' · Select position'))}
-                status={!placementHuman ? '상대 배치 중' : placementSquare ? (ko?'선택 취소':'Clear selection') : (ko?'위치 선택':'Select position')}
+                name={placementCard.name} label={translateUi(placementCard.name)+(placementSquare?(ko?' 선택 취소':localize(' · Clear selection')):(ko?' 위치 선택':localize(' · Select position')))}
+                status={!placementHuman ? '상대 배치 중' : placementSquare ? (ko?'선택 취소':localize('Clear selection')) : (ko?'위치 선택':localize('Select position'))}
                 hint={placementHuman ? '보드에서 배치할 칸을 누르세요.' : ''}
                 armed={!!placementSquare} disabled={!canPlace}
                 onClick={focusPlacement}/>}
@@ -676,8 +676,8 @@ function GameSession({online,practice,onReset,onExit}: {
             <span className="board-progress">
               {!started ? translateUi('백이 먼저 시작합니다') : <>
                 {!status.over && <span><b>{turnLabel(game.moveNumber(),game.turn())}</b>{translateUi(colorNames[game.turn()])}</span>}
-                <span><b>{game.moveNumber()-1}</b>{ko?'턴 완료':' full moves'}</span>
-                <span><b>{history.length}</b>{ko?'수':' plies'}</span>
+                <span><b>{game.moveNumber()-1}</b>{ko?'턴 완료':localize(game.moveNumber()===2?' full move':' full moves')}</span>
+                <span><b>{history.length}</b>{ko?'수':localize(history.length===1?' ply':' plies')}</span>
               </>}
             </span>
             <div>
@@ -725,15 +725,15 @@ function GameSession({online,practice,onReset,onExit}: {
                   {translateUi(colorNames[color])}
                   <MatchClock ms={game.state.clocks![color]} color={color} increment={0} running={!inDuel && game.turn()===color}/>
                 </div>)}
-              </> : <span>{ko?'복기 중에도 실전은 계속됩니다.':'The match continues during review.'}</span>}
+              </> : <span>{ko?'복기 중에도 실전은 계속됩니다.':localize('The match continues during review.')}</span>}
             </div>}
             {reviewPly===null && <>
               {(!!flameChoices.length || flameBonus) && <SkillGuide
                 card={skills[players[activeOwner]].active.find(card=>card.id==='vesta')}
-                name="베스타" label={ko?'액티브 · 성화':'Active · Sacred flame'}
-                hint={flameChoices.length ? (ko?'성화를 이어받을 아군을 선택하세요.':'Select an ally to inherit the flame.')
-                  : endFlameTurn ? (ko?'같은 기물로 한 번 더 이동하거나 턴을 종료하세요.':'Move the same piece again or end your turn.')
-                  : (ko?'성화 기물로 먼저 이동하세요. 이후 일반 수를 둡니다.':'Move the flame bearer first, then play your regular move.')}>
+                name="베스타" label={ko?'액티브 · 성화':localize('Active · Sacred flame')}
+                hint={flameChoices.length ? (ko?'성화를 이어받을 아군을 선택하세요.':localize('Select an ally to inherit the flame.'))
+                  : endFlameTurn ? (ko?'같은 기물로 한 번 더 이동하거나 턴을 종료하세요.':localize('Move the same piece again or end your turn.'))
+                  : (ko?'성화 기물로 먼저 이동하세요. 이후 일반 수를 둡니다.':localize('Move the flame bearer first, then play your regular move.'))}>
                 {endFlameTurn && <button className="guide-end" disabled={!!confirm || !!promotion} onClick={()=>performAbility(endFlameTurn)}>{translateUi('턴 종료')}</button>}
               </SkillGuide>}
               {translateUi(!watching && game instanceof AbilityGame && <ActiveGuide flipped={flipped} game={game} target={activeTarget} players={players} />)}
@@ -742,17 +742,17 @@ function GameSession({online,practice,onReset,onExit}: {
             {practice && reviewPly===null && <PracticeGuide practice={practice} guide={guide} flipped={flipped}/>}
             {recordWarning}
             {storageError && !practice && settings.mode!=='online' && <SystemNotice kind="storage" onRetry={()=>retrySave(n=>n+1)}>
-              {ko?'자동 저장 실패. 새로고침하면 대전이 사라질 수 있어요.':'Autosave failed. Reloading may lose this match.'}
+              {ko?'자동 저장 실패. 새로고침하면 대전이 사라질 수 있어요.':localize('Autosave failed. Reloading may lose this match.')}
             </SystemNotice>}
             {!practice && settings.mode!=='online' && <RecoveryNotice failed={storageError}>
-              {ko?'자동 저장이 다시 작동합니다.':'Autosave restored.'}
+              {ko?'자동 저장이 다시 작동합니다.':localize('Autosave restored.')}
             </RecoveryNotice>}
             <MatchHistory completedTurns={game.moveNumber()-1} panelRef={setHistoryPanel} drawControl={!watching&&!practice&&!status.over&&!placementOwner&&!(game instanceof AbilityGame&&game.state.duel)&&
               <button className="draw-button" disabled={!!quiz||!!online.room?.quiz||online.busy||reviewPly!==null||(settings.mode==='ai'&&!humanTurn)}
-                onClick={()=>onlineOffer?answerDraw(false):setDraw('offer')}>{onlineOffer?(ko?'제안 취소':'Cancel'):(ko?'무승부 제안':'Draw')}</button>} onAnalyze={analyze} spectator={watching ? {paused:suspended, toggle:()=>{setReviewPly(null);setPaused(!suspended);}} : undefined} practiceControls={practice ? <>
-              <button className="practice-reset" onClick={onReset}><RotateCcw size={22}/>{ko?'초기화':'Reset'}</button>
-              <button className="practice-return" onClick={onExit}><Clapperboard size={22}/>{ko?'시연으로':'Back to demo'}</button>
-            </> : undefined} onAction={setConfirm} moves={history} players={players} listRef={historyRef} onReview={ply=>{setSelected(null);setPieceMode('');activeTarget.cancel();setReviewPly(ply);}} reviewPly={reviewPly} onLive={exitReview} onFlip={()=>setFlipped(value=>!value)} live={!status.over} waiting={watching && paused ? (ko?'관전 일시정지':'Paused') : watching && placementOwner ? (ko?'AI 배치 중':'AI placing pieces') : placementOwner ? '먼저 시작 준비를 완료하세요.' : aiTurn ? 'AI가 첫 수를 고르고 있어요.' : '체스판에서 기물을 움직여 보세요.'}/>
+                onClick={()=>onlineOffer?answerDraw(false):setDraw('offer')}>{onlineOffer?(ko?'제안 취소':localize('Cancel')):(ko?'무승부 제안':localize('Draw'))}</button>} onAnalyze={analyze} spectator={watching ? {paused:suspended, toggle:()=>{setReviewPly(null);setPaused(!suspended);}} : undefined} practiceControls={practice ? <>
+              <button className="practice-reset" onClick={onReset}><RotateCcw size={22}/>{ko?'초기화':localize('Reset')}</button>
+              <button className="practice-return" onClick={onExit}><Clapperboard size={22}/>{ko?'시연으로':localize('Back to demo')}</button>
+            </> : undefined} onAction={setConfirm} moves={history} players={players} listRef={historyRef} onReview={ply=>{setSelected(null);setPieceMode('');activeTarget.cancel();setReviewPly(ply);}} reviewPly={reviewPly} onLive={exitReview} onFlip={()=>setFlipped(value=>!value)} live={!status.over} waiting={watching && paused ? (ko?'관전 일시정지':localize('Paused')) : watching && placementOwner ? (ko?'AI 배치 중':localize('AI placing pieces')) : placementOwner ? '먼저 시작 준비를 완료하세요.' : aiTurn ? 'AI가 첫 수를 고르고 있어요.' : '체스판에서 기물을 움직여 보세요.'}/>
             {translateUi(game instanceof AbilityGame && <AbilityPanel compact game={game} players={players} enabled={humanTurn && !confirm} onAction={performAbility} onUndo={watching || settings.mode === 'online' ? undefined : undo} undoEnabled={reviewPly===null && started && !confirm && canUndoTurn(game, settings)} undoLabel={settings.mode === 'ai' ? '내 차례로 무르기' : '한 수 무르기'} />)}
 
           </>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, HardDrive, RefreshCw, WifiOff, X } from 'lucide-react';
-import { useLocale } from './i18n';
+import { localize, useLocale } from './i18n';
 import './systemNotice.css';
 
 type NoticeProps = {
@@ -17,9 +17,9 @@ export default function SystemNotice({kind='warning', children, onRetry, onClose
     <Icon aria-hidden="true" size={23} strokeWidth={1.7}/>
     <div>{children}</div>
     {onRetry && <button type="button" onClick={onRetry}>
-      <RefreshCw size={17} aria-hidden="true"/>{ko?'다시 시도':'Retry'}
+      <RefreshCw size={17} aria-hidden="true"/>{ko?'다시 시도':localize('Retry')}
     </button>}
-    {onClose && <button type="button" onClick={onClose} aria-label={ko?'알림 닫기':'Dismiss notification'}>
+    {onClose && <button type="button" onClick={onClose} aria-label={ko?'알림 닫기':localize('Dismiss notification')}>
       <X size={20} aria-hidden="true"/>
     </button>}
   </div>;

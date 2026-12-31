@@ -1,5 +1,5 @@
 import { SkillGuide, GuidePieces } from './SkillGuide';
-import { translateUi, useLocale } from './i18n';
+import { localize, translateUi, useLocale } from './i18n';
 import CooldownBadge from './CooldownBadge';
 import SkillDial, { PieceMeters } from './SkillDial';
 import type { Square } from 'chess.js';
@@ -16,7 +16,7 @@ export function PieceSkillGuide({ game, square, players, mode, cargo, onCargo, o
   const info = pieceSkillInfo(game, square), p = game.unit(square);
   if (!info || !p) return null;
   const card = skills[players[p.owner]].piece.find(s => s.id === info.skill);
-  const t=(kr:string,en:string)=>ko?kr:en;
+  const t=(kr:string,en:string)=>ko?kr:localize(en);
   const instructions:Record<string,string>={
     minotaur:t('선택한 나이트를 다시 누르세요. 주변 8칸의 아군도 기절합니다.','Click the knight again. Adjacent allies will also be stunned.'),
     ballista:t('사격할 적을 선택하세요. 아군은 관통합니다.','Select the enemy to shoot. Shots pass through allies.'),

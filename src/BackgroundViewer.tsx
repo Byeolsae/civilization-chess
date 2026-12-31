@@ -5,7 +5,7 @@ import { civilizations, type Civilization } from './civilizations';
 import { civilizationMedia } from './civilizationMedia';
 import CivilizationIcon from './CivilizationIcon';
 import FullscreenButton from './FullscreenButton';
-import { useLocale } from './i18n';
+import { localize, useLocale } from './i18n';
 import './backgroundViewer.css';
 
 const scenes=civilizations.flatMap(civ=>{
@@ -17,7 +17,7 @@ type Props={initial:Civilization;live:boolean;onClose:()=>void};
 
 export default function BackgroundViewer({initial,live,onClose}:Props){
   const ko=useLocale()==='ko';
-  const t=(kr:string,en:string)=>ko?kr:en;
+  const t=(kr:string,en:string)=>ko?kr:localize(en);
   const dialog=useRef<HTMLDialogElement>(null);
   const timeout=useRef<number|undefined>(undefined);
   const [visible,setVisible]=useState(true);
@@ -27,7 +27,7 @@ export default function BackgroundViewer({initial,live,onClose}:Props){
   const [pan,setPan]=useState(center);
   const drag=useRef<typeof center|null>(null);
   const scene=scenes[index];
-  const name=ko?scene.name:scene.english;
+  const name=ko?scene.name:localize(scene.english);
   const Zoom=zoom?ZoomOut:ZoomIn;
 
   function reveal(){

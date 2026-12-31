@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Crown, History,
 import type { Color } from 'chess.js';
 import { categories, skills } from './draft';
 import { civilizations } from './game';
-import { translateUi as t, useLocale } from './i18n';
+import { translateUi as t, useLocale, localize, moveCount } from './i18n';
 import { aiDifficulty, difficultyEnglish, difficultyNames, isAiSide } from './matchSettings';
 import { listRecords, openRecord, personalResult, type RecordSummary } from './matchArchive';
 import { civilizationMedia } from './civilizationMedia';
@@ -23,8 +23,8 @@ function Side({record,side,landscape=false}:{record:RecordSummary;side:Color;lan
   const {players,settings,loadouts} = record;
   const civ = players[side];
   const name = civilizations.find(c=>c.id===civ)?.name;
-  const rank = isAiSide(settings,side) ? 'AI · '+(ko?difficultyNames:difficultyEnglish)[aiDifficulty(settings,side)]
-    : personalResult(record) && settings.humanColor===side ? (ko?'나':'You') : '';
+  const rank = isAiSide(settings,side) ? 'AI · '+localize((ko?difficultyNames:difficultyEnglish)[aiDifficulty(settings,side)])
+    : personalResult(record) && settings.humanColor===side ? (ko?'나':localize('You')) : '';
   const scene = civilizationMedia[civ]?.background;
   const image = scene || (hasCivilizationIcon(civ) ? '/civilizations/'+civilizationEmblem(civ)+'-'+side+'.svg' : null);
   return <div className="archive-side">
@@ -34,13 +34,13 @@ function Side({record,side,landscape=false}:{record:RecordSummary;side:Color;lan
     <div className="archive-name">
       {landscape && <CivilizationIcon civilization={civ} color={side} size={38}/>}
       <strong>{t(side==='w'?'백':'흑')} · {t(name)}</strong> {rank && <small>{rank}</small>}
-      {landscape && record.winner===side && <Crown size={20} aria-label={ko?'승자':'Winner'}/>}
+      {landscape && record.winner===side && <Crown size={20} aria-label={ko?'승자':localize('Winner')}/>}
     </div>
-    {landscape && !loadouts ? <small>{ko?'클래식 체스':'Classic chess'}</small> :
+    {landscape && !loadouts ? <small>{ko?'클래식 체스':localize('Classic chess')}</small> :
     <div className="archive-skills">{categories.map(cat=>{
       const skill = skills[civ][cat.id].find(s=>s.id===loadouts?.[side][cat.id]);
-      return <span key={cat.id} title={skill?(ko?cat.name:cat.english)+' · '+t(skill.description):undefined}>
-        {landscape && skill ? <span className="archive-symbol"><SkillSymbol skill={skill} color={side} civilization={civ}/></span> : <small>{ko?cat.name:cat.english}</small>}
+      return <span key={cat.id} title={skill?(ko?cat.name:localize(cat.english))+' · '+t(skill.description):undefined}>
+        {landscape && skill ? <span className="archive-symbol"><SkillSymbol skill={skill} color={side} civilization={civ}/></span> : <small>{ko?cat.name:localize(cat.english)}</small>}
         {skill?t(skill.name):'—'}
       </span>;
     })}</div>}</div>
@@ -50,9 +50,9 @@ function Side({record,side,landscape=false}:{record:RecordSummary;side:Color;lan
 function Result({record}:{record:RecordSummary}) {
   const ko = useLocale()==='ko';
   const outcome = personalResult(record);
-  const win = record.winner==='w' ? (ko?'백 승리':'White wins') : (ko?'흑 승리':'Black wins');
+  const win = record.winner==='w' ? (ko?'백 승리':localize('White wins')) : (ko?'흑 승리':localize('Black wins'));
   return <strong className={'archive-result '+(outcome??'neutral')}>
-    {!record.winner?t('무승부'):outcome==='win'?(ko?'승리':'Win'):outcome==='loss'?(ko?'패배':'Loss'):win}
+    {!record.winner?t('무승부'):outcome==='win'?(ko?'승리':localize('Win')):outcome==='loss'?(ko?'패배':localize('Loss')):win}
   </strong>;
 }
 
@@ -73,13 +73,13 @@ function ReplayDialog({match,record,close}:{match:Replay;record:RecordSummary;cl
     onCancel={e=>{e.preventDefault();close();}} onKeyDown={e=>{
       if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();jump(ply+(e.key==='ArrowRight'?1:-1));}
     }}>
-    <header className="analysis-top"><h2 id="archive-title">{ko?'대전 복기':'Match replay'}</h2>
-      <div><Result record={record}/><span>{t(record.detail)}</span></div><button onClick={close}><X/>{ko?'닫기':'Close'}</button>
+    <header className="analysis-top"><h2 id="archive-title">{ko?'대전 복기':localize('Match replay')}</h2>
+      <div><Result record={record}/><span>{t(record.detail)}</span></div><button onClick={close}><X/>{ko?'닫기':localize('Close')}</button>
     </header>
     <div className="analysis-grid">
-      <section className="analysis-summary"><h3>{ko?'문명과 스킬':'Civilizations & skills'}</h3>
+      <section className="analysis-summary"><h3>{ko?'문명과 스킬':localize('Civilizations & skills')}</h3>
         <Side record={record} side="w"/><Side record={record} side="b"/>
-        <p>{ko?'방향키 ← → 로 한 수씩 이동할 수 있어요.':'Use ← and → to step through the game.'}</p>
+        <p>{ko?'방향키 ← → 로 한 수씩 이동할 수 있어요.':localize('Use ← and → to step through the game.')}</p>
       </section>
       <section className="analysis-center">
         <MatchReview game={match.game} players={match.players} initialPly={ply} flipped={flip} viewer={flip?'b':'w'}/>
@@ -88,13 +88,13 @@ function ReplayDialog({match,record,close}:{match:Replay;record:RecordSummary;cl
           <button disabled={!ply} onClick={()=>jump(ply-1)} aria-label={t('이전 수')}><ChevronLeft/></button>
           <strong>{ply} / {moves.length}</strong>
           <button disabled={ply===moves.length} onClick={()=>jump(ply+1)} aria-label={t('다음 수')}><ChevronRight/></button>
-          <button disabled={ply===moves.length} onClick={()=>jump(moves.length)} aria-label={ko?'마지막 수':'Last move'}><ChevronsRight/></button>
+          <button disabled={ply===moves.length} onClick={()=>jump(moves.length)} aria-label={ko?'마지막 수':localize('Last move')}><ChevronsRight/></button>
           <button onClick={()=>setFlip(!flip)} aria-label={t('보드 뒤집기')}><RotateCw/></button>
         </nav>
       </section>
       <section className="analysis-detail"><h3>{t('대전 기록')}</h3>
         <div className="analysis-list">
-          <button onClick={()=>jump(0)} aria-current={ply===0?'step':undefined}><small>0</small>{ko?'시작 배치':'Initial position'}</button>
+          <button onClick={()=>jump(0)} aria-current={ply===0?'step':undefined}><small>0</small>{ko?'시작 배치':localize('Initial position')}</button>
           {moves.map((m,i)=><button key={i} onClick={()=>jump(i+1)} aria-current={ply===i+1?'step':undefined}>
             <small>{moveLabel(m)}</small><b>{t(m.color==='w'?'백':'흑')}</b><span>{t(m.san)}</span>
           </button>)}
@@ -105,7 +105,8 @@ function ReplayDialog({match,record,close}:{match:Replay;record:RecordSummary;cl
 }
 
 export default function MatchArchive() {
-  const ko=useLocale()==='ko';
+  const locale = useLocale();
+  const ko = locale === 'ko';
   const [records,setRecords]=useState<RecordSummary[]>();
   const [filter,setFilter]=useState('all');
   const [result,setResult]=useState('all');
@@ -139,10 +140,10 @@ export default function MatchArchive() {
       const id=record.players[side];
       const civ=civilizations.find(c=>c.id===id);
       const skillNames=categories.map(cat=>skills[id][cat.id].find(s=>s.id===record.loadouts?.[side][cat.id])?.name);
-      return [civ?.name,civ?.english,...skillNames,...skillNames.map(name=>name && t(name))];
+      return [civ?.name,civ?.english,civ && t(civ.name),...skillNames,...skillNames.map(name=>name && t(name))];
     });
     return {record,text:names.join(' ').toLowerCase()};
-  }),[records,ko]);
+  }),[records,locale]);
   const terms=query.trim().toLowerCase().split(/\s+/);
   const visible=search?.filter(({record:r,text})=>{
     if(filter!=='all' && filter!==r.settings.mode) return false;
@@ -150,57 +151,57 @@ export default function MatchArchive() {
     return terms.every(q=>text.includes(q));
   }).map(item=>item.record);
   if(oldest) visible?.reverse();
-  const labels=ko?['전체 결과','내 승리','내 패배','무승부','백 승리','흑 승리']:['All results','My wins','My losses','Draws','White wins','Black wins'];
-  const placeholder=ko?'문명 또는 스킬 검색':'Search civilizations or skills';
+  const labels=ko?['전체 결과','내 승리','내 패배','무승부','백 승리','흑 승리']:['All results','My wins','My losses','Draws','White wins','Black wins'].map(x=>localize(x));
+  const placeholder=ko?'문명 또는 스킬 검색':localize('Search civilizations or skills');
   return <div className="archive-panel">
     <aside className="archive-overview">
-      <strong>{ko?'개인 전적':'My results'}</strong>
+      <strong>{ko?'개인 전적':localize('My results')}</strong>
       <div className="archive-score">
         <div className="archive-rate" style={{background:personal?
           'conic-gradient(#93dbc4 '+percent(stats.win)+'%,#f2988b 0 '+percent(stats.win+stats.loss)+'%,#b5c3da 0)':'#ffffff26'}}>
-          <div><b>{personal?Math.round(percent(stats.win))+'%':'—'}</b>{ko?'승률':'Win rate'}</div>
+          <div><b>{personal?Math.round(percent(stats.win))+'%':'—'}</b>{ko?'승률':localize('Win rate')}</div>
         </div>
         <dl>{(['win','loss','draw'] as const).map((outcome,i)=>
-          <div key={outcome}><dt>{(ko?['승리','패배','무승부']:['Wins','Losses','Draws'])[i]}</dt><dd>{stats[outcome]}</dd></div>)}</dl>
+          <div key={outcome}><dt>{(ko?['승리','패배','무승부']:['Wins','Losses','Draws'].map(x=>localize(x)))[i]}</dt><dd>{stats[outcome]}</dd></div>)}</dl>
       </div>
-      <small>{ko?'AI 대전 · 온라인 기준':'Versus AI and online only'}</small>
+      <small>{ko?'AI 대전 · 온라인 기준':localize('Versus AI and online only')}</small>
       <div className="archive-filters">
-        <label>{ko?'대전 종류':'Match type'}
+        <label>{ko?'대전 종류':localize('Match type')}
           <select value={filter} onChange={e=>setFilter(e.target.value)}>
-            <option value="all">{ko?'전체 대전':'All matches'}</option>
-            {Object.entries(modes).map(([id,label])=><option key={id} value={id}>{label[ko?0:1]}</option>)}
+            <option value="all">{ko?'전체 대전':localize('All matches')}</option>
+            {Object.entries(modes).map(([id,label])=><option key={id} value={id}>{localize(label[ko?0:1])}</option>)}
           </select>
         </label>
-        <label>{ko?'대전 결과':'Result'}
+        <label>{ko?'대전 결과':localize('Result')}
           <select value={result} onChange={e=>setResult(e.target.value)}>
             {['all','win','loss','draw','w','b'].map((id,i)=><option key={id} value={id}>{labels[i]}</option>)}
           </select>
         </label>
       </div>
-      <small>{ko?'이 브라우저에 저장된 기록입니다.':'Records are stored in this browser.'}</small>
+      <small>{ko?'이 브라우저에 저장된 기록입니다.':localize('Records are stored in this browser.')}</small>
     </aside>
     <div className="archive-feed">
       <div className="archive-tools">
-        <strong aria-live="polite">{ko?'대전 기록':'Matches'}　{visible?.length??0}</strong>
+        <strong aria-live="polite">{ko?'대전 기록':localize('Matches')}　{visible?.length??0}</strong>
         <label><Search size={20}/><input type="search" aria-label={placeholder} placeholder={placeholder} value={query} onChange={e=>setQuery(e.target.value)}/></label>
-        <button onClick={()=>setOldest(!oldest)}><ChevronRight size={18} style={{transform:oldest?'rotate(-90deg)':'rotate(90deg)'}}/>{oldest?(ko?'오래된순':'Oldest first'):(ko?'최신순':'Latest first')}</button>
+        <button onClick={()=>setOldest(!oldest)}><ChevronRight size={18} style={{transform:oldest?'rotate(-90deg)':'rotate(90deg)'}}/>{oldest?(ko?'오래된순':localize('Oldest first')):(ko?'최신순':localize('Latest first'))}</button>
       </div>
-      {failed&&<SystemNotice kind="storage" onRetry={records ? undefined : loadRecords}>{ko?'대전 기록을 불러올 수 없어요.':'Could not load match records.'}</SystemNotice>}
+      {failed&&<SystemNotice kind="storage" onRetry={records ? undefined : loadRecords}>{ko?'대전 기록을 불러올 수 없어요.':localize('Could not load match records.')}</SystemNotice>}
       <div className="archive-list" key={JSON.stringify([filter,result,query,oldest])}>
-        {!records && !failed && <div role="status">{ko?'기록 불러오는 중…':'Loading matches…'}</div>}
+        {!records && !failed && <div role="status">{ko?'기록 불러오는 중…':localize('Loading matches…')}</div>}
         {visible?.length===0&&<div className="social-empty"><History size={44}/>
-          {records?.length ? <><h2>{ko?'조건에 맞는 대전이 없어요':'No matching games'}</h2>
-            <button onClick={clear}><RotateCw size={18}/>{ko?'검색과 필터 초기화':'Clear search and filters'}</button></>
-            : <><h2>{ko?'아직 대전 기록이 없어요':'No matches yet'}</h2><p>{ko?'대전이 끝나면 이곳에서 결과를 확인하고 복기할 수 있어요.':'Completed matches and replays will appear here.'}</p></>}
+          {records?.length ? <><h2>{ko?'조건에 맞는 대전이 없어요':localize('No matching games')}</h2>
+            <button onClick={clear}><RotateCw size={18}/>{ko?'검색과 필터 초기화':localize('Clear search and filters')}</button></>
+            : <><h2>{ko?'아직 대전 기록이 없어요':localize('No matches yet')}</h2><p>{ko?'대전이 끝나면 이곳에서 결과를 확인하고 복기할 수 있어요.':localize('Completed matches and replays will appear here.')}</p></>}
         </div>}
         {visible?.map(r=><article key={r.id} data-result={personalResult(r)??'neutral'}>
           <div className="archive-meta">
-            <Result record={r}/><b>{modes[r.settings.mode][ko?0:1]} · {r.count}{ko?'수':' plies'}</b>
+            <Result record={r}/><b>{localize(modes[r.settings.mode][ko?0:1])} · {moveCount(r.count)}</b>
             <small title={t(r.detail)}>{t(r.detail.split(' · ')[0])}</small>
-            <time>{new Date(r.date).toLocaleString(ko?'ko-KR':'en-US',{dateStyle:'short',timeStyle:'short'})}</time>
+            <time>{new Date(r.date).toLocaleString(locale,{dateStyle:'short',timeStyle:'short'})}</time>
           </div>
           <Side landscape record={r} side="w"/><Side landscape record={r} side="b"/>
-          <button onClick={()=>void review(r)}><History size={22}/>{ko?'복기':'Replay'}</button>
+          <button onClick={()=>void review(r)}><History size={22}/>{ko?'복기':localize('Replay')}</button>
         </article>)}
       </div>
     </div>

@@ -1,4 +1,4 @@
-import {useLocale} from './i18n';
+import { localize, useLocale } from './i18n';
 import {useEffect,useRef,useState,type PointerEvent} from 'react';
 import type {Chess,Square} from 'chess.js';
 import {squareAtPoint} from './boardPointer';
@@ -71,7 +71,7 @@ export function MatchClock({ms, running, increment, color}: {
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
   const low = seconds <= 10;
-  const side = color === 'w' ? (ko ? '백' : 'White') : (ko ? '흑' : 'Black');
+  const side = color === 'w' ? (ko ? '백' : localize('White')) : (ko ? '흑' : localize('Black'));
   const label = ko ? side+' 남은 시간 '+minutes+'분 '+rest+'초' : side+' time left '+minutes+'m '+rest+'s';
   const bonus = increment ? (ko ? ' · 증분 '+increment+'초' : ' · '+increment+'s increment') : '';
   return <time className="match-clock" role="timer" dateTime={'PT'+seconds+'S'}

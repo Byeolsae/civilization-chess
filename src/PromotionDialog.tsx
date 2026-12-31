@@ -4,7 +4,7 @@ import type { Color, Square } from 'chess.js';
 import { pieceNames, type Civilization, type Promotion } from './game';
 import { specialPieceSkill } from './specialPieces';
 import { skills } from './draft';
-import { translateUi, useLocale } from './i18n';
+import { localize, translateUi, useLocale } from './i18n';
 import Piece from './Piece';
 import './promotionDialog.css';
 
@@ -54,8 +54,8 @@ export default function PromotionDialog({board,flipped,color,civilization,skill,
   };
   const anchor = {left:originX*12.5+'%',top:originY*12.5+'%'};
   const restricted = !choices.includes('q');
-  return <dialog data-up={up} ref={ref} className="promotion-dialog" aria-label={ko?'폰 승격':'Pawn promotion'}
-    aria-description={restricted ? (ko?'징집법으로 퀸 승격 불가':'Conscription Law prevents queen promotion') : undefined}
+  return <dialog data-up={up} ref={ref} className="promotion-dialog" aria-label={ko?'폰 승격':localize('Pawn promotion')}
+    aria-description={restricted ? (ko?'징집법으로 퀸 승격 불가':localize('Conscription Law prevents queen promotion')) : undefined}
     onCancel={event=>{event.preventDefault();onClose();}}
     onClick={event=>{if(event.target===event.currentTarget) onClose();}}
     onKeyDown={event=>{

@@ -1,4 +1,4 @@
-import { useLocale } from './i18n';
+import { localize, useLocale } from './i18n';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Chess, Color } from 'chess.js';
 import { boardEvaluation, evaluationShare, evaluationLabel } from './boardEvaluation';
@@ -16,7 +16,7 @@ export default function EvaluationBar({ game, revision, resigned, flipped, viewe
   analysis: LiveAnalysis; ply: number;
 }) {
   const ko = useLocale()==='ko';
-  const text = (kr:string,en:string) => ko ? kr : en;
+  const text = (kr:string,en:string) => ko ? kr : localize(en);
   const {results,failed} = useSyncExternalStore(analysis.subscribe,analysis.snapshot);
   // A slow worker can be several moves behind. Never display an older position as current.
   const analyzed = ply && results.length===ply ? results[ply-1].white : undefined;
@@ -59,7 +59,7 @@ export default function EvaluationBar({ game, revision, resigned, flipped, viewe
     const civ = civilizations.find(c=>c.id===players[color]);
     return <span className="eval-team">
       <CivilizationIcon civilization={players[color]} color={color} size={29}/>
-      {color==='w' ? text('백','White') : text('흑','Black')} · {ko ? civ?.name : civ?.english}
+      {color==='w' ? text('백','White') : text('흑','Black')} · {ko ? civ?.name : localize(civ?.english ?? '')}
     </span>;
   };
   return <div ref={root} className="evaluation-wrap" style={{

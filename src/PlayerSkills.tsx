@@ -7,7 +7,7 @@ import type { AbilityGame } from './AbilityGame';
 import { categories, skills, type Category } from './draft';
 import { colorNames, type Civilization } from './game';
 import { romanLaws } from './romanLaws';
-import { translateUi as t, useLocale } from './i18n';
+import { localize, translateUi as t, useLocale } from './i18n';
 import CivilizationIcon from './CivilizationIcon';
 import { civilizationMedia } from './civilizationMedia';
 import './skillReference.css';
@@ -21,7 +21,7 @@ export default function PlayerSkills({ rail, flipped, dial, inactive, onInspect,
   const dialog = useRef<HTMLDialogElement>(null);
   const ko = useLocale() === 'ko';
   const category = categories.find(c=>c.id===rail);
-  const label = category ? (ko ? category.name : category.english) : ko ? '스킬 설명' : 'Skills';
+  const label = category ? (ko ? category.name : localize(category.english)) : ko ? '스킬 설명' : localize('Skills');
   const law = romanLaws.find(l => l.id === game.state.laws?.[color]);
   const cards = categories.flatMap(category => {
     if (rail && category.id !== rail) return [];
@@ -37,7 +37,7 @@ export default function PlayerSkills({ rail, flipped, dial, inactive, onInspect,
       {meters.length>1 ? <PieceMeters meters={meters} card={cards[0].card}
         inactive={inactive}
         onInspect={()=>{dialog.current?.showModal();onInspect?.(true);}}/> : <SkillDial reference passive={rail==='passive'} piece={rail==='piece'} orbit={rail==='passive'} card={cards[0].card} name={cards[0].card.name} label={title}
-        {...dial} status={cards[0].card.pending ? t('준비 중') : dial?.status ?? law?.name ?? (ko?'자동 적용':'Automatic')} chargingSquare={meters[0]?.square} hint={ko?'스킬 설명':'Skills'}
+        {...dial} status={cards[0].card.pending ? t('준비 중') : dial?.status ?? law?.name ?? (ko?'자동 적용':localize('Automatic'))} chargingSquare={meters[0]?.square} hint={ko?'스킬 설명':localize('Skills')}
         disabled={false} onClick={()=>{dialog.current?.showModal();onInspect?.(true);}}/>}
     </> : <button className="player-skills" aria-haspopup="dialog" aria-label={title} onClick={() => dialog.current?.showModal()}>
       <BookOpen size={20} />{label}
@@ -49,7 +49,7 @@ export default function PlayerSkills({ rail, flipped, dial, inactive, onInspect,
           {background && <img className="reference-art" src={background} alt=""/>}
           <CivilizationIcon civilization={civilization} color={color} size={96}/>
           <div>
-            <small>{t(colorNames[color])} · {ko?'스킬 설명':'Skills'}</small>
+            <small>{t(colorNames[color])} · {ko?'스킬 설명':localize('Skills')}</small>
             <h2>{t(name)}</h2>
           </div>
           <button aria-label={t('닫기')} onClick={() => dialog.current?.close()}><X /></button>
@@ -57,14 +57,14 @@ export default function PlayerSkills({ rail, flipped, dial, inactive, onInspect,
         {cards.map(({category, card}) => <section key={category.id}>
           <div className="reference-emblem">
             <div className="reference-symbol"><SkillSymbol skill={card}/></div>
-            <small>{ko ? category.name : category.english}</small>
+            <small>{ko ? category.name : localize(category.english)}</small>
           </div>
           <div className="reference-copy">
             <div className="reference-heading">
               <h3>{t(card.name)}</h3>
               {card.pending ? <small>{t('준비 중')}</small> : category.id==='active' &&
                 <small data-used={game.state.activeUsed[color]}>
-                  {game.state.activeUsed[color] ? (ko?'사용 완료':'Used') : (ko?'미사용':'Unused')}
+                  {game.state.activeUsed[color] ? (ko?'사용 완료':localize('Used')) : (ko?'미사용':localize('Unused'))}
                 </small>}
             </div>
             <p>{t(card.description)}</p>
@@ -82,7 +82,7 @@ export default function PlayerSkills({ rail, flipped, dial, inactive, onInspect,
 export function SpectatorSkills({over,...props}: Props & {over:boolean}) {
   const {game,color}=props;
   const ko=useLocale()==='ko';
-  const text=(kr:string,en:string)=>ko?kr:en;
+  const text=(kr:string,en:string)=>ko?kr:localize(en);
   const info=spectatorSkills(game);
 
   const inactive = over ? text('대전 종료','Game over') : game.state.duel ? text('결투 중','Duel')

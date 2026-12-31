@@ -3,7 +3,7 @@ import { useState } from 'react';
 import {useResolution} from './useResolution';
 import type {Resolution} from './displayPreferences';
 import type { MediaPreferences } from './civilizationMedia';
-import { useLocale } from './i18n';
+import { localize, useLocale } from './i18n';
 import LanguageSwitch from './LanguageSwitch';
 import './settingsPage.css';
 
@@ -12,12 +12,12 @@ export default function SettingsPage({preferences,onChange,cycling,onCycling,sce
   cycling:boolean;onCycling:(value:boolean)=>void;sceneCount:number;saveError:boolean;
 }) {
   const display=useResolution();
-  const locale=useLocale(), text=(ko:string,en:string)=>locale==='ko'?ko:en;
+  const locale=useLocale(), text=(ko:string,en:string)=>locale==='ko'?ko:localize(en);
   const [category,setCategory]=useState<'audio'|'display'|'language'>('audio');
   const sections=[{id:'audio',name:text('오디오','Audio')},{id:'display',name:text('화면','Display')},{id:'language',name:text('언어','Language')}] as const;
-  const toggle=(label:string,value:boolean,change:(value:boolean)=>void,disabled=false)=><button className="settings-toggle" role="switch" aria-label={label} aria-checked={value} disabled={disabled} onClick={()=>change(!value)}><span>{value?'ON':'OFF'}</span></button>;
+  const toggle=(label:string,value:boolean,change:(value:boolean)=>void,disabled=false)=><button className="settings-toggle" role="switch" aria-label={label} aria-checked={value} disabled={disabled} onClick={()=>change(!value)}><span>{localize(value?'ON':'OFF')}</span></button>;
   return <div className="settings-page">
-    <header className="battle-heading"><span className="home-eyebrow">OPTIONS</span><h1>{text('설정','Settings')}</h1></header>
+    <header className="battle-heading"><span className="home-eyebrow">{localize("OPTIONS")}</span><h1>{text('설정','Settings')}</h1></header>
     <div className="settings-page-layout">
       <nav className="settings-categories" aria-label={text('설정 분류','Settings categories')}>{sections.map(({id,name})=><button key={id} aria-pressed={category===id} onClick={()=>setCategory(id)}><span>{name}</span></button>)}</nav>
       <section className="settings-page-body" key={category} aria-label={sections.find(s=>s.id===category)!.name}>

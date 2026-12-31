@@ -4,7 +4,7 @@ import { civilizationMedia } from './civilizationMedia';
 import RuleOptions from './RuleOptions';
 import {standard} from './matchRules';
 import { SphinxRiddle } from './SphinxRiddle';
-import { translateUi, useLocale } from './i18n';
+import { localize, translateUi, useLocale } from './i18n';
 import { useEffect,useState } from 'react';
 import type { OnlineController } from './useOnlineRoom';
 import './online.css';
@@ -14,7 +14,7 @@ export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>
  return <section className="online-lobby room-entry" aria-labelledby="room-heading">
    <button className="room-back" onClick={onBack}><ArrowLeft/>{translateUi("대전 방식으로 돌아가기")}</button>
    <div className="battle-heading">
-     <span className="home-eyebrow">PLAY WITH A FRIEND</span>
+     <span className="home-eyebrow">{localize("PLAY WITH A FRIEND")}</span>
      <h1 id="room-heading">{translateUi("온라인 대전")}</h1>
    </div>
    <div className="online-lobby-actions">
@@ -41,7 +41,7 @@ export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>
 }
 function RoomInvite({id}:{id:string}){
   const ko=useLocale()==='ko';
-  const t=(kr:string,en:string)=>ko?kr:en;
+  const t=(kr:string,en:string)=>ko?kr:localize(en);
   const [copied,setCopied]=useState('');
   const [fallback,setFallback]=useState('');
   const link=new URL(location.href);
@@ -69,7 +69,7 @@ function RoomInvite({id}:{id:string}){
 
 export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:OnlineController;onLeave:()=>void}){
   const ko=useLocale()==='ko';
-  const t=(kr:string,en:string)=>ko?kr:en;
+  const t=(kr:string,en:string)=>ko?kr:localize(en);
   const [confirming,setConfirming]=useState(false);
   const {session,room,connected,busy,error}=online;
   const active=!!room?.variant && !ended;
@@ -91,7 +91,7 @@ export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:Online
       <button className="room-exit" disabled={busy||!connected} onClick={onLeave}>{translateUi('기권하고 나가기')}</button>
     </div> : <>
       <span className="room-side"><i data-side={session.color}/>{session.color==='w'?t('나 · 백','You · White'):t('나 · 흑','You · Black')}</span>
-      <span><Clock3/>{rules.minutes?rules.minutes+(ko?'분 + ':' min + ')+rules.increment+(ko?'초':'s'):translateUi('무제한')}</span>
+      <span><Clock3/>{rules.minutes?rules.minutes+(ko?'분 + ':localize(' min + '))+rules.increment+(ko?'초':localize('s')):translateUi('무제한')}</span>
       <span>{draft}</span>
       <button className="room-exit" disabled={busy} onClick={()=>active?setConfirming(true):onLeave()}>
         <LogOut/>{translateUi(active?'기권하고 나가기':'나가기')}
@@ -113,7 +113,7 @@ export function OnlineQuiz({online}:{online:OnlineController}){
 }
 export function OnlineWaitingRoom({online,onLeave}:{online:OnlineController;onLeave:()=>void}){
   const ko=useLocale()==='ko';
-  const t=(kr:string,en:string)=>ko?kr:en;
+  const t=(kr:string,en:string)=>ko?kr:localize(en);
   const [rules,setRules]=useState(standard);
   const [choice,setChoice]=useState<'w'|'b'>('w');
   const {room,session,connected,busy,error}=online;

@@ -4,7 +4,7 @@ import type { Color } from 'chess.js';
 import { LawSymbol, numerals } from './TwelveTables';
 import { romanLaws, type RomanLaw } from './romanLaws';
 import { civilizationMedia } from './civilizationMedia';
-import { translateUi, useLocale } from './i18n';
+import { localize, translateUi, useLocale } from './i18n';
 import './lawSelection.css';
 
 type Props = {
@@ -44,7 +44,7 @@ export default function LawSelection({enabled,onSelect,previewSelection,owner='w
     aria-label={translateUi('12표법 선택')}>
     <header>
       <img src={civilizationMedia.rome?.background ?? undefined} alt=""/>
-      <small>{ko?(owner==='w'?'백':'흑'):(owner==='w'?'WHITE':'BLACK')} · {ko?'고대 로마':'ANCIENT ROME'}</small>
+      <small>{ko?(owner==='w'?'백':'흑'):(owner==='w'?'WHITE':'BLACK')} · {ko?'고대 로마':localize('ANCIENT ROME')}</small>
       <h2>{translateUi('12표법')}</h2>
       <p>{translateUi(enabled?'대전 시작 전, 적용할 법 하나를 선택하세요.':'상대가 법을 선택하고 있습니다.')}</p>
     </header>

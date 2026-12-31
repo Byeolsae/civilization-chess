@@ -19,7 +19,7 @@ import { civilizationMedia, MEDIA_SETTINGS_KEY, parseMediaPreferences } from './
 
 import type { Skill } from './draft';
 
-import { translateUi as t, useLocale } from './i18n';
+import { localize, translateUi as t, useLocale } from './i18n';
 import LanguageSwitch from './LanguageSwitch';
 import CivilizationIcon, { hasCivilizationIcon } from './CivilizationIcon';
 import AiBattleMenu from './AiBattleMenu';
@@ -48,7 +48,7 @@ const history: Partial<Record<Civilization, {ko:string;en:string;source:string}>
 };
 
 export default function HomeScreen({onPlay,onResume,canResume,draft,draftCivilization,initialPage='main'}:{initialPage?:'main'|'play';draftCivilization?:Civilization|null;draft?:ReactNode;onPlay:(settings:MatchSettings)=>void;onResume:()=>void;canResume:boolean}) {
-  const locale=useLocale(); const text=(ko:string,en:string)=>locale==='ko'?ko:en;
+  const locale=useLocale(); const text=(ko:string,en:string)=>locale==='ko'?ko:localize(en);
   const [page,setPage]=useState<Page>(initialPage);
   const developerMode=useDeveloperMode();
   const [progressFilter,setProgressFilter]=useState({...defaultProgressFilter});
@@ -124,11 +124,11 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
     <div className="home-scenery" aria-hidden="true">
       {page==='civilization-detail' && !civilizationMedia[selected]?.background && <div className="detail-horizon"/>}{scenes.map((c,index)=><div key={c.id} className={`home-scene ${index===displayScene?'visible':''}`}><SceneImage className="home-scene-art" src={civilizationMedia[c.id]!.background!} visible={index===displayScene}/></div>)}</div>
     <div className="home-shade"/>
-    {mainMenu && <header className="home-header"><a className="home-brand" href="/" aria-label={t('문명체스 홈')}><Crown/><span>{t('문명체스')}<small>CIVILIZATION CHESS</small></span></a><div className="home-display-tools"><LanguageSwitch/><FullscreenButton/></div></header>}
+    {mainMenu && <header className="home-header"><a className="home-brand" href="/" aria-label={t('문명체스 홈')}><Crown/><span>{t('문명체스')}<small>{localize("CIVILIZATION CHESS")}</small></span></a><div className="home-display-tools"><LanguageSwitch/><FullscreenButton/></div></header>}
     {draft ? <div className="home-content home-content-play home-draft-stage">{draft}</div> : pendingMatch ? <section className="ai-arena rules-arena" data-mode={pendingMatch.mode} aria-labelledby="rules-title">
       <div className="ai-heading">
         <button onClick={()=>setPendingMatch(null)}><ArrowLeft/>{text('이전','Back')}</button>
-        <h1 id="rules-title"><small>MATCH RULES</small>{text('대전 규칙','Match rules')}</h1>
+        <h1 id="rules-title"><small>{localize("MATCH RULES")}</small>{text('대전 규칙','Match rules')}</h1>
       </div>
       <RuleOptions arena value={rules} onChange={setRules}/>
       <div className="ai-actions">
@@ -142,7 +142,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
     </section> : aiOptions ? (
       <AiBattleMenu settings={aiSettings} onChange={setAiSettings} onBack={()=>setAiOptions(false)} onPlay={()=>setPendingMatch(aiSettings)}/>
     ) : <div className={`home-content ${page==='main'?'home-content-main':page==='play'||page==='campaign'?'home-content-play':page==='civilizations'||page==='civilization-detail'?'home-content-archive':''}`}>
-      <nav hidden={page==='play'||page==='civilizations'||page==='civilization-detail'} className="home-nav" aria-label={text('메인 메뉴','Main menu')}><span className="home-eyebrow">WRITE YOUR HISTORY</span>
+      <nav hidden={page==='play'||page==='civilizations'||page==='civilization-detail'} className="home-nav" aria-label={text('메인 메뉴','Main menu')}><span className="home-eyebrow">{localize("WRITE YOUR HISTORY")}</span>
         {menus.map(([id,ko,en],index)=><button key={id} className={`${page===id?'active':''} ${index===0?'home-play':''}`} onClick={()=>setPage(id)} aria-current={page===id?'page':undefined}><span>{text(ko,en)}</span><ArrowRight/></button>)}
         {canResume&&<button className="home-resume" onClick={onResume}>{text('이어서 플레이','RESUME')}<Play size={16}/></button>}
       </nav>
@@ -150,7 +150,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
         <button className="home-back" onClick={()=>demoSkill?setDemoSkill(null):page==='civilization-detail'?leaveDetail():setPage('main')}><ArrowLeft size={16}/>{demoSkill?text('시연 닫기','Close demonstration'):page==='civilization-detail'?text('문명 목록으로','All civilizations'):text('처음으로','Back')}</button>
         {page==='play'&&<>
           <div className="battle-heading">
-            <span className="home-eyebrow">CHOOSE YOUR BATTLE</span>
+            <span className="home-eyebrow">{localize("CHOOSE YOUR BATTLE")}</span>
             <h1>{text('플레이하기','Play')}</h1>
           </div>
           <div className="home-modes">
@@ -165,7 +165,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
               </button>)}
           </div>
         </>}
-        {page==='civilizations'&&<><header className="battle-heading"><span className="home-eyebrow">CIVILIZATION ARCHIVE</span><h1>{text('문명','Civilizations')}</h1></header><div className="civilization-tools"><div className="archive-search-row"><input type="search" aria-label={text('문명 검색','Search civilizations')} placeholder={text('문명 이름 검색','Search civilizations')} value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/><span role="status">{archiveVisible.length} / {civilizations.length}</span></div><DeveloperModeToggle/></div>{developerMode&&<><ProgressFilters value={progressFilter} onChange={setProgressFilter} ids={archiveCandidates.map(c=>c.id)}/><ProgressLegend/></>}{archiveVisible.length===0&&<p role="status">{text('조건에 맞는 문명이 없어요. 필터나 검색어를 바꿔보세요.','No matching civilizations. Change the filters or search.')}</p>}
+        {page==='civilizations'&&<><header className="battle-heading"><span className="home-eyebrow">{localize("CIVILIZATION ARCHIVE")}</span><h1>{text('문명','Civilizations')}</h1></header><div className="civilization-tools"><div className="archive-search-row"><input type="search" aria-label={text('문명 검색','Search civilizations')} placeholder={text('문명 이름 검색','Search civilizations')} value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/><span role="status">{archiveVisible.length} / {civilizations.length}</span></div><DeveloperModeToggle/></div>{developerMode&&<><ProgressFilters value={progressFilter} onChange={setProgressFilter} ids={archiveCandidates.map(c=>c.id)}/><ProgressLegend/></>}{archiveVisible.length===0&&<p role="status">{text('조건에 맞는 문명이 없어요. 필터나 검색어를 바꿔보세요.','No matching civilizations. Change the filters or search.')}</p>}
           <div ref={archiveRef} className="home-emblem-grid" data-gallery={!developerMode}>
             {archiveVisible.map(c=>{
               const art=civilizationMedia[c.id]?.background;
@@ -181,7 +181,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
                   ? <CivilizationIcon civilization={c.id} size={developerMode?76:112}/>
                   : <span className="home-emblem-placeholder" aria-hidden="true">{t(c.name).slice(0,1)}</span>}</span>
                 <strong>{t(c.name)}</strong>
-                <small>{locale==='ko' || developerMode ? c.english : c.name}</small>
+                <small>{locale==='en' && !developerMode ? c.name : c.english}</small>
                 {developerMode&&<CivilizationProgress civilization={c.id} compact/>}
               </button>;
             })}
@@ -190,11 +190,11 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
         {page==='settings'&&<SettingsPage preferences={preferences} onChange={save} cycling={cycling} onCycling={setCycling} sceneCount={scenes.length} saveError={saveError}/>}
         {page==='profile'&&<ProfilePage canResume={canResume} onResume={onResume} onPlay={()=>setPage('play')}/>}
         {page==='social'&&<SocialPage onOnline={()=>{setPage('play');start('online');}}/>}
-        {page==='campaign'&&<div className="home-coming campaign-stage"><span className="home-eyebrow">COMING SOON</span><h1>{text('캠페인','Campaign')}</h1><p>{text('새로운 이야기를 준비하고 있습니다.','A new chapter is on its way.')}</p><button onClick={()=>setPage('play')}>{text('플레이하기','Play')}<ArrowRight size={18}/></button></div>}
+        {page==='campaign'&&<div className="home-coming campaign-stage"><span className="home-eyebrow">{localize("COMING SOON")}</span><h1>{text('캠페인','Campaign')}</h1><p>{text('새로운 이야기를 준비하고 있습니다.','A new chapter is on its way.')}</p><button onClick={()=>setPage('play')}>{text('플레이하기','Play')}<ArrowRight size={18}/></button></div>}
       </section>}
     </div>}
-    {page==='main'&&!draft&&scenes.length>0&&<div className="home-scene-controls"><div><small>THE WORLD OF</small><strong>{t(background?.name??civilizations.find(c=>c.id===draftCivilization)?.name??'문명체스')}</strong></div><button aria-label={text('이전 배경','Previous background')} onClick={()=>setScene(v=>(v+scenes.length-1)%scenes.length)}><ChevronLeft/></button><button aria-label={text(cycling?'배경 자동 전환 멈춤':'배경 자동 전환 시작',cycling?'Pause background rotation':'Start background rotation')} onClick={()=>setCycling(v=>!v)}>{cycling?<Pause size={16}/>:<Play size={16}/>}</button><button aria-label={text('다음 배경','Next background')} onClick={()=>setScene(v=>(v+1)%scenes.length)}><ChevronRight/></button></div>}
+    {page==='main'&&!draft&&scenes.length>0&&<div className="home-scene-controls"><div><small>{localize("THE WORLD OF")}</small><strong>{t(background?.name??civilizations.find(c=>c.id===draftCivilization)?.name??'문명체스')}</strong></div><button aria-label={text('이전 배경','Previous background')} onClick={()=>setScene(v=>(v+scenes.length-1)%scenes.length)}><ChevronLeft/></button><button aria-label={text(cycling?'배경 자동 전환 멈춤':'배경 자동 전환 시작',cycling?'Pause background rotation':'Start background rotation')} onClick={()=>setCycling(v=>!v)}>{cycling?<Pause size={16}/>:<Play size={16}/>}</button><button aria-label={text('다음 배경','Next background')} onClick={()=>setScene(v=>(v+1)%scenes.length)}><ChevronRight/></button></div>}
     {page==='main'&&!draft&&<div className="home-music-credit"><span>Sogno di Volare · Christopher Tin</span><button onClick={()=>menuMusic.status==='blocked'||menuMusic.status==='error'?menuMusic.retry():save({...preferences,music:!preferences.music})}>{!preferences.music?text('BGM 꺼짐 · 켜기','Music off · Enable'):menuMusic.status==='playing'?text('BGM 켜짐 · 끄기','Music on · Mute'):menuMusic.status==='loading'?text('BGM 불러오는 중','Loading music'):text('BGM 재생','Play music')}</button></div>}
-    <div className="home-version">ALPHA 0.3 <span>·</span> {text('같은 체스판, 서로 다른 문명의 시작.','One board. Countless histories.')}</div>
+    <div className="home-version">ALPHA 0.3<span>·</span> {text('같은 체스판, 서로 다른 문명의 시작.','One board. Countless histories.')}</div>
   </main>;
 }

@@ -11,7 +11,7 @@ import { civilizations, civilizationAppearance, regions } from './civilizations'
 import CivilizationIcon, { hasCivilizationIcon } from './CivilizationIcon';
 import { civilizationMedia } from './civilizationMedia';
 import { civilizationReadiness, readinessLabels } from './civilizationReadiness';
-import { translateUi as t, useLocale } from './i18n';
+import { translateUi as t, useLocale, localize, localizedPair } from './i18n';
 import { categories, skills, type Category } from './draft';
 import Piece from './Piece';
 import SceneImage from './SceneImage';
@@ -29,7 +29,7 @@ export function BanMark(){
 export default function CivilizationPicker({onPreview,banned=[],choice,color,disabled,onChoose,picks,settings,rosterOnly=false}:{onPreview?:(id:string|null)=>void;banned?:string[];rosterOnly?:boolean;picks:string[];settings:MatchSettings;choice:string|null;color:Color;disabled:boolean;onChoose:(id:string)=>void}) {
   const locale=useLocale();
   const developerMode=useDeveloperMode();
-  const text=(ko:string,en:string)=>locale==='ko'?ko:en;
+  const text=(ko:string,en:string)=>locale==='ko'?ko:localize(en);
   const [query,setQuery]=useState('');
   const [region,setRegion]=useState<RegionFilter>('전체');
   const [progressFilter,setProgressFilter]=useState({...defaultProgressFilter});
@@ -83,22 +83,22 @@ export default function CivilizationPicker({onPreview,banned=[],choice,color,dis
 export function DraftCivilizationCard({side,color,choice,picks,settings,skillStage=false,ready=false}:{ready?:boolean;side:Color;color:Color;choice:string|null;picks:string[];settings:MatchSettings;skillStage?:Category|false}) {
     const locale=useLocale();
   const developerMode=useDeveloperMode();
-    const text=(ko:string,en:string)=>locale==='ko'?ko:en;
+    const text=(ko:string,en:string)=>locale==='ko'?ko:localize(en);
     const index=side==='w'?0:1;
     const active=!ready&&color===side;
     const selected=civilizations.find(c=>c.id===(!skillStage&&active&&choice?choice:picks[index]));
     const locked=!!picks[index];
     const showFallback=!!selected&&!skillStage&&!ready&&!civilizationMedia[selected.id]?.background;
-    const owner=settings.mode==='spectate'?'AI':settings.mode==='local'?text(`플레이어 ${index+1}`,`Player ${index+1}`):side===settings.humanColor?text('나','You'):settings.mode==='ai'?'AI':text('상대','Opponent');
+    const owner=settings.mode==='spectate'?'AI':settings.mode==='local'?text(`플레이어 ${index+1}`,localize('Player {0}').replace('{0}',String(index+1))):side===settings.humanColor?text('나','You'):settings.mode==='ai'?'AI':text('상대','Opponent');
     return <aside className={`duel-civ-card side-${side} ${active?'is-picking':''} ${locked?'is-locked':''} ${skillStage?'in-skill-stage':''} ${selected?`theme-${civilizationAppearance[selected.id]}`:''}`} data-civilization={selected?.id} aria-label={`${owner} ${text('문명 카드','civilization card')}`}>
       <div className="duel-card-art" aria-hidden="true">
         {!skillStage&&!ready&&<SceneImage visible={showFallback} className={showFallback?'visible':''} src="/media/ai-ranks/easy.webp"/>}
         {civilizations.filter(c=>civilizationMedia[c.id]?.background).map(c=><SceneImage key={c.id} visible={selected?.id===c.id} className={selected?.id===c.id?'visible':''} src={civilizationMedia[c.id]!.background!}/>)}
       </div>
       <div className="duel-card-owner"><span className={`side-dot ${side}`}/><b>{owner}</b><small>{text(side==='w'?'백':'흑',side==='w'?'WHITE':'BLACK')}</small></div>
-      <span className="duel-card-state">{ready?text('대전 준비 완료','READY TO BATTLE'):skillStage?(active?text(`${categories.find(c=>c.id===skillStage)?.name} 선택 중`,`CHOOSING ${categories.find(c=>c.id===skillStage)?.english}`):text('상대 선택 대기','WAITING')):locked?<><Check size={14}/>{text('선택 확정','LOCKED IN')}</>:active?text('문명 선택 중','CHOOSING'):text('선택 대기','WAITING')}</span>
-      <div className="duel-card-identity" key={selected?.id??'empty'}><div className="civ-pick-hero">{selected&&hasCivilizationIcon(selected.id)?<CivilizationIcon civilization={selected.id} color={side} size={128}/>:<Crown size={80} strokeWidth={1}/>}</div><small>{selected?.english??(side==='w'?'WHITE':'BLACK')}</small><h2>{selected?t(selected.name):active?text('문명을 선택하세요','Choose a civilization'):text('선택 대기','Waiting')}</h2>
-      {selected?<>{!skillStage&&!ready&&civilizationIntros[selected.id]&&<p className="civ-selection-intro" tabIndex={0} role="region" aria-label={text(`${selected.name} 소개`, `${selected.english} introduction`)}>{civilizationIntros[selected.id]![locale]}</p>}{developerMode&&<span className={`readiness-badge ${civilizationReadiness(selected.id)}`}>{t(readinessLabels[civilizationReadiness(selected.id)])}</span>}<div className="civ-pick-pieces">{(['r','n','b','q','k','p'] as const).map(type=><Piece key={type} type={type} color={side} civilization={selected.id}/>)}</div>{skillStage&&<div className="civ-card-skill-icons">{categories.map((category,categoryIndex)=>{
+      <span className="duel-card-state">{ready?text('대전 준비 완료','READY TO BATTLE'):skillStage?(active?text(`${categories.find(c=>c.id===skillStage)?.name} 선택 중`,'CHOOSING'):text('상대 선택 대기','WAITING')):locked?<><Check size={14}/>{text('선택 확정','LOCKED IN')}</>:active?text('문명 선택 중','CHOOSING'):text('선택 대기','WAITING')}</span>
+      <div className="duel-card-identity" key={selected?.id??'empty'}><div className="civ-pick-hero">{selected&&hasCivilizationIcon(selected.id)?<CivilizationIcon civilization={selected.id} color={side} size={128}/>:<Crown size={80} strokeWidth={1}/>}</div><small>{selected?.english??localize(side==='w'?'WHITE':'BLACK')}</small><h2>{selected?t(selected.name):active?text('문명을 선택하세요','Choose a civilization'):text('선택 대기','Waiting')}</h2>
+      {selected?<>{!skillStage&&!ready&&civilizationIntros[selected.id]&&<p className="civ-selection-intro" tabIndex={0} role="region" aria-label={text(`${selected.name} 소개`, `${selected.english} introduction`)}>{localizedPair(civilizationIntros[selected.id]!,locale)}</p>}{developerMode&&<span className={`readiness-badge ${civilizationReadiness(selected.id)}`}>{t(readinessLabels[civilizationReadiness(selected.id)])}</span>}<div className="civ-pick-pieces">{(['r','n','b','q','k','p'] as const).map(type=><Piece key={type} type={type} color={side} civilization={selected.id}/>)}</div>{skillStage&&<div className="civ-card-skill-icons">{categories.map((category,categoryIndex)=>{
         const picked=skills[selected.id][category.id].find(skill=>skill.id===picks[2+categoryIndex*2+index]);
         const current=active&&skillStage===category.id;
         const name=picked?t(picked.name):current?text('선택 중','Choosing'):text('선택 대기','Not selected');

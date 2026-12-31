@@ -1,4 +1,4 @@
-import { translateUi, useLocale } from './i18n';
+import { localize, translateUi, useLocale } from './i18n';
 import { SkillGuide, GuidePieces } from './SkillGuide';
 import { skills } from './draft';
 import SkillDial from './SkillDial';
@@ -23,7 +23,7 @@ export function ActiveButton({game,target,owner,onToggle,civilization}:{civiliza
 export function ActiveGuide({game,target,players,flipped}:{flipped:boolean;game:AbilityGame;target:ActiveTargeting;players:Players}) {
   const ko=useLocale()==='ko';
   if(!target.armed)return null;
-  const t=(kr:string,en:string)=>ko?kr:en;
+  const t=(kr:string,en:string)=>ko?kr:localize(en);
   const {skill,graves,direction}=target;
   const card=skills[players[game.turn()]].active.find(item=>item.id===skill);
   const buried=skill==='hades'||skill==='osiris';

@@ -1,5 +1,5 @@
 import { scheduleMoveTaps, skillTapOffset, matchSounds, playSounds, preloadSounds, type MatchAudioState } from './pieceSound';
-import { getLocale, translateUi } from './i18n';
+import { localize, getLocale, translateUi } from './i18n';
 import { createPortal } from 'react-dom';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { AudioLines, CircleHelp, History, Image, Maximize2, Music2, Settings, Volume2 } from 'lucide-react';
@@ -79,9 +79,9 @@ export default function MatchAtmosphere({ showHome, guide, panel, civilization, 
       onClick={()=>setPreferences(value=>({...value,[key]:!value[key]}))}>
       <span>{available ? preferences[key]?'ON':'OFF' : translateUi('준비 중')}</span>
     </button>;
-  const musicLabel = ko?'배경음악':'Background music';
-  const soundLabel = ko?'대전 효과음':'Match sounds';
-  const sceneLabel = ko?'대전 배경화면':'Match background';
+  const musicLabel = ko?'배경음악':localize('Background music');
+  const soundLabel = ko?'대전 효과음':localize('Match sounds');
+  const sceneLabel = ko?'대전 배경화면':localize('Match background');
   const background = preferences.background && media.background !== failedBackground ? media.background : null;
   return <>
     <div className="match-shortcuts">
@@ -104,7 +104,7 @@ export default function MatchAtmosphere({ showHome, guide, panel, civilization, 
       <section className="match-options" aria-labelledby="match-settings-title">
         <header>
           <div>
-            {!showingGuide && <small>{ko?'상대 문명':'Opponent'} · {translateUi(name)}</small>}
+            {!showingGuide && <small>{ko?'상대 문명':localize('Opponent')} · {translateUi(name)}</small>}
             <h2 id="match-settings-title">{translateUi(showingGuide?'플레이 안내':'대전 설정')}</h2>
           </div>
           <button type="button" ref={back} aria-label={translateUi('대전 기록')} onClick={closeOptions}><History/>{translateUi('대전 기록')}</button>
@@ -145,7 +145,7 @@ export default function MatchAtmosphere({ showHome, guide, panel, civilization, 
         {translateUi(media.bgm && preferences.music && music.status === 'loading' && <p role="status">{translateUi('음악 불러오는 중…')}</p>)}
         {translateUi(media.bgm && preferences.music && music.status === 'blocked' && <button className="match-retry" onClick={music.retry}>{translateUi("눌러서 음악 재생")}</button>)}
         {translateUi(media.bgm && preferences.music && music.status === 'error' && <p role="status">{translateUi("음악을 불러오지 못했어요. ")}<button onClick={() => setPreferences(value => ({ ...value, music: false }))}>{translateUi("음악 끄기")}</button></p>)}
-        {showHome && <a className="match-home" href="/">{ko?'메인 메뉴로':'Main menu'}</a>}
+        {showHome && <a className="match-home" href="/">{ko?'메인 메뉴로':localize('Main menu')}</a>}
         {media.background && <button type="button" className="match-preview"
           onClick={()=>media.background && setViewing(civilization)}>
           {failedBackground!==media.background && <img src={media.background} alt=""/>}

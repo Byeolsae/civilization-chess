@@ -3,7 +3,7 @@ import type { Color } from 'chess.js';
 import type { Civilization } from './civilizations';
 import { civilizationMedia } from './civilizationMedia';
 import { categories, type Category, type Skill } from './draft';
-import { translateUi as t, useLocale } from './i18n';
+import { localize, translateUi as t, useLocale } from './i18n';
 import SkillDemo from './LazySkillDemo';
 import SkillSymbol from './SkillSymbol';
 import './skillFlipCard.css';
@@ -75,6 +75,6 @@ export default function SkillFlipCard({skill,category,civilization,color,label,s
         <div className="skill-summary"><span className="skill-ornament"/><p>{t(skill.description)}</p></div>
       </div>}
     </div>
-    {draft && selected && <span className="skill-selected">{locale==='ko'?'✓ 선택됨':'✓ Selected'}</span>}
+    {draft && selected && <span className="skill-selected">{locale==='ko'?'✓ 선택됨':localize('✓ Selected')}</span>}
   </div>;
 }

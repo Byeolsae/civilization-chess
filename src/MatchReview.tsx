@@ -1,7 +1,7 @@
 import { moveLabel } from './turnNotation';
 import { PyramidBorders } from './WorldEffects';
 import DuelArena from './DuelArena';
-import { translateUi, useLocale } from './i18n';
+import { localize, translateUi, useLocale } from './i18n';
 import { reviewPosition } from './reviewPosition';
 import { useMemo } from 'react';
 import { Chess, type Color, type Square } from 'chess.js';
@@ -39,8 +39,8 @@ export default function MatchReview({ game, players, initialPly, flipped, viewer
     <span className={`color-chip ${side}`}>{translateUi(side==='w'?'백':'흑')}</span>
     {inMatch ? <>
       {last?.color===side && <small className="review-move" title={translateUi(last.san)}>{moveLabel(last)} {translateUi(last.san)}</small>}
-      {showTurn && position.turn()===side && <small>{!ply ? (ko?'시작 배치':'Starting position') : (ko?'다음 차례':'To move')}</small>}
-    </> : <small>{analysis ? (alternative ? (ko?'추천 수':'Suggested') : (ko?'대전 분석':'Analysis')) : translateUi('복기 중')}</small>}
+      {showTurn && position.turn()===side && <small>{!ply ? (ko?'시작 배치':localize('Starting position')) : (ko?'다음 차례':localize('To move'))}</small>}
+    </> : <small>{analysis ? (alternative ? (ko?'추천 수':localize('Suggested')) : (ko?'대전 분석':localize('Analysis'))) : translateUi('복기 중')}</small>}
   </div>;
   const ranks=orientation?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
   const files=(orientation?'hgfedcba':'abcdefgh').split('');

@@ -1,10 +1,12 @@
-import { setLocale, useLocale } from './i18n';
+import { languages, setLocale, useLocale, type Locale } from './i18n';
 import './languageSwitch.css';
 
+const label = {ko:'언어 선택', en:'Choose language', de:'Sprache wählen', ja:'言語を選択'};
 export default function LanguageSwitch() {
   const locale = useLocale();
-  return <div className="language-switch" role="group" aria-label={locale === 'ko' ? '언어 선택' : 'Choose language'}>
-    <button type="button" lang="ko" aria-pressed={locale === 'ko'} onClick={() => setLocale('ko')}>한국어</button>
-    <button type="button" lang="en" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>English</button>
+  return <div className="language-switch" role="group" aria-label={label[locale]}>
+    {(Object.keys(languages) as Locale[]).map(id =>
+      <button key={id} type="button" lang={id} aria-pressed={locale===id}
+        onClick={()=>setLocale(id)}>{languages[id]}</button>)}
   </div>;
 }
