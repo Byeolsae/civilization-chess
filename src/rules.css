@@ -10,9 +10,6 @@
 
 .board .board-marks{position:absolute;inset:0;width:100%;height:100%;z-index:35;pointer-events:none}
 .board .square[data-queued=true]{box-shadow:inset 0 0 0 7px #eb774a!important}
-.match-clock {font:bold 30px/1.1 monospace;padding:7px 12px;color:#cfdae8;background:#080e18;border-radius:6px;white-space:nowrap}
-.current-player .match-clock {color:#ffe0a6}
-.player-bar .match-clock[data-low=true]{color:#ff8876}
 .history-match-actions:has(.draw-button){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .history-match-actions:has(.draw-button) button{padding-inline:4px;white-space:nowrap}
 
@@ -266,3 +263,36 @@
 .rules-arena .ban-scope button[aria-pressed=true] {border-color:#f3d091;background:#38342e;color:#f3d091}
 .rules-arena .ban-scope button:hover {border-color:#fff}
 .rules-arena .ban-count button {width:3.75vh;height:var(--setup-control-height);border-width:1px;font-size:var(--setup-text)}
+
+/* Keep both timers anchored to the board edge as the turn changes. */
+.player-bar .match-clock {
+  position:relative;display:flex;align-items:center;justify-content:center;gap:9px;
+  flex:none;min-width:144px;height:44px;padding:0 12px;color:#c3cfda;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+  border-inline:1px solid #b6c8db40;background:linear-gradient(90deg,transparent,#08142385);
+  transition:color .2s,border-color .2s;
+}
+.match-clock svg {width:29px;height:29px}
+.match-clock strong {font:700 29px/1 Arial,sans-serif;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.match-clock small {font:600 16px/1 Arial,sans-serif;opacity:.85}
+.player-bar .match-clock[data-running=true] {
+  color:var(--match-gold,#f3cc89);border-color:currentColor;
+  background:linear-gradient(90deg,#d9aa5310,#edbf632b);
+}
+.player-bar .match-clock[data-low=true] {color:#fba599}
+.player-bar .match-clock[data-running=true][data-low=true] {
+  color:#ff9482;background:linear-gradient(90deg,#aa302325,#bd39284d);
+}
+.clock-countdown {position:absolute;inset:auto 6px 0;height:3px;display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.clock-countdown i {background:currentColor;opacity:.18}
+.clock-countdown i[data-lit=true] {opacity:1}
+@media (prefers-reduced-motion:no-preference) {
+  .match-clock[data-running=true][data-low=true] svg {animation:clock-alert 1s ease-in-out infinite}
+  @keyframes clock-alert {50%{opacity:.6;transform:scale(.9)}}
+}
+@media(max-width:800px){
+  .player-bar .match-clock {min-width:0;height:32px;gap:4px;padding:0 5px}
+  .match-clock svg {width:18px;height:18px}
+  .match-clock strong {font-size:18px}
+  .match-clock small {font-size:12px}
+}

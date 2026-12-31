@@ -1,3 +1,4 @@
+import {useLocale} from './i18n';
 import {useEffect,useRef,useState,type PointerEvent} from 'react';
 import type {Chess,Square} from 'chess.js';
 import {squareAtPoint} from './boardPointer';
@@ -62,7 +63,29 @@ export function useBoardMarks(game:Chess,ply:number,flipped:boolean,cancelQueue:
   return {events,overlay};
 }
 
-export function MatchClock({ms}:{ms:number}){
-  const seconds=Math.ceil(ms/1000);
-  return <time className="match-clock" data-low={ms<=10000}>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</time>;
+export function MatchClock({ms, running, increment, color}: {
+  ms: number; running: boolean; increment: number; color: 'w' | 'b';
+}) {
+  const ko = useLocale() === 'ko';
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  const low = seconds <= 10;
+  const side = color === 'w' ? (ko ? '백' : 'White') : (ko ? '흑' : 'Black');
+  const label = ko ? side+' 남은 시간 '+minutes+'분 '+rest+'초' : side+' time left '+minutes+'m '+rest+'s';
+  const bonus = increment ? (ko ? ' · 증분 '+increment+'초' : ' · '+increment+'s increment') : '';
+  return <time className="match-clock" role="timer" dateTime={'PT'+seconds+'S'}
+    aria-label={label+bonus} title={label+bonus} data-running={running && seconds>0} data-low={low}>
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="2" opacity=".38"/>
+      <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="2.5"
+        pathLength="60" strokeDasharray={(seconds ? rest || 60 : 0)+' 60'} transform="rotate(-90 16 16)"/>
+      <path d="M16 8V16L22 19" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"/>
+    </svg>
+    <strong>{String(minutes).padStart(2,'0')}:{String(rest).padStart(2,'0')}</strong>
+    {increment>0 && <small>+{increment}</small>}
+    {low && <span className="clock-countdown" aria-hidden="true">
+      {Array.from({length:10},(_,i)=><i key={i} data-lit={i<seconds}/>)}
+    </span>}
+  </time>;
 }

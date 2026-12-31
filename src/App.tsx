@@ -529,13 +529,17 @@ function GameSession({online,practice,onReset,onExit}: {
       <span className={`color-chip ${color}`}>{translateUi(colorNames[color])}</span>
       <div className="player-details">
         {game instanceof AbilityGame && <PlayerSkills game={game} color={color} civilization={players[color]} name={civ.name} />}
-        {game instanceof AbilityGame && game.state.clocks && <MatchClock ms={game.state.clocks[color]}/>}
         <div className="captured" data-side={opposite(color)} aria-label={translateUi(`${colorNames[color]}이 잡은 기물: ${captured.map(p => pieceNames[p]).join(', ') || '없음'}`)}>
           {captured.length>0&&<b aria-hidden="true">{captured.length}</b>}
           {translateUi(captured.map((type, index) => <Piece key={index} type={type} color={opposite(color)} civilization={players[opposite(color)]} revived={game instanceof AbilityGame ? ordinaryGraves[index]?.revived : undefined} lives={game instanceof AbilityGame ? ordinaryGraves[index]?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[opposite(color)].piece : undefined} small />))}
         </div>
         {sealedGraves.length>0&&<div className="hades-vault" aria-label={translateUi('하데스의 봉인')}><span className="hades-vault-label">{translateUi('하데스의 봉인')} · {sealedGraves.length}</span><div>{sealedGraves.map(p=><span key={p.id} title={translateUi('부활 봉인')}><Piece type={p.type} color={p.owner} civilization={players[p.owner]} lives={p.lives} revived={p.revived} skill={game instanceof AbilityGame?game.loadouts[p.owner].piece:undefined} small/></span>)}</div></div>}
         {translateUi(started && (placementOwner ?? game.turn()) === color && !status.over && <span className="turn-tag">{translateUi(placementOwner ? '준비' : '차례')}</span>)}
+        {game instanceof AbilityGame && game.state.clocks && <MatchClock
+          ms={game.state.clocks[color]} increment={game.rules?.increment ?? 0}
+          running={started && !home && !entering && !suspended && !placementOwner && !inDuel && !status.over && game.turn() === color}
+          color={color}
+        />}
       </div>
     </div>;
   }
