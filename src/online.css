@@ -2,8 +2,8 @@
 
 .online-color-options{display:flex;gap:16px;margin:24px 0}.online-color-options button{flex:1;display:grid;justify-items:center;gap:10px;padding:22px;border:2px solid #596d52;border-radius:12px;background:#17251d;color:#ecedda}.online-color-options button[aria-pressed="true"]{border-color:#dfca8f;background:#354632}.online-color-options span{font-size:64px;line-height:1}.online-color-options strong{font-size:17px}
 
-.site-header:has(.online-banner) .header-right :is(.mode-label,.version) {display:none}
-.site-header .online-banner {
+.app-shell > main > .online-banner {
+  flex:none;min-height:6vh;
   --gold:#f3cf8f;position:relative;display:flex;align-items:center;justify-content:center;
   gap:1.55vw;color:#e8edf4;white-space:nowrap;font-size:1.85vh;line-height:1.35;
 }

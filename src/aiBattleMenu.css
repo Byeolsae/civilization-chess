@@ -3,7 +3,7 @@
   --setup-text: 1.75vh;
   --setup-padding: calc((5.6vh - var(--setup-control-height)) / 2) 1.4vw;
   width: 82vw;
-  margin: 0 auto;
+  margin: 8.5vh auto;
   height: 83vh;
   display: grid;
   grid-template-rows: 8vh minmax(0, 1fr) auto;

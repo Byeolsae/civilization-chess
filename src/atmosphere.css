@@ -68,3 +68,6 @@
 .match-options .match-preview:hover,.match-options p button:hover,.match-options .match-retry:hover {text-decoration:underline}
 .match-options p,.match-options .match-retry {margin:12px 24px;font-size:18px}
 .match-options p button {display:inline-flex}
+
+.match-options .match-home {display:block;width:fit-content;margin:14px 24px;font-size:19px;color:var(--match-gold);text-decoration:none}
+.match-options .match-home:hover {text-decoration:underline}

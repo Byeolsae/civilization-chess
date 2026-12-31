@@ -39,7 +39,6 @@
   .app-shell:not(.is-playing)>main{max-width:var(--ui-page-width)}
   .app-shell.is-playing>main{max-width:min(1800px,calc(100svh + 280px));padding-top:var(--ui-page-gap)}
   .app-shell.is-playing .game-layout{grid-template-columns:minmax(0,1fr) clamp(290px,15.625vw,400px);gap:var(--ui-page-gap)}
-  .app-shell.is-playing .site-header{height:96px}
 }
 
 /* The detail panel owns the right 38%; keep language controls in the left area.
@@ -67,8 +66,8 @@
 .app-shell.is-playing > main {
   display: flex;
   flex-direction: column;
-  height: calc(100svh - 96px);
-  padding-block: 18px 22px;
+  height: 100svh;
+  padding-block: 20px;
   max-width: 1792px;
 }
 .app-shell.is-playing .game-layout {
@@ -77,7 +76,8 @@
   container-type: size;
   grid-template-columns: minmax(0, 1fr) 480px;
   /* Player, board, player, toolbar. Only the board determines the log height. */
-  grid-template-rows: auto auto auto auto 1fr;
+  grid-template-rows: repeat(4, auto);
+  align-content: center;
 }
 .app-shell.is-playing .board-section {
   grid-column: 1;
@@ -239,3 +239,10 @@
 }
 .board-toolbar button svg { color: var(--accent); }
 .app-shell.is-playing .board-toolbar button:hover:not(:disabled) { color:var(--accent); }
+@media (min-width:1001px) {
+  .home-screen:not(.is-drafting) > .home-content.home-content-play {margin-top:15.8vh}
+  .home-screen .home-panel.home-play-stage {position:relative}
+  .home-screen:is(.is-settings-page,.is-community-page) > .home-content {margin-top:15vh}
+  .home-screen.is-community-page > .home-content:has([data-page=social]) {margin-top:12vh}
+  .home-screen:not(.is-reading-civilization) > .home-content.home-content-archive {margin-top:10vh}
+}

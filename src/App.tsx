@@ -14,13 +14,11 @@ import { LiveAnalysis } from './liveAnalysis';
 import { PracticeContext, practiceMatch, type Practice } from './SkillPractice';
 import MatchTools from './MatchTools';
 import PlayerSkills, { SpectatorSkills } from './PlayerSkills';
-import FullscreenButton from './FullscreenButton';
 import VersusScene, { MATCH_ENTRY_MS } from './VersusScene';
 import { romanLaws } from './romanLaws';
 import LawSelection from './LawSelection';
 import { greekActionDuration, BALLISTA_EFFECT_MS, MARS_RESTORE_MS } from './skillTiming';
 import { translateUi, useLocale } from './i18n';
-import LanguageSwitch from './LanguageSwitch';
 import MatchHistory from './MatchHistory';
 import BoardTerrain from './BoardTerrain';
 import GameAnalysis from './GameAnalysis';
@@ -33,7 +31,7 @@ import { OnlineLobby, OnlineBanner, OnlineQuiz, OnlineWaitingRoom } from './Onli
 import { completeDraft, skills } from './draft';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
-import { ArrowLeft, ArrowLeftRight, Clapperboard, Crown, RotateCcw, Swords } from 'lucide-react';
+import { ArrowLeftRight, Clapperboard, RotateCcw } from 'lucide-react';
 import SkillDial from './SkillDial';
 import { civilizations, colorNames, decodeMatch, encodeMatch, agreedDraw, gameStatus, legalMoves, opposite, pieceNames, playMove, STORAGE_KEY, type Civilization, type Players, type Promotion } from './game';
 
@@ -242,7 +240,6 @@ function GameSession({online,practice,onReset,onExit}: {
   const humanTurn = reviewPly === null && !entering && !placementOwner && started && !status.over && !aiTurn && !quiz && (settings.mode !== 'online' || (!!online.room && online.connected && !online.busy && game.turn() === settings.humanColor && !online.room.quiz));
   const resigningColor = settings.mode !== 'local' ? settings.humanColor : game.turn();
   const ai = useAiTurn(game, revision, aiTurn && !suspended && !confirm && !home && !entering, difficulty, setRevision);
-  const modeLabel = watching ? 'AI vs AI' : practice ? (ko ? '연습 · 양쪽 직접 조작' : 'Practice · Both sides') : settings.mode === 'online' ? '온라인 PvP' : settings.mode === 'ai' ? `AI 대전 · ${(ko ? difficultyNames : difficultyEnglish)[settings.difficulty]}` : '로컬 2인 대전';
   const activeOwner = watching || settings.mode === 'local' ? placementOwner ?? game.turn() : settings.humanColor;
   const placementCard = placementOwner && game instanceof AbilityGame
     ? skills[players[placementOwner]].passive.find(card=>card.id===game.loadouts[placementOwner].passive)
@@ -572,13 +569,8 @@ function GameSession({online,practice,onReset,onExit}: {
   return <div inert={entering} className={`app-shell ${started?'is-playing':''} ${entering?'match-entering':''}`} data-ui-theme={started ? opponentCivilization(players, settings, game.turn()) : undefined}>
     {started && (loadouts?.w.piece==='sphinx' || loadouts?.b.piece==='sphinx') && <link rel="preload" as="image" href={sphinxHall}/>}
     {entering&&<VersusScene players={players} loadouts={loadouts} opening/>}
-    <header className="site-header">
-      {practice ? <button className="practice-back" onClick={onExit}><ArrowLeft size={22}/>{ko ? '시연으로 돌아가기' : 'Back to demo'}</button> : <a href="/" className="brand" aria-label={translateUi("문명체스 홈")}><span className="brand-icon"><Crown size={25} /></span><span>{translateUi("문명체스")}<small>CIVILIZATION CHESS</small></span></a>}
-      {translateUi(settings.mode === 'online' && online.session && (started || (online.room?.joined && online.room.colorsChosen)) && <OnlineBanner ended={status.over} online={online} onLeave={()=>void leaveOnline()}/>)}
-      <div className="header-right"><LanguageSwitch /><FullscreenButton/><span className="mode-label"><Swords size={15} /> {translateUi(setupReady || started ? modeLabel : '대전 준비')}</span><span className="version">ALPHA 0.3</span></div>
-    </header>
-
     <main>
+      {translateUi(settings.mode === 'online' && online.session && (started || (online.room?.joined && online.room.colorsChosen)) && <OnlineBanner ended={status.over} online={online} onLeave={()=>void leaveOnline()}/>)}
       {translateUi(!started ? settings.mode === 'online' ? !online.session ? <OnlineLobby online={online} onBack={()=>setSetupReady(false)}/> : !online.room?.joined || !online.room.colorsChosen ? <OnlineWaitingRoom online={online} onLeave={()=>void leaveOnline()}/> : <div className='online-draft home-draft-stage'><Draft settings={settings} network={{rules:online.room.rules,bans:online.room.bans,onBan:choice=>online.send({kind:"ban",choice}),picks:online.room.picks,color:online.session.color,busy:online.busy,connected:online.connected,onPick:choice=>online.send({kind:'pick',choice})}} onSettings={()=>void leaveOnline()} onStart={()=>{}}/></div> : localDraft : <>
 
 
@@ -696,7 +688,7 @@ function GameSession({online,practice,onReset,onExit}: {
         </section>
 
         <aside className="side-panel">
-          <MatchAtmosphere panel={historyPanel} entering={entering}
+          <MatchAtmosphere showHome={!practice && settings.mode!=='online'} panel={historyPanel} entering={entering}
             guide={<MatchTools practice={!!practice} mode={settings.mode} abilities={game instanceof AbilityGame} />} audioState={{
             round: game, fresh: !practice && game !== restored?.game, ply: history.length,
             move: !(game instanceof AbilityGame) || game.lastActionKind === 'move' || game.lastActionKind === 'duel' || game.lastActionKind === 'skill' || lastMove?.captured ? lastMove : undefined,

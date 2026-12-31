@@ -119,11 +119,12 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
   const [pendingMatch,setPendingMatch]=useState<MatchSettings|null>(null);
   const [rules,setRules]=useState(standard);
   function start(mode:MatchSettings['mode']){setAiOptions(mode==='ai');window.scrollTo(0,0);if(mode==='local')setPendingMatch({...defaultSettings,mode});else if(mode!=='ai')onPlay({...defaultSettings,mode});}
-  return <main className={`home-screen ${!draft && page==='main'?'is-main-menu':''} ${draft?'is-drafting':''} ${page==='settings'?'is-settings-page':''} ${page==='profile'||page==='social'?'is-community-page':''} ${detailTransition?'is-detail-leaving':''} ${page==='civilization-detail'?'is-reading-civilization':''}`}>
+  const mainMenu = !draft && !pendingMatch && !aiOptions && page==='main';
+  return <main className={`home-screen ${mainMenu?'is-main-menu':''} ${draft?'is-drafting':''} ${page==='settings'?'is-settings-page':''} ${page==='profile'||page==='social'?'is-community-page':''} ${detailTransition?'is-detail-leaving':''} ${page==='civilization-detail'?'is-reading-civilization':''}`}>
     <div className="home-scenery" aria-hidden="true">
       {page==='civilization-detail' && !civilizationMedia[selected]?.background && <div className="detail-horizon"/>}{scenes.map((c,index)=><div key={c.id} className={`home-scene ${index===displayScene?'visible':''}`}><SceneImage className="home-scene-art" src={civilizationMedia[c.id]!.background!} visible={index===displayScene}/></div>)}</div>
     <div className="home-shade"/>
-    <header className="home-header"><a className="home-brand" href="/" aria-label={t('문명체스 홈')}><Crown/><span>{t('문명체스')}<small>CIVILIZATION CHESS</small></span></a><div className="home-display-tools"><LanguageSwitch/><FullscreenButton/></div></header>
+    {mainMenu && <header className="home-header"><a className="home-brand" href="/" aria-label={t('문명체스 홈')}><Crown/><span>{t('문명체스')}<small>CIVILIZATION CHESS</small></span></a><div className="home-display-tools"><LanguageSwitch/><FullscreenButton/></div></header>}
     {draft ? <div className="home-content home-content-play home-draft-stage">{draft}</div> : pendingMatch ? <section className="ai-arena rules-arena" data-mode={pendingMatch.mode} aria-labelledby="rules-title">
       <div className="ai-heading">
         <button onClick={()=>setPendingMatch(null)}><ArrowLeft/>{text('이전','Back')}</button>

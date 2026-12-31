@@ -22,7 +22,7 @@
 .victory-scene .system-notice {position:absolute;bottom:3%;left:50%;transform:translateX(-50%);width:max-content;max-width:75%;font-size:21px}
 .draft-selection-room>.system-notice {position:absolute;z-index:10;left:50%;transform:translateX(-50%);top:8%;width:max-content;max-width:80%}
 .fullscreen-control .system-notice[data-kind] {width:380px;max-width:65vw}
-.site-header .online-banner .system-notice {position:absolute;top:100%;right:0;z-index:5;width:max-content;max-width:42vw}
+.app-shell .online-banner .system-notice {position:absolute;top:100%;right:0;z-index:5;width:max-content;max-width:42vw}
 @media(prefers-reduced-motion:no-preference) {
   .system-notice {animation:notice-in .22s ease-out}
   @keyframes notice-in {from {opacity:0;translate:0 -5px}}

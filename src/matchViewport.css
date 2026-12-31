@@ -7,20 +7,6 @@ body:has(.app-shell.is-playing) .civilization-backdrop::after {
   --match-gold: #f5d69a;
   --match-rule: #e7cd9340;
 }
-.app-shell.is-playing .site-header {
-  background: transparent;
-  border-bottom-color: var(--match-rule);
-}
-.app-shell.is-playing .site-header .fullscreen-control {
-  background: transparent;
-  border-color: transparent;
-  color: #f5e6ca;
-}
-.is-playing .site-header .fullscreen-control:hover {
-  background: #ffe0aa14;
-  color: var(--match-gold);
-}
-
 /* Inlaid rim, keeping the terrain, highlights and board palette intact. */
 .is-playing .board-section :is(.board-with-evaluation,.review-stage) > .board-frame {
   background: linear-gradient(145deg,#ffffff10,transparent 45%,#0004),var(--board-frame,#26352c);

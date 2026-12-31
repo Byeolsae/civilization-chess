@@ -9,7 +9,7 @@ import { useBackgroundMusic } from './useBackgroundMusic';
 import BackgroundViewer from './BackgroundViewer';
 import './atmosphere.css';
 
-export default function MatchAtmosphere({ guide, panel, civilization, entering=false, audioState }: { guide:ReactNode; panel:HTMLElement|null; audioState: MatchAudioState; civilization: Civilization; entering?:boolean }) {
+export default function MatchAtmosphere({ showHome, guide, panel, civilization, entering=false, audioState }: { showHome:boolean; guide:ReactNode; panel:HTMLElement|null; audioState: MatchAudioState; civilization: Civilization; entering?:boolean }) {
   const [fadeEntry] = useState(entering);
   const [open,setOpen]=useState<'guide'|'settings'|null>(null);
   const showingGuide=open==='guide';
@@ -145,6 +145,7 @@ export default function MatchAtmosphere({ guide, panel, civilization, entering=f
         {translateUi(media.bgm && preferences.music && music.status === 'loading' && <p role="status">{translateUi('음악 불러오는 중…')}</p>)}
         {translateUi(media.bgm && preferences.music && music.status === 'blocked' && <button className="match-retry" onClick={music.retry}>{translateUi("눌러서 음악 재생")}</button>)}
         {translateUi(media.bgm && preferences.music && music.status === 'error' && <p role="status">{translateUi("음악을 불러오지 못했어요. ")}<button onClick={() => setPreferences(value => ({ ...value, music: false }))}>{translateUi("음악 끄기")}</button></p>)}
+        {showHome && <a className="match-home" href="/">{ko?'메인 메뉴로':'Main menu'}</a>}
         {media.background && <button type="button" className="match-preview"
           onClick={()=>media.background && setViewing(civilization)}>
           {failedBackground!==media.background && <img src={media.background} alt=""/>}
