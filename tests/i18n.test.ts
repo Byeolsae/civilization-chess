@@ -3,7 +3,8 @@ import german from "../src/locales/de.json";
 import japanese from "../src/locales/ja.json";
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moveCount, translate, translateUi, setLocale, getLocale } from '../src/i18n';
+import { civilizationIntros } from '../src/civilizationIntros';
+import { localizedPair, moveCount, translate, translateUi, setLocale, getLocale } from '../src/i18n';
 import { filterCivilizations } from '../src/civilizationFilters';
 import { skills } from '../src/draft';
 import { createSkillScenario } from '../src/skillScenarios';
@@ -63,5 +64,28 @@ test('localized catalogs preserve all message parameters', () => {
   for (const table of [german, japanese] as Record<string, string>[]) {
     for (const key of Object.values(english)) if (key) assert.ok(table[key]?.trim(), key);
     for (const [key, value] of Object.entries(table)) assert.deepEqual(params(value), params(key), key);
+  }
+});
+
+test('chess terms keep their meaning in prompts, evaluation and skill actions', () => {
+  assert.equal(translate('목마 탑승', 'en'), 'Board the Trojan Horse');
+  assert.equal(translate('목마 하차', 'ja'), 'ポーンを降ろす');
+  assert.equal(translate('Choose promotion', 'ja'), '昇格先を選択');
+  assert.equal(translate('To move', 'de'), 'Am Zug');
+  assert.equal(translate('Equal', 'ja'), '互角');
+  assert.equal(translate('March Law', 'de'), 'Marschgesetz');
+  assert.equal(translate('March Law', 'ja'), '進軍法');
+});
+
+test('every civilization introduction resolves in all four languages without fallback', () => {
+  for (const { id } of civilizations) {
+    const intro = civilizationIntros[id];
+    assert.equal(localizedPair(intro, 'ko'), intro.ko);
+    assert.equal(localizedPair(intro, 'en'), intro.en);
+    const de = localizedPair(intro, 'de');
+    const ja = localizedPair(intro, 'ja');
+    assert.ok(de.trim() && de !== intro.en, id);
+    assert.match(ja, /[ぁ-ん]/, id);
+    assert.doesNotMatch(de + ja + intro.en, /[가-힣]/, id);
   }
 });
