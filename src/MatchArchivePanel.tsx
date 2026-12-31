@@ -1,8 +1,8 @@
 import SystemNotice from './SystemNotice';
 import { moveLabel } from './turnNotation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, History, RotateCw, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Crown, History, RotateCw, Search, X } from 'lucide-react';
 import type { Color } from 'chess.js';
 import { categories, skills } from './draft';
 import { civilizations } from './game';
@@ -11,6 +11,7 @@ import { aiDifficulty, difficultyEnglish, difficultyNames, isAiSide } from './ma
 import { listRecords, openRecord, personalResult, type RecordSummary } from './matchArchive';
 import { civilizationMedia } from './civilizationMedia';
 import CivilizationIcon, { civilizationEmblem, hasCivilizationIcon } from './CivilizationIcon';
+import SkillSymbol from './SkillSymbol';
 import MatchReview from './MatchReview';
 import './gameAnalysis.css';
 import './matchArchive.css';
@@ -28,14 +29,21 @@ function Side({record,side,landscape=false}:{record:RecordSummary;side:Color;lan
   const image = scene || (hasCivilizationIcon(civ) ? '/civilizations/'+civilizationEmblem(civ)+'-'+side+'.svg' : null);
   return <div className="archive-side">
     {landscape && <div className="archive-art">{image && <img className={scene?'archive-scene':'archive-watermark'} src={image} alt="" loading="lazy"/>}</div>}
-    <CivilizationIcon civilization={civ} color={side} size={38}/>
-    <div><strong>{t(side==='w'?'백':'흑')} · {t(name)}</strong> <small>{rank}</small>
+    {!landscape && <CivilizationIcon civilization={civ} color={side} size={38}/>}
+    <div className="archive-team">
+    <div className="archive-name">
+      {landscape && <CivilizationIcon civilization={civ} color={side} size={38}/>}
+      <strong>{t(side==='w'?'백':'흑')} · {t(name)}</strong> {rank && <small>{rank}</small>}
+      {landscape && record.winner===side && <Crown size={20} aria-label={ko?'승자':'Winner'}/>}
+    </div>
+    {landscape && !loadouts ? <small>{ko?'클래식 체스':'Classic chess'}</small> :
     <div className="archive-skills">{categories.map(cat=>{
       const skill = skills[civ][cat.id].find(s=>s.id===loadouts?.[side][cat.id]);
-      return <span key={cat.id} title={skill?t(skill.description):undefined}>
-        <small>{ko?cat.name:cat.english}</small> {skill?t(skill.name):'—'}
+      return <span key={cat.id} title={skill?(ko?cat.name:cat.english)+' · '+t(skill.description):undefined}>
+        {landscape && skill ? <span className="archive-symbol"><SkillSymbol skill={skill} color={side} civilization={civ}/></span> : <small>{ko?cat.name:cat.english}</small>}
+        {skill?t(skill.name):'—'}
       </span>;
-    })}</div></div>
+    })}</div>}</div>
   </div>;
 }
 
@@ -100,6 +108,10 @@ export default function MatchArchive() {
   const ko=useLocale()==='ko';
   const [records,setRecords]=useState<RecordSummary[]>();
   const [filter,setFilter]=useState('all');
+  const [result,setResult]=useState('all');
+  const [query,setQuery]=useState('');
+  const [oldest,setOldest]=useState(false);
+  const clear=()=>{setFilter('all');setResult('all');setQuery('');};
   const [failed,setFailed]=useState(false);
   const [replay,setReplay]=useState<{match:Replay;record:RecordSummary}>();
   function loadRecords() {
@@ -120,27 +132,77 @@ export default function MatchArchive() {
       else setFailed(true);
     } catch {setFailed(true);}
   }
-  const visible=records?.filter(r=>filter==='all'||filter===r.settings.mode);
+  const personal=stats.win+stats.loss+stats.draw;
+  const percent=(n:number)=>personal?100*n/personal:0;
+  const search=useMemo(()=>records?.map(record=>{
+    const names=(['w','b'] as const).flatMap(side=>{
+      const id=record.players[side];
+      const civ=civilizations.find(c=>c.id===id);
+      const skillNames=categories.map(cat=>skills[id][cat.id].find(s=>s.id===record.loadouts?.[side][cat.id])?.name);
+      return [civ?.name,civ?.english,...skillNames,...skillNames.map(name=>name && t(name))];
+    });
+    return {record,text:names.join(' ').toLowerCase()};
+  }),[records,ko]);
+  const terms=query.trim().toLowerCase().split(/\s+/);
+  const visible=search?.filter(({record:r,text})=>{
+    if(filter!=='all' && filter!==r.settings.mode) return false;
+    if(result!=='all' && (result==='draw'?!!r.winner:result!==personalResult(r) && result!==r.winner)) return false;
+    return terms.every(q=>text.includes(q));
+  }).map(item=>item.record);
+  if(oldest) visible?.reverse();
+  const labels=ko?['전체 결과','내 승리','내 패배','무승부','백 승리','흑 승리']:['All results','My wins','My losses','Draws','White wins','Black wins'];
+  const placeholder=ko?'문명 또는 스킬 검색':'Search civilizations or skills';
   return <div className="archive-panel">
-    <div className="archive-overview">
-      <strong>{ko?'개인 전적':'Your results'}　<span>{ko?stats.win+'승  '+stats.loss+'패  '+stats.draw+'무':stats.win+' W · '+stats.loss+' L · '+stats.draw+' D'}</span></strong>
-      <small>{ko?'AI 대전 · 온라인 기준  /  이 브라우저에 저장':'Versus AI and online only · Saved in this browser'}</small>
-      <select aria-label={ko?'대전 종류':'Match type'} value={filter} onChange={e=>setFilter(e.target.value)}>
-        <option value="all">{ko?'전체 대전':'All matches'}</option>
-        {Object.entries(modes).map(([id,label])=><option key={id} value={id}>{label[ko?0:1]}</option>)}
-      </select>
-    </div>
-    {failed&&<SystemNotice kind="storage" onRetry={records ? undefined : loadRecords}>{ko?'대전 기록을 불러올 수 없어요.':'Could not load match records.'}</SystemNotice>}
-    <div className="archive-list" key={filter}>
-      {visible?.length===0&&<div className="social-empty"><History size={44}/><h2>{ko?'아직 대전 기록이 없어요':'No matches yet'}</h2><p>{ko?'대전이 끝나면 이곳에서 결과를 확인하고 복기할 수 있어요.':'Completed matches and replays will appear here.'}</p></div>}
-      {visible?.map(r=><article key={r.id}>
-        <div className="archive-meta"><Result record={r}/><b>{modes[r.settings.mode][ko?0:1]}</b>
-          <small>{new Date(r.date).toLocaleString(ko?'ko-KR':'en-US',{dateStyle:'short',timeStyle:'short'})}</small>
-          <small>{r.count}{ko?'수':' moves'} · {t(r.detail.split(' · ')[0])}</small>
+    <aside className="archive-overview">
+      <strong>{ko?'개인 전적':'My results'}</strong>
+      <div className="archive-score">
+        <div className="archive-rate" style={{background:personal?
+          'conic-gradient(#93dbc4 '+percent(stats.win)+'%,#f2988b 0 '+percent(stats.win+stats.loss)+'%,#b5c3da 0)':'#ffffff26'}}>
+          <div><b>{personal?Math.round(percent(stats.win))+'%':'—'}</b>{ko?'승률':'Win rate'}</div>
         </div>
-        <Side landscape record={r} side="w"/><Side landscape record={r} side="b"/>
-        <button onClick={()=>void review(r)}><History size={18}/>{ko?'복기':'Replay'}</button>
-      </article>)}
+        <dl>{(['win','loss','draw'] as const).map((outcome,i)=>
+          <div key={outcome}><dt>{(ko?['승리','패배','무승부']:['Wins','Losses','Draws'])[i]}</dt><dd>{stats[outcome]}</dd></div>)}</dl>
+      </div>
+      <small>{ko?'AI 대전 · 온라인 기준':'Versus AI and online only'}</small>
+      <div className="archive-filters">
+        <label>{ko?'대전 종류':'Match type'}
+          <select value={filter} onChange={e=>setFilter(e.target.value)}>
+            <option value="all">{ko?'전체 대전':'All matches'}</option>
+            {Object.entries(modes).map(([id,label])=><option key={id} value={id}>{label[ko?0:1]}</option>)}
+          </select>
+        </label>
+        <label>{ko?'대전 결과':'Result'}
+          <select value={result} onChange={e=>setResult(e.target.value)}>
+            {['all','win','loss','draw','w','b'].map((id,i)=><option key={id} value={id}>{labels[i]}</option>)}
+          </select>
+        </label>
+      </div>
+      <small>{ko?'이 브라우저에 저장된 기록입니다.':'Records are stored in this browser.'}</small>
+    </aside>
+    <div className="archive-feed">
+      <div className="archive-tools">
+        <strong aria-live="polite">{ko?'대전 기록':'Matches'}　{visible?.length??0}</strong>
+        <label><Search size={20}/><input type="search" aria-label={placeholder} placeholder={placeholder} value={query} onChange={e=>setQuery(e.target.value)}/></label>
+        <button onClick={()=>setOldest(!oldest)}><ChevronRight size={18} style={{transform:oldest?'rotate(-90deg)':'rotate(90deg)'}}/>{oldest?(ko?'오래된순':'Oldest first'):(ko?'최신순':'Latest first')}</button>
+      </div>
+      {failed&&<SystemNotice kind="storage" onRetry={records ? undefined : loadRecords}>{ko?'대전 기록을 불러올 수 없어요.':'Could not load match records.'}</SystemNotice>}
+      <div className="archive-list" key={JSON.stringify([filter,result,query,oldest])}>
+        {!records && !failed && <div role="status">{ko?'기록 불러오는 중…':'Loading matches…'}</div>}
+        {visible?.length===0&&<div className="social-empty"><History size={44}/>
+          {records?.length ? <><h2>{ko?'조건에 맞는 대전이 없어요':'No matching games'}</h2>
+            <button onClick={clear}><RotateCw size={18}/>{ko?'검색과 필터 초기화':'Clear search and filters'}</button></>
+            : <><h2>{ko?'아직 대전 기록이 없어요':'No matches yet'}</h2><p>{ko?'대전이 끝나면 이곳에서 결과를 확인하고 복기할 수 있어요.':'Completed matches and replays will appear here.'}</p></>}
+        </div>}
+        {visible?.map(r=><article key={r.id} data-result={personalResult(r)??'neutral'}>
+          <div className="archive-meta">
+            <Result record={r}/><b>{modes[r.settings.mode][ko?0:1]} · {r.count}{ko?'수':' plies'}</b>
+            <small title={t(r.detail)}>{t(r.detail.split(' · ')[0])}</small>
+            <time>{new Date(r.date).toLocaleString(ko?'ko-KR':'en-US',{dateStyle:'short',timeStyle:'short'})}</time>
+          </div>
+          <Side landscape record={r} side="w"/><Side landscape record={r} side="b"/>
+          <button onClick={()=>void review(r)}><History size={22}/>{ko?'복기':'Replay'}</button>
+        </article>)}
+      </div>
     </div>
     {replay&&<ReplayDialog {...replay} close={()=>setReplay(undefined)}/>}
   </div>;

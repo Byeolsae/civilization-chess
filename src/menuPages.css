@@ -17,8 +17,8 @@
   display:grid;gap:1.55vw;grid-template-columns:26% minmax(0,1fr);padding:0;min-height:55vh;
 }
 .home-panel[data-page=social] .social-layout{grid-template-columns:minmax(0,1fr) 26%}
-.home-panel[data-page=social] .social-layout:has(.archive-list article){display:block}
-.home-panel[data-page=social] .social-layout:has(.archive-list article) .social-invite{display:none}
+.home-panel[data-page=social] .social-layout.with-archive{display:block}
+.home-panel[data-page=social] .social-layout.with-archive .social-invite{display:none}
 .home-panel[data-page] :is(.profile-identity,.profile-overview,.social-roster,.social-invite){
   padding:2vh 2vw;min-width:0;border:none;
 }
@@ -30,11 +30,11 @@
   position:relative;min-height:44vh;margin:5vh auto 0;width:90%;
 }
 .home-panel[data-page=social] .social-layout{position:relative;min-height:44vh}
-.home-panel[data-page] :is(.profile-layout,.social-layout:not(:has(.archive-list article)))::after{
+.home-panel[data-page] :is(.profile-layout,.social-layout:not(.with-archive))::after{
   content:"";position:absolute;top:0;bottom:0;left:calc(26% + .775vw);width:1px;
   background:linear-gradient(transparent,#ffe1a361,transparent);pointer-events:none;
 }
-.home-panel[data-page] .social-layout:not(:has(.archive-list article))::after{left:auto;right:calc(26% + .775vw)}
+.home-panel[data-page] .social-layout:not(.with-archive)::after{left:auto;right:calc(26% + .775vw)}
 .home-panel[data-page] .profile-avatar,.home-panel[data-page] .social-invite>svg{
   width:6vh;height:6vh;color:var(--accent);background:none;border:none;margin:0 auto 2vh;
 }
@@ -59,7 +59,7 @@
 .home-panel[data-page] .social-tabs button[aria-pressed=true]::before{
   content:"";width:.8vh;height:.8vh;transform:rotate(45deg);background:currentColor;
 }
-.home-panel[data-page] .archive-list article{background:none;border:none;border-top:1px solid #ffffff29}
+
 .home-panel[data-page] :is(.profile-identity input,.archive-overview select,.archive-search-row input){
   background:none;border:none;border-radius:0;border-bottom:1px solid #ffe1a35c;color:#fff4de;
 }
@@ -70,7 +70,7 @@
 .home-panel[data-page] .profile-identity label{font-size:1.65vh}
 .home-panel[data-page] .social-empty{min-height:29vh;color:var(--accent)}
 .home-panel[data-page] .social-empty p{max-width:35vw}
-.home-panel[data-page] .archive-list{max-height:43vh}
+
 .home-panel[data-page] .archive-overview{font-size:1.7vh}
 .home-panel[data-page=civilizations] .battle-heading{margin-bottom:2vh}
 .home-panel[data-page] .civilization-tools{margin:0 0 1.5vh}
