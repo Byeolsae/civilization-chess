@@ -1,3 +1,4 @@
+import SystemNotice from './SystemNotice';
 import { createPortal } from 'react-dom';
 import { civilizationMedia } from './civilizationMedia';
 import CivilizationIcon from './CivilizationIcon';
@@ -194,6 +195,7 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
   const [choice, setChoice] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [locking, setLocking] = useState(false);
+  const [saveAttempt,retrySave] = useState(0);
   const [saveFailed, setSaveFailed] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const theaterRef = useRef<HTMLDivElement>(null);
@@ -219,7 +221,7 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
   useEffect(() => {
     try { if (!network) localStorage.setItem(DRAFT_KEY, sourceKey); setSaveFailed(false); }
     catch { setSaveFailed(true); }
-  }, [sourceKey, !!network]);
+  }, [sourceKey, !!network, saveAttempt]);
   useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, [picks]);
 
   useEffect(() => {
@@ -296,6 +298,8 @@ function PickStage({reveal,bans,random,onStart,settings,onSettings,network,initi
       <div className="theater-card theater-black"><DraftCivilizationCard side="b" color={step?.color??'b'} choice={shownCivilization} picks={picks} settings={settings} skillStage={category?.id??false}/></div>
     </div>
     <div className="draft-controls draft-confirm-controls"><button className="primary-button" disabled={!choice || locking || transitioning || aiTurn || onlineWaiting} onClick={() => setLocking(true)}>{translateUi(onlineWaiting ? '상대 선택 대기' : aiTurn ? 'AI 선택 중' : locking ? '선택 확정 중' : '선택 확정')}{locking && <Check size={18} />}</button></div>
-    {translateUi(saveFailed && <p className="storage-warning" role="alert">{translateUi("선택 내용을 저장할 수 없습니다. 새로고침하면 다시 선택해야 합니다.")}</p>)}
+    {saveFailed && <SystemNotice kind="storage" onRetry={()=>retrySave(n=>n+1)}>
+      {ko?'선택 저장 실패. 새로고침하면 다시 선택해야 해요.':'Draft not saved. Reloading will reset your picks.'}
+    </SystemNotice>}
   </section>;
 }

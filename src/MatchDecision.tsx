@@ -1,3 +1,4 @@
+import SystemNotice from './SystemNotice';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Check, Handshake, Flag, Layers, RotateCcw, SlidersHorizontal, Swords, X } from 'lucide-react';
 import type { Color } from 'chess.js';
@@ -44,7 +45,7 @@ export default function MatchDecision({kind,players,resigning,over,hasSkills,onl
           <i>{choice===id && <Check/>}</i>
         </button>)}
     </div>}
-    {error && <p role="alert">{translateUi(error)}</p>}
+    {error && <SystemNotice>{translateUi(error)}</SystemNotice>}
     <div className="decision-actions">
       <button onClick={onClose}>{over?t('돌아가기','Back'):t('계속 두기','Keep playing')}</button>
       {resign ? <button className="decision-resign" disabled={blocked || over} onClick={onResign}>{t('기권하기','Resign')}</button>
@@ -130,7 +131,7 @@ export function MatchOffer({mode,players,requester,keepSkills,blocked,error,onCl
       <Layers aria-hidden/>{keepSkills?t('같은 문명 · 같은 스킬','Same civilizations · Same skills')
         :t('같은 문명 · 스킬 다시 선택','Same civilizations · Choose new skills')}
     </div>}
-    {error && <p role="alert">{translateUi(error)}</p>}
+    {error && <SystemNotice>{translateUi(error)}</SystemNotice>}
     <div className="decision-actions">
       <button disabled={blocked} onClick={onClose}>{cancel}</button>
       {accept && <button disabled={blocked} onClick={onAccept}>{accept}</button>}

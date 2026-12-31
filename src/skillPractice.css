@@ -1,28 +1,39 @@
 .civilization-demo-stage .skill-demo .try-skill {
-  width: 100%;
-  min-height: 55px;
-  margin-bottom: 24px;
-  padding: 10px 18px;
-  font-size: 22px;
-  font-weight: 650;
-  border: 1px solid #dcb96f80;
-  background: linear-gradient(120deg,#f1d8a2,#c7a263);
-  color: #19212a;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  width:100%;min-height:55px;margin-bottom:24px;padding:10px 18px;
+  font-size:22px;font-weight:650;border:1px solid #dcb96f80;border-radius:0;
+  background:linear-gradient(120deg,#f1d8a2,#c7a263);color:#19212a;
 }
-.practice-back {
-  padding: 12px 20px;
-  border-radius: 8px;
-  font-size: 20px;
-  background: #101b20;
-  color: #f1dfbd;
-  border: 1px solid #c7ae7866;
+.practice-back,.practice-identity button {
+  display:flex;align-items:center;gap:9px;color:var(--match-gold,#f1dfbd);
+  border:none;background:none;cursor:pointer;font-size:20px;padding:10px 0;
 }
-.practice-back:hover, .try-skill:hover { filter: brightness(1.16); }
-.practice-note {
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--line);
-  background: #ffffff06;
+.practice-back:hover,.try-skill:hover,.practice-identity button:hover {filter:brightness(1.16)}
+.practice-guide {
+  padding:18px 22px 20px;border-bottom:1px solid var(--match-rule);
+  background:linear-gradient(105deg,#d2b37c10,transparent);
 }
-.practice-note strong { font-size: 22px; color: var(--accent); }
-.practice-note p { font-size: 18px; line-height: 1.55; margin: 8px 0; }
-.practice-note small { font-size: 16px; color: #eed29e; }
+.practice-identity,.practice-identity small,.practice-steps {display:flex;align-items:center;gap:12px}
+.practice-identity small {font-size:16px;gap:6px;color:var(--match-gold)}
+.practice-identity strong {display:block;margin-top:3px;font-size:23px;color:#fff4db}
+.practice-identity button {margin-left:auto;font-size:17px;padding:8px 12px;border:1px solid #f3cb8355}
+.practice-identity button[aria-pressed=true] {background:var(--match-gold);color:#141c2b}
+.practice-emblem {display:grid;place-items:center;width:58px;height:58px;color:#ffe2a8;flex:none}
+.practice-emblem :is(svg,img) {width:100%;height:100%;object-fit:contain}
+.practice-steps {margin:19px 0 10px;color:#ffe4ad;font-size:20px;font-weight:600;flex-wrap:wrap}
+.practice-steps small {font-size:16px;font-variant-numeric:tabular-nums;color:#c4cbd6}
+.practice-steps b {margin-left:auto;color:#fff4de;letter-spacing:1px}
+.practice-meter {display:flex;gap:5px}
+.practice-meter i {height:3px;flex:1;background:#ffffff20}
+.practice-meter [data-state=next] {background:#d7b26a88}
+.practice-meter [data-state=done] {background:var(--match-gold)}
+.practice-tip {font-size:17px;line-height:1.55;color:#d4deea;margin-top:12px;word-break:keep-all}
+.is-playing .history-match-actions .practice-return:last-child {color:var(--match-gold)}
+.square[data-practice-hint=true] {outline:5px solid #ffe18d;outline-offset:-6px}
+.square[data-practice-hint=true]::before {
+  content:"";position:absolute;inset:8px;pointer-events:none;border:2px solid #49391999;
+}
+/* A lone practice dial has no other group to share the rail with. */
+.app-shell .skill-rail[data-civilization]:has(.passive-dial):not(:has(.active-rail,.piece-skill-rail)) > .skill-rail-label {
+  margin-top:0;
+}

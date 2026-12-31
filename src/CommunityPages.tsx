@@ -1,3 +1,4 @@
+import SystemNotice from './SystemNotice';
 import MatchArchive from './MatchArchivePanel';
 import { useState } from 'react';
 import { UserRound, Users, UserPlus, Swords, ArrowRight, Clock3 } from 'lucide-react';
@@ -14,7 +15,7 @@ export function ProfilePage({canResume,onResume,onPlay}:{canResume:boolean;onRes
     <header className="battle-heading"><span className="home-eyebrow">PLAYER PROFILE</span><h1>{text('프로필','Profile')}</h1></header>
     <div className="profile-layout">
       <aside className="profile-identity"><div className="profile-avatar"><UserRound size={64}/></div><span className="community-kicker">{text('로컬 프로필','LOCAL PROFILE')}</span><h2>{name||text('플레이어','Player')}</h2><p>{text('이 브라우저에 저장되는 프로필입니다.','This profile is saved in this browser.')}</p>
-        {editing?<form onSubmit={e=>{e.preventDefault();save();}}><label htmlFor="profile-name">{text('표시 이름','Display name')}</label><input id="profile-name" maxLength={24} value={draft} onChange={e=>setDraft(e.target.value)} autoFocus/><div className="community-actions"><button type="submit">{text('저장','Save')}</button><button type="button" onClick={()=>{setDraft(name);setEditing(false);setError(false);}}>{text('취소','Cancel')}</button></div>{error&&<p role="alert">{text('이름을 저장하지 못했어요.','Unable to save your name.')}</p>}</form>:<button onClick={()=>setEditing(true)}>{text('이름 변경','Edit name')}</button>}
+        {editing?<form onSubmit={e=>{e.preventDefault();save();}}><label htmlFor="profile-name">{text('표시 이름','Display name')}</label><input id="profile-name" maxLength={24} value={draft} onChange={e=>setDraft(e.target.value)} autoFocus/><div className="community-actions"><button type="submit">{text('저장','Save')}</button><button type="button" onClick={()=>{setDraft(name);setEditing(false);setError(false);}}>{text('취소','Cancel')}</button></div>{error&&<SystemNotice kind="storage">{text('이름을 저장하지 못했어요.','Unable to save your name.')}</SystemNotice>}</form>:<button onClick={()=>setEditing(true)}>{text('이름 변경','Edit name')}</button>}
       </aside>
       <section className="profile-overview" aria-label={text('플레이 현황','Play overview')}><h2>{text('플레이 현황','Play overview')}</h2>
         <div className="community-feature"><Clock3 size={28}/><div><h3>{text('이어 할 대전','Continue playing')}</h3><p>{canResume?text('저장된 대전 또는 문명 선택을 이어갈 수 있습니다.','Continue your saved match or civilization selection.'):text('현재 이어 할 대전이 없습니다.','There is no match to resume.')}</p></div><button disabled={!canResume} onClick={onResume}>{text('이어하기','Resume')}<ArrowRight size={16}/></button></div>

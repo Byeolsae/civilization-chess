@@ -1,7 +1,7 @@
 import { translateUi, useLocale } from './i18n';
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
-import { X, Play, Pause, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Gamepad2, X, Play, Pause, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Square } from 'chess.js';
 import type { Skill } from './draft';
 import type { Civilization } from './civilizations';
@@ -107,7 +107,7 @@ export default function SkillDemo({skill,civilization,onClose,compact=false,card
     <header><div><small>{translateUi(skill.pending?"효과 준비 중":"인게임 시연 · 백 진영 예시")}</small><h3 id={title}>{translateUi(skill.name)}</h3></div><button onClick={onClose} aria-label={translateUi("시연 닫기")}><X size={19}/></button></header>
     {translateUi(scenario?<>
       <div className="demo-visual"><SkillDemoBoard game={scenario.game} civilization={civilization} storm={skill.id==='sandstorm'} step={step}/></div><div className="demo-explanation">
-      {!compact && <button className="try-skill" onClick={()=>{setPlaying(false);practice.start({skill,civilization});}}>{locale==='ko'?'직접 해보기':'Try it yourself'}</button>}
+      {!compact && <button className="try-skill" onClick={()=>{setPlaying(false);practice.start({skill,civilization});}}><Gamepad2 size={26}/>{locale==='ko'?'직접 해보기':'Try it yourself'}</button>}
       <div className="demo-timeline"><button onClick={()=>setPlaying(p=>!p)} aria-label={translateUi(playing?'시연 일시정지':'시연 재생')}>{translateUi(playing?<Pause size={15}/>:<Play size={15}/>)}</button><button onClick={restart} aria-label={translateUi("시연 처음부터")}><RotateCcw size={15}/></button><button onClick={previous} disabled={step===0} aria-label={locale==='ko'?'이전 장면':'Previous scene'} title={locale==='ko'?'이전 장면':'Previous scene'}><ChevronLeft size={18}/></button><button onClick={()=>{setPlaying(false);next();}} aria-label={translateUi("다음 장면")}><ChevronRight size={18}/></button><span>{translateUi(step)} / {translateUi(scenario.steps.length)} · {translateUi(playing?'반복 재생':'일시정지')}</span></div>
       <p className="demo-caption" aria-live="polite">{translateUi(error?'시연을 다시 시작해 주세요.':step?scenario.steps[step-1].text:compact?skill.description:scenario.intro)}</p>
       {compact?<details className="demo-details"><summary>{locale==='ko'?'자세히 · 규칙과 시연 순서':'Details · rules and walkthrough'}</summary>      <div className="demo-rules"><strong>{translateUi("사용 방법과 효과")}</strong><p>{translateUi(skill.description)}</p><p>{translateUi(skill.detail)}</p></div>

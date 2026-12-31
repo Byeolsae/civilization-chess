@@ -1,3 +1,4 @@
+import SystemNotice from './SystemNotice';
 import { useState } from 'react';
 import {useResolution} from './useResolution';
 import type {Resolution} from './displayPreferences';
@@ -27,13 +28,13 @@ export default function SettingsPage({preferences,onChange,cycling,onCycling,sce
         </>}
         {category==='display'&&<>
           <div className="settings-option"><div><label htmlFor="display-resolution">{text('게임 화면 해상도','Game display resolution')}</label><p>{text('화면 배치는 16:9로 고정됩니다. 자동은 창에 맞춰 전체 화면을 확대하거나 축소하고, 남는 공간은 여백으로 둡니다. 선택한 해상도는 창 모드에만 적용됩니다. 전체화면에서는 모니터에 맞춥니다.','The layout stays at 16:9. Auto scales the entire game to fit the window, leaving margins when needed. Presets cap the size in windowed mode. Fullscreen always fits the display.')}</p></div><select id="display-resolution" className="settings-display-select" value={display.resolution} onChange={e=>display.save(e.target.value as Resolution)}><option value="auto">{text('자동 · 현재 화면에 맞춤','Auto · fit current screen')}</option><option value="hd">HD · 1280×720</option><option value="fhd">FHD · 1920×1080</option><option value="qhd">QHD · 2560×1440</option><option value="uhd">4K · 3840×2160</option></select></div>
-          {display.error&&<p role="alert">{text('해상도 설정을 저장하지 못했어요.','Unable to save resolution.')}</p>}
+          {display.error&&<SystemNotice kind="storage">{text('해상도 설정을 저장하지 못했어요.','Unable to save resolution.')}</SystemNotice>}
 
           <div className="settings-option"><div><h3>{text('대전 배경화면','Match backgrounds')}</h3><p>{text('상대 문명에 맞는 배경을 표시합니다.','Show the opposing civilization’s scenery.')}</p></div>{toggle(text('대전 배경화면','Match backgrounds'),preferences.background&&sceneCount>0,value=>onChange({...preferences,background:value}),sceneCount===0)}</div>
           <div className="settings-option"><div><h3>{text('메뉴 배경 자동 전환','Rotate menu backgrounds')}</h3><p>{text('메뉴에서 문명의 풍경을 차례로 보여줍니다.','Cycle through civilization scenery in menus.')}</p></div>{toggle(text('메뉴 배경 자동 전환','Rotate menu backgrounds'),cycling&&sceneCount>1,onCycling,sceneCount<2)}</div>
         </>}
         {category==='language'&&<div className="settings-option"><div><h3>{text('표시 언어','Display language')}</h3><p>{text('메뉴와 스킬 설명의 언어를 선택하세요.','Choose the language for menus and skill descriptions.')}</p></div><LanguageSwitch/></div>}
-        <p className="settings-save-state" role={saveError?'alert':'status'}>{saveError?text('설정을 저장하지 못했어요.','Unable to save settings.'):text('변경사항은 자동으로 저장됩니다.','Changes are saved automatically.')}</p>
+        {saveError?<SystemNotice kind="storage">{text('설정을 저장하지 못했어요.','Unable to save settings.')}</SystemNotice>:<p className="settings-save-state" role="status">{text('변경사항은 자동으로 저장됩니다.','Changes are saved automatically.')}</p>}
       </section>
     </div>
   </div>;

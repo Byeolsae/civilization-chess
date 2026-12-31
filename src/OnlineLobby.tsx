@@ -1,3 +1,4 @@
+import SystemNotice, { RecoveryNotice } from './SystemNotice';
 import { ArrowLeft, KeyRound, Castle, Check, Copy, Crown, Link2, Users, Swords, Clock3, LogOut, X, Wifi, WifiOff } from 'lucide-react';
 import { civilizationMedia } from './civilizationMedia';
 import RuleOptions from './RuleOptions';
@@ -34,7 +35,7 @@ export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>
      </form>
    </div>
    {online.configured===false&&<p className="online-warning" role="status">{translateUi("온라인 서버 준비 중입니다. 방 저장소가 연결되면 이용할 수 있어요.")}</p>}
-   {online.error&&<p role="alert">{translateUi(online.error)}</p>}
+   {online.error&&<SystemNotice kind="network">{translateUi(online.error)}</SystemNotice>}
    <small>{translateUi("친구 초대 대전 · 방은 생성 후 24시간 유지 · 이 탭에서 새로고침하면 재접속")}</small>
  </section>;
 }
@@ -96,7 +97,8 @@ export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:Online
         <LogOut/>{translateUi(active?'기권하고 나가기':'나가기')}
       </button>
     </>}
-    {error&&<p role="alert">{translateUi(error)}</p>}
+    {error&&<SystemNotice kind={connected?"warning":"network"}>{translateUi(error)}</SystemNotice>}
+    <RecoveryNotice failed={!connected && !!error}>{t("연결이 복구됐어요.","Connection restored.")}</RecoveryNotice>
   </section>;
 }
 export function OnlineQuiz({online}:{online:OnlineController}){
@@ -163,7 +165,7 @@ export function OnlineWaitingRoom({online,onLeave}:{online:OnlineController;onLe
           </strong>}
           {room && <p>{room.colorsChosen?t('초대 링크나 방 코드를 공유하세요. 상대가 입장하면 자동으로 시작합니다.','Share the invite link or room code. Play starts when your opponent joins.'):t('방장이 진영과 규칙을 확정하면 자동으로 시작합니다.','Play starts once the host confirms the sides and rules.')}</p>}
         </div>}
-        {error ? <p role="alert">{translateUi(error)}</p> : (busy||!connected) && <p role="status">{translateUi(busy?'전송 중…':'연결 복구 중…')}</p>}
+        {error ? <SystemNotice kind="network">{translateUi(error)}</SystemNotice> : (busy||!connected) && <p role="status">{translateUi(busy?'전송 중…':'연결 복구 중…')}</p>}
       </div>
       {seat(false)}
     </div>

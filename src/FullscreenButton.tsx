@@ -1,3 +1,4 @@
+import SystemNotice from './SystemNotice';
 import { useEffect, useState } from 'react';
 import { Maximize, Minimize } from 'lucide-react';
 import { useLocale } from './i18n';
@@ -32,6 +33,6 @@ export default function FullscreenButton() {
     <button type="button" onClick={toggle} title={label}>
       <Icon size={18} aria-hidden="true" />{label}
     </button>
-    {failed && <span role="alert">{ko ? '전체화면 전환에 실패했습니다. 브라우저 권한을 확인하세요.' : 'Unable to switch fullscreen. Check browser permissions.'}</span>}
+    {failed && <SystemNotice onClose={()=>setFailed(false)}>{ko ? '전체화면 전환에 실패했습니다. 브라우저 권한을 확인하세요.' : 'Unable to switch fullscreen. Check browser permissions.'}</SystemNotice>}
   </div>;
 }

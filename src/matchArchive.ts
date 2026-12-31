@@ -28,7 +28,8 @@ export function finishedMatch(id: string, game: Chess, players: Players, resigne
 // Read just the summaries in Social. Keep the two stores in a single transaction.
 let connection: Promise<IDBDatabase> | undefined;
 function database() {
-  return connection ??= new Promise<IDBDatabase>((resolve,reject) => {
+  if (connection) return connection;
+  const pending = new Promise<IDBDatabase>((resolve,reject) => {
     const open = indexedDB.open('civilization-chess.archive', 1);
     open.onupgradeneeded = () => {
       open.result.createObjectStore('matches', {keyPath:'id'});
@@ -37,6 +38,10 @@ function database() {
     open.onsuccess = () => resolve(open.result);
     open.onerror = () => reject(open.error);
   });
+  // A transient open failure must not poison subsequent save and load attempts.
+  connection = pending;
+  pending.catch(() => { if (connection === pending) connection = undefined; });
+  return pending;
 }
 
 export async function saveRecord(id: string, record: ReturnType<typeof finishedMatch>) {

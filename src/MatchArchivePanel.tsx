@@ -1,3 +1,4 @@
+import SystemNotice from './SystemNotice';
 import { moveLabel } from './turnNotation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -101,7 +102,11 @@ export default function MatchArchive() {
   const [filter,setFilter]=useState('all');
   const [failed,setFailed]=useState(false);
   const [replay,setReplay]=useState<{match:Replay;record:RecordSummary}>();
-  useEffect(()=>{listRecords().then(setRecords).catch(()=>setFailed(true));},[]);
+  function loadRecords() {
+    setFailed(false);
+    void listRecords().then(setRecords).catch(()=>setFailed(true));
+  }
+  useEffect(loadRecords,[]);
   const stats={win:0,loss:0,draw:0};
   for(const record of records??[]){
     const result=personalResult(record);
@@ -125,7 +130,7 @@ export default function MatchArchive() {
         {Object.entries(modes).map(([id,label])=><option key={id} value={id}>{label[ko?0:1]}</option>)}
       </select>
     </div>
-    {failed&&<p role="alert">{ko?'대전 기록을 불러올 수 없어요.':'Could not load match records.'}</p>}
+    {failed&&<SystemNotice kind="storage" onRetry={records ? undefined : loadRecords}>{ko?'대전 기록을 불러올 수 없어요.':'Could not load match records.'}</SystemNotice>}
     <div className="archive-list" key={filter}>
       {visible?.length===0&&<div className="social-empty"><History size={44}/><h2>{ko?'아직 대전 기록이 없어요':'No matches yet'}</h2><p>{ko?'대전이 끝나면 이곳에서 결과를 확인하고 복기할 수 있어요.':'Completed matches and replays will appear here.'}</p></div>}
       {visible?.map(r=><article key={r.id}>

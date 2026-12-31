@@ -1,3 +1,5 @@
+import PracticeGuide, { usePracticeGuide } from './PracticeGuide';
+import SystemNotice, { RecoveryNotice } from './SystemNotice';
 import TurnStatus from './TurnStatus';
 import SpectatorStatus from './SpectatorStatus';
 import MatchDecision, { MatchOffer } from './MatchDecision';
@@ -8,7 +10,7 @@ import {useBoardMarks,MatchClock} from './BoardTools';
 import {positionScore} from './positionScore';
 import { finishedMatch, saveRecord } from './matchArchive';
 import { LiveAnalysis } from './liveAnalysis';
-import { PracticeContext, practiceMatch, openings, type Practice } from './SkillPractice';
+import { PracticeContext, practiceMatch, type Practice } from './SkillPractice';
 import MatchTools from './MatchTools';
 import PlayerSkills, { SpectatorSkills } from './PlayerSkills';
 import FullscreenButton from './FullscreenButton';
@@ -30,7 +32,7 @@ import { OnlineLobby, OnlineBanner, OnlineQuiz, OnlineWaitingRoom } from './Onli
 import { completeDraft, skills } from './draft';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
-import { ArrowLeftRight, Crown, RotateCcw, Swords } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Clapperboard, Crown, RotateCcw, Swords } from 'lucide-react';
 import SkillDial from './SkillDial';
 import { civilizations, colorNames, decodeMatch, encodeMatch, agreedDraw, gameStatus, legalMoves, opposite, pieceNames, playMove, STORAGE_KEY, type Civilization, type Players, type Promotion } from './game';
 
@@ -104,7 +106,16 @@ function GameSession({online,practice,onReset,onExit}: {
   const [game, setGame] = useState(() => restored?.game ?? new Chess());
   const archiveId = useMemo(() => (game === restored?.game && 'archiveId' in restored && typeof restored.archiveId === 'string')
     ? restored.archiveId : 'local-' + (crypto.randomUUID?.() ?? Date.now()+'-'+Math.random()), [game, restored]);
-  const [archiveError, setArchiveError] = useState(false);
+  const [archiveError, setArchiveError] = useState<Parameters<typeof saveRecord> | null>(null);
+  const archiveWrite = useRef(0);
+  const persistRecord = useCallback((...args: Parameters<typeof saveRecord>) => {
+    const attempt = ++archiveWrite.current;
+    void saveRecord(...args).then(()=>{
+      if (archiveWrite.current===attempt) setArchiveError(null);
+    }).catch(()=>{
+      if (archiveWrite.current===attempt) setArchiveError(args);
+    });
+  }, []);
   const archived = useRef<string | null>(null);
   const [players, setPlayers] = useState<Players>(() => restored?.players ?? { w: 'greece', b: 'egypt' });
   const [loadouts, setLoadouts] = useState<Loadouts | null>(restored?.loadouts ?? null);
@@ -117,6 +128,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const [reviewPly, setReviewPly] = useState<number | null>(null);
   const [illegalAttempts, setIllegalAttempts] = useState(0);
   const [revision, setRevision] = useState(0);
+  const guide = usePracticeGuide(practice, game, revision);
   const [manualSelection, setSelected] = useState<Square | null>(null);
   const [pieceMode, setPieceMode] = useState('');
   const [pieceCargo, setPieceCargo] = useState('');
@@ -125,6 +137,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const [quiz, setQuiz] = useState<AbilityAction | null>(null);
   const [, refreshClock] = useState(0);
   const [confirm, setConfirm] = useState<'new' | 'resign' | null>(null);
+  const [saveAttempt, retrySave] = useState(0);
   const [storageError, setStorageError] = useState(false);
   const [historyPanel,setHistoryPanel] = useState<HTMLElement|null>(null);
   const historyRef = useRef<HTMLDivElement>(null);
@@ -276,14 +289,13 @@ function GameSession({online,practice,onReset,onExit}: {
     const id = settings.mode === 'online' ? 'online-' + onlineRound.current : archiveId;
     if (status.over && archived.current !== id) {
       archived.current = id;
-      setArchiveError(false);
-      void saveRecord(id, finishedMatch(id,game,players,resigned,loadouts,settings)).catch(()=>setArchiveError(true));
+      persistRecord(id, finishedMatch(id,game,players,resigned,loadouts,settings));
     } else if (!status.over && archived.current === id) {
       // Undoing a resignation or the final move reopens this same match.
       archived.current = null;
-      void saveRecord(id,null).catch(()=>setArchiveError(true));
+      persistRecord(id,null);
     }
-  }, [game, archiveId, started, practice, status.over, players, loadouts, resigned, settings]);
+  }, [game, archiveId, started, practice, status.over, players, loadouts, resigned, settings, persistRecord]);
   const analyze = !practice && status.over && history.length ? () => setAnalyzing(true) : undefined;
   useEffect(() => { setAnalyzing(false); }, [game, status.over]);
   const turn = game.turn();
@@ -327,7 +339,7 @@ function GameSession({online,practice,onReset,onExit}: {
       if (inDuel && last-savedAt < 250) return;
       savedAt=last;
       refreshClock(value=>value+1);
-      try { if (!practice) localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings, archiveId)); } catch { /* Main save reports errors. */ }
+      try { if (!practice) localStorage.setItem(STORAGE_KEY, encodeMatch(game, players, resigned, loadouts, settings, archiveId)); } catch { setStorageError(true); }
     }, inDuel ? 25 : 250);
     return () => {clearInterval(timer);game.syncClock=undefined;};
   }, [home, entering, game, started, status.over, players, resigned, loadouts, settings, placementOwner, suspended, inDuel]);
@@ -347,7 +359,7 @@ function GameSession({online,practice,onReset,onExit}: {
       else localStorage.removeItem(STORAGE_KEY);
       setStorageError(false);
     } catch { setStorageError(true); }
-  }, [game, players, resigned, revision, started, loadouts, settings]);
+  }, [game, players, resigned, revision, started, loadouts, settings, saveAttempt, archiveId, practice]);
 
   useEffect(() => { if(reviewPly===null)historyRef.current?.scrollTo({ top: historyRef.current.scrollHeight, behavior: 'smooth' }); }, [revision]);
 
@@ -552,11 +564,14 @@ function GameSession({online,practice,onReset,onExit}: {
     reset(); setSettings(next); setSetupReady(true); setHome(false);
     try { localStorage.setItem(SETUP_KEY, JSON.stringify(next)); } catch { setStorageError(true); }
   }}/>;
+  const recordWarning = archiveError && <SystemNotice kind="storage" onRetry={()=>persistRecord(...archiveError)}>
+    {ko?'대전 기록을 저장하지 못했어요.':'Could not save match history.'}
+  </SystemNotice>;
   return <div inert={entering} className={`app-shell ${started?'is-playing':''} ${entering?'match-entering':''}`} data-ui-theme={started ? opponentCivilization(players, settings, game.turn()) : undefined}>
     {started && (loadouts?.w.piece==='sphinx' || loadouts?.b.piece==='sphinx') && <link rel="preload" as="image" href={sphinxHall}/>}
     {entering&&<VersusScene players={players} loadouts={loadouts} opening/>}
     <header className="site-header">
-      {practice ? <button className="practice-back" onClick={onExit}>← {ko ? '시연으로 돌아가기' : 'Back to demo'}</button> : <a href="/" className="brand" aria-label={translateUi("문명체스 홈")}><span className="brand-icon"><Crown size={25} /></span><span>{translateUi("문명체스")}<small>CIVILIZATION CHESS</small></span></a>}
+      {practice ? <button className="practice-back" onClick={onExit}><ArrowLeft size={22}/>{ko ? '시연으로 돌아가기' : 'Back to demo'}</button> : <a href="/" className="brand" aria-label={translateUi("문명체스 홈")}><span className="brand-icon"><Crown size={25} /></span><span>{translateUi("문명체스")}<small>CIVILIZATION CHESS</small></span></a>}
       {translateUi(settings.mode === 'online' && online.session && (started || (online.room?.joined && online.room.colorsChosen)) && <OnlineBanner ended={status.over} online={online} onLeave={()=>void leaveOnline()}/>)}
       <div className="header-right"><LanguageSwitch /><FullscreenButton/><span className="mode-label"><Swords size={15} /> {translateUi(setupReady || started ? modeLabel : '대전 준비')}</span><span className="version">ALPHA 0.3</span></div>
     </header>
@@ -588,9 +603,11 @@ function GameSession({online,practice,onReset,onExit}: {
             </>}
             {watching ? !placementOwner && <SpectatorSkills flipped={flipped} game={game} color={activeOwner} civilization={players[activeOwner]}
               name={getCivilization(players[activeOwner]).name} over={status.over} onInspect={setInspecting}/> : <>
+            {(!practice || game.loadouts[activeOwner].active !== "pending") && <>
             <span className="skill-rail-label">{translateUi("액티브")}</span>
             <ActiveButton civilization={players[activeOwner]} game={game} target={activeTarget} owner={activeOwner} onToggle={() => { setSelected(null); activeTarget.toggle(); }} />
-            <PieceSkillButtons flipped={flipped} onSelect={sq=>{setPieceMode('');setSelected(sq);}} civilization={players[activeOwner]} owner={activeOwner} game={game} square={selected} mode={pieceMode} enabled={humanTurn && !confirm && !promotion && !game.state.duel && !activeTarget.armed} onMode={mode => { setPieceMode(mode); setPieceCargo(mode === 'deploy' ? pieceInfo?.cargo[0] ?? '' : ''); }} />
+            </>}
+            {(!practice || game.loadouts[activeOwner].piece !== "pending") && <PieceSkillButtons flipped={flipped} onSelect={sq=>{setPieceMode('');setSelected(sq);}} civilization={players[activeOwner]} owner={activeOwner} game={game} square={selected} mode={pieceMode} enabled={humanTurn && !confirm && !promotion && !game.state.duel && !activeTarget.armed} onMode={mode => { setPieceMode(mode); setPieceCargo(mode === 'deploy' ? pieceInfo?.cargo[0] ?? '' : ''); }} />}
             </>}
           </aside>)}
           <EvaluationBar analysis={analysis} ply={practice ? 0 : history.length} players={players} game={game} revision={revision} resigned={resigned} flipped={flipped} viewer={settings.mode === 'local' ? game.turn() : settings.humanColor} />
@@ -603,7 +620,7 @@ function GameSession({online,practice,onReset,onExit}: {
                 const markerNote = abilityNote.split(' · ').filter(note => !note.startsWith('성화 ') && !note.startsWith('영광 ') && !note.startsWith('재사용 ') && !note.startsWith('심판 ') && !note.startsWith('탑승 ') && !['행동불가', '무장해제', '매혹', '추가 목숨', '사막', '피라미드', '도로', '포위망'].includes(note)).join(' · ');
                 const cooldownUnit = game instanceof AbilityGame ? game.unit(square) : undefined;
                 const checked = piece?.type === 'k' && piece.color === game.turn() && game.isCheck();
-                return <button key={square} type="button" data-square={square} data-queued={queued?.from===square||queued?.to===square}
+                return <button key={square} type="button" data-square={square} data-practice-hint={guide.marked && !fogged && guide.squares.includes(square) || undefined} data-queued={queued?.from===square||queued?.to===square}
                   className={`square ${placementArea.includes(square) ? 'placement-preview' : ''} ${flameChoices.some(a=>a.to===square) ? 'vesta-choice' : activeTarget.valid.has(square) ? 'active-target' : ''} ${activeTarget.chosen.has(square) ? 'judgment-chosen' : ''} ${activeTarget.area.includes(square) ? 'active-area' : ''} ${(file.charCodeAt(0) - 97 + rank) % 2 === 1 ? 'dark' : 'light'} ${selected === square ? 'selected' : ''} ${highlightsSquare(lastMove, square) ? 'last-move' : ''} ${checked ? 'in-check' : ''} ${piece?.color === game.turn() && humanTurn ? 'can-drag' : ''} ${dragVisual?.from === square ? 'drag-origin' : ''} ${dragVisual?.over === square ? 'drop-target' : ''}`}
                   title={translateUi(abilityNote || undefined)} aria-label={translateUi(`${square}${fogged ? ' 시야 제한' : piece ? ` ${colorNames[piece.color]} ${pieceNames[piece.type]}` : ' 빈 칸'}${possible ? ' 이동 가능' : ''}${checked ? ' 체크' : ''}`)}
                   aria-pressed={placementOwner ? placementSquare===square : selected===square} disabled={placementOwner ? !canPlace : (!humanTurn&&!queueing) || (game instanceof AbilityGame && !!game.state.duel)}
@@ -705,7 +722,7 @@ function GameSession({online,practice,onReset,onExit}: {
                   action={inDuel ? 'duel' : promotion ? 'promotion' : activeTarget.armed || pieceMode ? 'skill' :
                     game instanceof AbilityGame && (game.state.extraAction || game.state.vestaBonus) ? 'bonus' : null}
                   queued={queued?.to ? queued.from+' → '+queued.to : undefined}
-                  onNew={()=>setConfirm('new')}/>}
+                  onNew={practice ? undefined : ()=>setConfirm('new')}/>}
             {reviewPly===null && <>
               {(!!flameChoices.length || flameBonus) && <SkillGuide
                 card={skills[players[activeOwner]].active.find(card=>card.id==='vesta')}
@@ -718,29 +735,30 @@ function GameSession({online,practice,onReset,onExit}: {
               {translateUi(!watching && game instanceof AbilityGame && <ActiveGuide flipped={flipped} game={game} target={activeTarget} players={players} />)}
               {translateUi(game instanceof AbilityGame && selected && !activeTarget.armed && <PieceSkillGuide game={game} square={selected} players={players} mode={pieceMode} cargo={pieceCargo} onCargo={setPieceCargo} onCancel={()=>{setPieceMode('');setPieceCargo('');}} />)}
             </>}
-            {practice && <section className="practice-note">
-              <strong>{translateUi(practice.skill.name)}</strong>
-              <p>{translateUi(practice.skill.description)}</p>
-              {!history.length && openings[practice.skill.id] && <small>{ko?'추천':'Try'} · {openings[practice.skill.id]}</small>}
-            </section>}
+            {practice && reviewPly===null && <PracticeGuide practice={practice} guide={guide} flipped={flipped}/>}
+            {recordWarning}
+            {storageError && !practice && settings.mode!=='online' && <SystemNotice kind="storage" onRetry={()=>retrySave(n=>n+1)}>
+              {ko?'자동 저장 실패. 새로고침하면 대전이 사라질 수 있어요.':'Autosave failed. Reloading may lose this match.'}
+            </SystemNotice>}
+            {!practice && settings.mode!=='online' && <RecoveryNotice failed={storageError}>
+              {ko?'자동 저장이 다시 작동합니다.':'Autosave restored.'}
+            </RecoveryNotice>}
             <MatchHistory completedTurns={game.moveNumber()-1} panelRef={setHistoryPanel} drawControl={!watching&&!practice&&!status.over&&!placementOwner&&!(game instanceof AbilityGame&&game.state.duel)&&
               <button className="draw-button" disabled={!!quiz||!!online.room?.quiz||online.busy||reviewPly!==null||(settings.mode==='ai'&&!humanTurn)}
                 onClick={()=>onlineOffer?answerDraw(false):setDraw('offer')}>{onlineOffer?(ko?'제안 취소':'Cancel'):(ko?'무승부 제안':'Draw')}</button>} onAnalyze={analyze} spectator={watching ? {paused:suspended, toggle:()=>{setReviewPly(null);setPaused(!suspended);}} : undefined} practiceControls={practice ? <>
-              <button onClick={onReset}><RotateCcw size={20}/>{ko?'초기화':'Reset'}</button>
-              <button onClick={onExit}>{ko?'시연으로':'Back to demo'}</button>
+              <button className="practice-reset" onClick={onReset}><RotateCcw size={22}/>{ko?'초기화':'Reset'}</button>
+              <button className="practice-return" onClick={onExit}><Clapperboard size={22}/>{ko?'시연으로':'Back to demo'}</button>
             </> : undefined} onAction={setConfirm} moves={history} players={players} listRef={historyRef} onReview={ply=>{setSelected(null);setPieceMode('');activeTarget.cancel();setReviewPly(ply);}} reviewPly={reviewPly} onLive={()=>setReviewPly(null)} onFlip={()=>setFlipped(value=>!value)} live={!status.over} waiting={watching && paused ? (ko?'관전 일시정지':'Paused') : watching && placementOwner ? (ko?'AI 배치 중':'AI placing pieces') : placementOwner ? '먼저 시작 준비를 완료하세요.' : aiTurn ? 'AI가 첫 수를 고르고 있어요.' : '체스판에서 기물을 움직여 보세요.'}/>
             {translateUi(game instanceof AbilityGame && <AbilityPanel compact game={game} players={players} enabled={humanTurn && !confirm} onAction={performAbility} onUndo={watching || settings.mode === 'online' ? undefined : undo} undoEnabled={reviewPly===null && started && !confirm && canUndoTurn(game, settings)} undoLabel={settings.mode === 'ai' ? '내 차례로 무르기' : '한 수 무르기'} />)}
 
           </>
-          {archiveError && <p role="alert" className="storage-warning">{ko?'대전 기록을 저장하지 못했어요.':'Could not save match history.'}</p>}
-          {translateUi(storageError && <p role="alert" className="storage-warning">{translateUi("자동 저장을 사용할 수 없습니다. 새로고침하면 대전이 사라질 수 있습니다.")}</p>)}
         </aside>
       </div>
       </>)}
       <footer><span>{translateUi("문명체스")}</span><span>{translateUi("같은 체스판, 서로 다른 문명의 시작.")}</span><span>{translateUi((watching ? 'AI VS AI' : settings.mode === 'online' ? 'ONLINE PVP' : settings.mode === 'ai' ? 'VS AI' : 'LOCAL PLAY') + (game instanceof AbilityGame && game.state.clocks ? ' · TIMED' : ' · NO TIMER'))}</span></footer>
     </main>
     {analyzing && analyze && <GameAnalysis analysis={analysis} game={game} players={players} flipped={flipped} onClose={()=>setAnalyzing(false)}/>}
-    {translateUi(!practice && started && status.over && <VictoryScene loadouts={loadouts} actions={history.length} completed={game.moveNumber()-1} perspective={settings.mode==='ai'||settings.mode==='online'?settings.humanColor:undefined} delay={resigned?0:lastMove?.captured==='k'?860:lastMove?.promotion?710:lastMove?.captured?420:0} onAnalyze={analyze} winner={status.kind === 'draw' ? null : resigned ? opposite(resigned) : game instanceof AbilityGame && game.winner() || opposite(game.turn())} players={players} detail={status.detail} onNew={() => setConfirm('new')} />)}
+    {translateUi(!practice && started && status.over && <VictoryScene notice={recordWarning} loadouts={loadouts} actions={history.length} completed={game.moveNumber()-1} perspective={settings.mode==='ai'||settings.mode==='online'?settings.humanColor:undefined} delay={resigned?0:lastMove?.captured==='k'?860:lastMove?.promotion?710:lastMove?.captured?420:0} onAnalyze={analyze} winner={status.kind === 'draw' ? null : resigned ? opposite(resigned) : game instanceof AbilityGame && game.winner() || opposite(game.turn())} players={players} detail={status.detail} onNew={() => setConfirm('new')} />)}
     {translateUi(dragVisual && <div className="drag-layer" aria-hidden="true"><div className="drag-piece" style={{ left: dragVisual.x, top: dragVisual.y, width: dragVisual.size, height: dragVisual.size }}><Piece type={dragVisual.type} color={dragVisual.color} civilization={players[dragVisual.color]} revived={game instanceof AbilityGame ? game.unit(dragVisual.from)?.revived : undefined} lives={game instanceof AbilityGame ? game.unit(dragVisual.from)?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[dragVisual.color].piece : undefined} /></div></div>)}
     {translateUi(settings.mode === 'online' && <OnlineQuiz online={online}/>)}
     {translateUi(quiz && <SphinxChallenge onResolve={correct => performAbility({ ...quiz, quiz: correct })} />)}

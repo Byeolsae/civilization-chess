@@ -13,7 +13,7 @@ type Props = {
   action: 'duel' | 'promotion' | 'skill' | 'bonus' | null;
   queued?: string;
   reviewing: boolean;
-  onNew: () => void;
+  onNew?: () => void;
 };
 
 export default function TurnStatus({status,turn,color,ai,error,retry,online,placement,action,queued,reviewing,onNew}:Props) {
@@ -69,6 +69,6 @@ export default function TurnStatus({status,turn,color,ai,error,retry,online,plac
     </div>
     {hint && <div className="turn-note">{hint}</div>}
     {failed && <button className="secondary-button" onClick={retry}><RotateCcw size={18}/>{translateUi('AI 다시 시도')}</button>}
-    {status.over && <button className="primary-button" onClick={onNew}>{translateUi('새로운 대전 ')}<ArrowRight size={17}/></button>}
+    {status.over && onNew && <button className="primary-button" onClick={onNew}>{translateUi('새로운 대전 ')}<ArrowRight size={17}/></button>}
   </section>;
 }
