@@ -105,21 +105,21 @@ body:has(.app-shell.is-playing) .civilization-backdrop::after {
   background:#030b154d;
   border-color:var(--match-rule);
   font-size:16px;
-  grid-template-columns:42px 62px 1fr;
+  grid-template-columns:48px 66px 1fr;
 }
 .is-playing .side-panel .match-history-list {padding:6px 0}
 .is-playing .side-panel .match-history-entry {
   border-radius:0;
   padding:9px 20px;
   border-left-width:4px;
-  grid-template-columns:42px 62px 34px minmax(0,1fr) 14px;
+  grid-template-columns:48px 66px 36px minmax(0,1fr) auto 16px;
 }
 .is-playing .match-history-entry .history-index {font-size:17px}
 .is-playing .match-history-entry .history-action-icon .piece {width:32px;height:34px}
 .is-playing .history-action-icon .piece {filter:drop-shadow(0 0 1px #fff3d4)}
 .is-playing .side-panel .match-history-entry.is-latest {
   background:linear-gradient(90deg,#f1c67c30,#f1c67c09);
-  border-color:var(--match-gold);
+  border-left-color:var(--match-gold);
 }
 .is-playing .is-latest .history-notation {color:var(--match-gold)}
 .is-playing .match-history-empty > svg {width:66px;height:66px;color:var(--match-gold);opacity:.7}

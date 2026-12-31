@@ -125,7 +125,7 @@ export const abilityNames: Record<string, string> = {
 };
 
 // Separate variant rules; chess.js remains the board renderer and standard-game engine.
-type RecordedMove = Move & { targetSquares?: Square[] };
+export type RecordedMove = Move & { targetSquares?: Square[]; historySkill?: string; capturedColor?: Color };
 
 export function highlightsSquare(move: RecordedMove | undefined, square: Square) {
   if (!move) return false;
@@ -1076,6 +1076,7 @@ export class AbilityGame extends Chess {
       unit.type.toUpperCase() + (unit.square ?? unit.id.slice(2))
     ).join(" · ");
     return Object.assign(Object.create(Move.prototype), {
+      ...(a.skill && { historySkill: a.skill }),
       ...(targets && { targetSquares: targets.flatMap(unit => unit.square ? [unit.square] : []) }),
       color: this.turn(),
       from: a.from,
@@ -1455,6 +1456,7 @@ export class AbilityGame extends Chess {
       const { victim, pushes } = this.chargeFor(a);
       if (record) {
         record.captured = victim?.type;
+        record.capturedColor = victim?.owner;
         record.targetSquares = [a.from, a.to, ...(victim ? [victim.square!] : []), ...pushes.flatMap(t => [t.from,t.to])];
         record.san = [abilityNames.geobukseon + " " + a.from + "→" + a.to,
           ...(victim ? ["×" + victim.type.toUpperCase() + victim.square] : []),
