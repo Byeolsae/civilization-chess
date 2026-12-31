@@ -745,7 +745,7 @@ function GameSession({online,practice,onReset,onExit}: {
               {ko?'자동 저장 실패. 새로고침하면 대전이 사라질 수 있어요.':localize('Autosave failed. Reloading may lose this match.')}
             </SystemNotice>}
             {!practice && settings.mode!=='online' && <RecoveryNotice failed={storageError}>
-              {ko?'자동 저장이 다시 작동합니다.':localize('Autosave restored.')}
+              {ko?'자동 저장이 다시 작동합니다.':localize('Autosave is working again.')}
             </RecoveryNotice>}
             <MatchHistory completedTurns={game.moveNumber()-1} panelRef={setHistoryPanel} drawControl={!watching&&!practice&&!status.over&&!placementOwner&&!(game instanceof AbilityGame&&game.state.duel)&&
               <button className="draw-button" disabled={!!quiz||!!online.room?.quiz||online.busy||reviewPly!==null||(settings.mode==='ai'&&!humanTurn)}

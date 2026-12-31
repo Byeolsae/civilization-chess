@@ -4,7 +4,7 @@ import japanese from "../src/locales/ja.json";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { civilizationIntros } from '../src/civilizationIntros';
-import { localizedPair, moveCount, translate, translateUi, setLocale, getLocale } from '../src/i18n';
+import { formatMessage, formatScore, localizedPair, moveCount, translate, translateUi, setLocale, getLocale } from '../src/i18n';
 import { filterCivilizations } from '../src/civilizationFilters';
 import { skills } from '../src/draft';
 import { createSkillScenario } from '../src/skillScenarios';
@@ -88,4 +88,26 @@ test('every civilization introduction resolves in all four languages without fal
     assert.match(ja, /[ぁ-ん]/, id);
     assert.doesNotMatch(de + ja + intro.en, /[가-힣]/, id);
   }
+});
+
+test('dynamic messages preserve values, localize decimal scores and handle literal placeholders', () => {
+  const score = formatScore(125, 'de');
+  assert.equal(score, '1,25');
+  assert.equal(formatMessage('추천 수보다 약 {0}점 낮아요.', [score], 'de'), 'Etwa 1,25 Punkte schlechter als der empfohlene Zug.');
+  assert.equal(formatMessage('다음 후보보다 약 {0}점 앞선 수예요.', [formatScore(5, 'ja')], 'ja'), '次の候補手より約0.05点高い評価です。');
+  assert.equal(formatMessage('{0}분 + {1}초', [3, 0], 'ja'), '3分＋0秒');
+  assert.equal(formatMessage('{0}분 + {1}초', [3, 0], 'ko'), '3분 + 0초');
+  assert.equal(formatMessage('남은 대상 {0}개', [2], 'de'), 'Verbleibende Ziele: 2');
+  assert.equal(formatMessage('{0} 시연', ['g8 $& {0}'], 'de'), 'Demo · g8 $& {0}');
+});
+
+test('draw responses and piece prompts use chess terminology', () => {
+  assert.equal(translate('Accept', 'ja'), '承諾');
+  assert.equal(translate('Decline', 'de'), 'Ablehnen');
+  assert.equal(translate('재사용까지 1턴', 'en'), 'Cooldown: 1 turn');
+  assert.equal(translate('재사용까지 3턴', 'ja'), '再使用まであと3ターン');
+  assert.equal(translate('지금 사용 가능 · 1수 소모', 'de'), 'Bereit · Kostet einen Zug');
+  assert.equal(translate('글로벌 밴', 'ja'), '両陣営BAN');
+  assert.match(translate('8방향 최대 5칸 · 아군 관통, 첫 적에서 정지 · 사용 후 내 3개 턴 동안 재장전', 'ja'), /最大5マス/);
+  assert.match(translate('체크 중 사용 불가 · 적 킹 제외 · 비숍마다 2회', 'de'), /Zweimal pro Läufer/);
 });

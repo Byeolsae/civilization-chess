@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import { ArrowDownToLine, Swords, Zap } from 'lucide-react';
 import type { Skill } from './draft';
 import SkillSymbol from './SkillSymbol';
-import { localize, translateUi, useLocale } from './i18n';
+import { formatMessage, localize, translateUi, useLocale } from './i18n';
 import './skillDial.css';
 
 type DialProps = {
@@ -63,7 +63,7 @@ export default function SkillDial({card,name,status,hint,label,reference,passive
     {visible && card && <div role="tooltip" id={tipId} className="dial-tooltip">
       <div className="dial-tooltip-header">
         <span>{category}</span>
-        <span>{translateUi(status)}{cooldown>0 && (ko?' · '+chargingSquare+' '+cooldown+'턴 남음':' · '+chargingSquare+' '+cooldown+localize(' turns left'))}</span>
+        <span>{translateUi(status)}{cooldown>0 && <> · {chargingSquare} {cooldown === 1 ? translateUi('1턴 남음') : formatMessage('{0}턴 남음', [cooldown])}</>}</span>
       </div>
       <strong>{translateUi(card.name)}</strong>
       <p>{translateUi(card.description)}</p>

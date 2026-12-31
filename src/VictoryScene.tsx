@@ -41,7 +41,7 @@ export default function VictoryScene({ notice, winner, players, detail, onNew, o
   const sides = (['w','b'] as const).map(color=>{
     const id = players[color];
     const civ = civilizations.find(c=>c.id===id)!;
-    return {color,id,name:ko?civ.name:localize(civ.english),background:civilizationMedia[id]?.background};
+    return {color,id,name:translateUi(civ.name),background:civilizationMedia[id]?.background};
   });
   const headline = winner && !perspective ? (ko ? (winner==='w'?'백 승리':'흑 승리') : localize(winner==='w'?'White wins':'Black wins')) : title;
   useEffect(() => {

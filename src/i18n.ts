@@ -17,6 +17,21 @@ export function localize(text: string, language: Locale = locale): string {
   if (!Object.hasOwn(table,key)) return text;
   return text.replace(text.trim(), () => table[key]);
 }
+// Resolve the sentence before inserting display values. Values are never translated or parsed again.
+function interpolate(template: string, values: readonly (string | number)[]) {
+  return template.replace(/\{(\d+)\}/g, (token, index) => String(values[Number(index)] ?? token));
+}
+
+export function formatMessage(key: keyof typeof english, values: readonly (string | number)[], language: Locale = locale) {
+  return interpolate(language === 'ko' ? key : localize(english[key], language), values);
+}
+
+export function formatScore(centipawns: number, language: Locale = locale) {
+  return (centipawns / 100).toLocaleString(language, {
+    minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false,
+  });
+}
+
 export function localizedPair(pair: {ko:string; en:string}, language: Locale) {
   return language === 'ko' ? pair.ko : localize(pair.en,language);
 }

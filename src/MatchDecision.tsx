@@ -5,7 +5,7 @@ import type { Color } from 'chess.js';
 import { civilizations, type Players } from './game';
 import { civilizationMedia } from './civilizationMedia';
 import CivilizationIcon from './CivilizationIcon';
-import { localize, translateUi, useLocale } from './i18n';
+import { formatMessage, localize, translateUi, useLocale } from './i18n';
 import './matchDecision.css';
 
 type Restart = 'skills' | 'repeat' | 'setup';
@@ -24,7 +24,7 @@ export default function MatchDecision({kind,players,resigning,over,hasSkills,onl
     {id:'skills',icon:Layers,title:t('스킬 다시 선택','Choose new skills'),
       detail:t('문명과 진영을 유지하고 스킬을 다시 고릅니다.','Keep both civilizations and colors, then pick skills again.')},
     {id:'repeat',icon:RotateCcw,title:t('같은 조합으로 재대전','Play the same matchup'),
-      detail:t('문명과 스킬을 유지하고 시작 배치부터 진행합니다.','Keep civilizations and skills. Start from deployment.')},
+      detail:t('문명과 스킬을 유지하고 시작 배치부터 진행합니다.','Keep both civilizations and skills. Start again from the initial setup.')},
     {id:'setup',icon:SlidersHorizontal,title:t('대전 다시 설정','New match setup'),
       detail:online?t('현재 방을 나가 대전을 다시 설정합니다.','Leave the room and return to setup.'):t('대전 방식과 규칙부터 새로 정합니다.','Choose the mode and rules again.')},
   ] as const;
@@ -83,7 +83,7 @@ function DecisionDialog({kind,players,resigning,requester,locked,onClose,childre
         return <div className="decision-side" key={side} data-lost={lost}>
           {art && <img className="decision-art" src={art} alt=""/>}
           <CivilizationIcon civilization={id} color={side} size={88}/>
-          <strong>{ko?civ.name:localize(civ.english)}</strong>
+          <strong>{translateUi(civ.name)}</strong>
           <span>{side==='w'?t('백','White'):t('흑','Black')}{resign && (lost?t(' · 패배',' · Defeat'):t(' · 승리',' · Victory'))}{side===requester && (kind==='draw'?t(' · 제안',' · Offered'):t(' · 요청',' · Requested'))}</span>
         </div>;
       })}
@@ -111,7 +111,7 @@ export function MatchOffer({mode,players,requester,keepSkills,blocked,error,onCl
       t('상대가 수락하면 무승부로 대전이 끝납니다.','If accepted, the match ends in a draw.'),
       t('돌아가기','Back'),t('제안','Offer')],
     'draw-reply': [t('무승부를 수락할까요?','Accept a draw?'),
-      t(responder+'이 수락하면 무승부로 대전이 끝납니다.', localize('If {0} accepts, the match ends in a draw.').replace('{0}',responder)),
+      formatMessage('{0}이 수락하면 무승부로 대전이 끝납니다.', [responder]),
       t('거절','Decline'),t('수락','Accept')],
     rejected: [t('AI가 무승부를 거절했습니다','AI declined the draw'),
       t('현재 위치에서 대전을 이어갑니다.','Play continues from this position.'),t('계속 두기','Keep playing')],

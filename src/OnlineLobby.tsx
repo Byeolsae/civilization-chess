@@ -4,7 +4,7 @@ import { civilizationMedia } from './civilizationMedia';
 import RuleOptions from './RuleOptions';
 import {standard} from './matchRules';
 import { SphinxRiddle } from './SphinxRiddle';
-import { localize, translateUi, useLocale } from './i18n';
+import { formatMessage, localize, translateUi, useLocale } from './i18n';
 import { useEffect,useState } from 'react';
 import type { OnlineController } from './useOnlineRoom';
 import './online.css';
@@ -63,7 +63,7 @@ function RoomInvite({id}:{id:string}){
         {t('방 코드','Room code')} <b>{id}</b>{copied===id?<Check/>:<Copy/>}
       </button>
       <button onClick={()=>copy(link.href)}><Link2/>{translateUi(copied===link.href?'초대 링크 복사됨':'초대 링크 복사')}</button>
-      {fallback && <input key={fallback} readOnly autoFocus aria-label={t('복사할 초대 정보','Invitation to copy')} value={fallback} onBlur={()=>setFallback('')} onFocus={e=>e.target.select()} onClick={e=>e.currentTarget.select()}/>}
+      {fallback && <input key={fallback} readOnly autoFocus aria-label={t('복사할 초대 정보','Copy invitation details')} value={fallback} onBlur={()=>setFallback('')} onFocus={e=>e.target.select()} onClick={e=>e.currentTarget.select()}/>}
     </div>;
 }
 
@@ -91,7 +91,7 @@ export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:Online
       <button className="room-exit" disabled={busy||!connected} onClick={onLeave}>{translateUi('기권하고 나가기')}</button>
     </div> : <>
       <span className="room-side"><i data-side={session.color}/>{session.color==='w'?t('나 · 백','You · White'):t('나 · 흑','You · Black')}</span>
-      <span><Clock3/>{rules.minutes?rules.minutes+(ko?'분 + ':localize(' min + '))+rules.increment+(ko?'초':localize('s')):translateUi('무제한')}</span>
+      <span><Clock3/>{rules.minutes?formatMessage('{0}분 + {1}초', [rules.minutes, rules.increment]):translateUi('무제한')}</span>
       <span>{draft}</span>
       <button className="room-exit" disabled={busy} onClick={()=>active?setConfirming(true):onLeave()}>
         <LogOut/>{translateUi(active?'기권하고 나가기':'나가기')}
@@ -160,7 +160,7 @@ export function OnlineWaitingRoom({online,onLeave}:{online:OnlineController;onLe
           <Swords/>
           <h2>{!room?t('대기실 연결 중…','Connecting…'):room.colorsChosen?t('상대 입장 대기 중','Waiting for opponent'):t('방장 선택 중','Waiting for the host')}</h2>
           {room?.colorsChosen && <strong>
-            {assigned.minutes?assigned.minutes+' + '+assigned.increment:translateUi('무제한')} · {translateUi(assigned.draft==='ban'?(assigned.banScope==='global'?'글로벌 밴':'상대만 밴'):assigned.draft==='random'?'전체 랜덤':'자유 선택')}
+            {assigned.minutes?formatMessage('{0}분 + {1}초', [assigned.minutes, assigned.increment]):translateUi('무제한')} · {translateUi(assigned.draft==='ban'?(assigned.banScope==='global'?'글로벌 밴':'상대만 밴'):assigned.draft==='random'?'전체 랜덤':'자유 선택')}
             {assigned.draft==='ban'&&' × '+(assigned.banCount??1)}
           </strong>}
           {room && <p>{room.colorsChosen?t('초대 링크나 방 코드를 공유하세요. 상대가 입장하면 자동으로 시작합니다.','Share the invite link or room code. Play starts when your opponent joins.'):t('방장이 진영과 규칙을 확정하면 자동으로 시작합니다.','Play starts once the host confirms the sides and rules.')}</p>}

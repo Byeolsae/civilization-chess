@@ -1,4 +1,4 @@
-import { localize, translateUi, useLocale } from './i18n';
+import { formatMessage, localize, translateUi, useLocale } from './i18n';
 import { SkillGuide, GuidePieces } from './SkillGuide';
 import { skills } from './draft';
 import SkillDial from './SkillDial';
@@ -40,7 +40,7 @@ export function ActiveGuide({game,target,players,flipped}:{flipped:boolean;game:
     set:t('모래 지대의 중심이 될 빈 칸을 선택하세요.','Select the empty center of the sand zone.'),
   };
   const total=skill==='anubis'?2:skill==='hades'?3:0;
-  const current=total? [t('대상 선택','Targets'),graves.length+' / '+total,t('남은 대상 '+(total-graves.length)+'개',(total-graves.length)+' left')].join(' · ')
+  const current=total? [t('대상 선택','Targets'),graves.length+' / '+total,formatMessage('남은 대상 {0}개', [total - graves.length])].join(' · ')
     :skill==='osiris'?graves.length?t('2 / 2 · 부활 위치','2 / 2 · Destination'):t('1 / 2 · 기물 선택','1 / 2 · Piece')
     :direction!==undefined?['→','←','↑','↓'][direction]+' '+t(['오른쪽','왼쪽','위쪽','아래쪽'][direction],['Right','Left','Up','Down'][direction])
     :t('대상 지정 중','Targeting');

@@ -3,7 +3,7 @@ import type { Civilization } from './civilizations';
 import { civilizations } from './civilizations';
 import { civilizationIntros } from './civilizationIntros';
 import { categories, skills, type Skill } from './draft';
-import { translateUi as t, useLocale, localize, localizedPair } from './i18n';
+import { formatMessage, translateUi as t, useLocale, localize, localizedPair } from './i18n';
 import CivilizationIcon, { hasCivilizationIcon } from './CivilizationIcon';
 import CivilizationProgress from './CivilizationProgressDisplay';
 import SkillDemo from './LazySkillDemo';
@@ -34,7 +34,7 @@ export default function CivilizationDetail({civilization, developerMode, tab, on
       </div>
       {developerMode&&<CivilizationProgress civilization={civilization}/>}
     </header>
-    {tab==='skills'&&demo&&<section className="civilization-demo-beside" aria-label={text(`${demo.name} 시연`,`${t(demo.name)} demo`)}>
+    {tab==='skills'&&demo&&<section className="civilization-demo-beside" aria-label={formatMessage('{0} 시연', [t(demo.name)])}>
       <div className="civilization-demo-context"><strong>{t(demo.name)}</strong></div>
       <FittedDemo key={`${civilization}-${demo.id}`}>
         <SkillDemo key={`${civilization}-${demo.id}`} skill={demo} civilization={civilization} color="w" onClose={()=>onDemo(null)}/>

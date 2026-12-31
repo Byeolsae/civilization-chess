@@ -6,7 +6,7 @@ import CivilizationIcon from './CivilizationIcon';
 import type { Chess } from 'chess.js';
 import type { LiveAnalysis } from './liveAnalysis';
 import type { Players } from './game';
-import { localize, translateUi as t, useLocale } from './i18n';
+import { formatMessage, formatScore, moveCount, localize, translateUi as t, useLocale } from './i18n';
 import MatchReview from './MatchReview';
 import type { Grade } from './moveAnalysis';
 import './gameAnalysis.css';
@@ -73,19 +73,19 @@ export default function GameAnalysis({analysis,game,players,flipped,onClose}: {
   const score = results[cursor]?.white;
   const lead = score == null ? '…' : score === 0 ? text('균형','Equal') :
     (score>0 ? text('백','White') : text('흑','Black')) +
-    (Math.abs(score)>50000 ? text(' 승세',' winning') : ' +'+(Math.abs(score)/100).toFixed(2));
+    (Math.abs(score)>50000 ? text(' 승세',' winning') : ' +'+formatScore(Math.abs(score)));
   const chartIndex = (el:HTMLElement,clientX:number)=>{
     const rect=el.getBoundingClientRect();
     return Math.max(0,Math.min(moves.length-1,Math.round((clientX-rect.left)*moves.length/rect.width)-1));
   };
-  const reason = current && (current.grade==='forced' ? text('가능한 행동이 하나뿐이었어요.','There was only one legal action.')
+  const reason = current && (current.grade==='forced' ? text('가능한 행동이 하나뿐이었어요.','This was the only legal move.')
     : current.mate && current.loss===0 ? text('승리를 확정한 수예요.','This move secured the win.')
     : current.grade==='brilliant' ? current.gap>50000
       ? text('검토한 후보 중 유일하게 승리로 이어지는 수예요.','Only this line led to a win in the search.')
-      : text(`다음 후보보다 약 ${(current.gap/100).toFixed(2)}점 앞선 수예요.`,`About ${(current.gap/100).toFixed(2)} points ahead of the next candidate.`)
+      : formatMessage('다음 후보보다 약 {0}점 앞선 수예요.', [formatScore(current.gap)])
     : current.loss===0 ? text('검토한 후보 중 가장 높은 평가를 받았어요.','This was a top choice among the moves examined.')
     : current.loss>50000 ? text('추천 수와 비교하면 승패가 달라질 수 있어요.','The alternative changes the projected outcome.')
-    : text(`추천 수보다 약 ${(current.loss/100).toFixed(2)}점 낮아요.`,`About ${(current.loss/100).toFixed(2)} points below the suggestion.`));
+    : formatMessage('추천 수보다 약 {0}점 낮아요.', [formatScore(current.loss)]));
 
   return <dialog ref={dialog} className="game-analysis" aria-labelledby="analysis-title"
     onCancel={e=>{e.preventDefault();onClose();}}
@@ -154,13 +154,13 @@ export default function GameAnalysis({analysis,game,players,flipped,onClose}: {
             <h3 style={{color:grade[3]}}><i style={{background:grade[3]}}>{grade[0]}</i>{label(current.grade)}</h3>
             <p>{reason}</p>
             {current.continuation.length>0 && <p>{text('예상 진행','Likely line')} · {current.continuation.map(san=>t(san)).join(' → ')}</p>}
-            {current.limited && <p>{text('대상이 많은 스킬은 일부 후보만 검토했어요.','Some skill targets were sampled.')}</p>}
+            {current.limited && <p>{text('대상이 많은 스킬은 일부 후보만 검토했어요.','The analysis considered only a sample of targets for some skills.')}</p>}
             {current.loss>0 && <button aria-pressed={preview} onClick={()=>setPreview(!preview)}>
               {preview?text('실전 수로 돌아가기','Show played move'):text('추천 수 보기','Try suggestion')+' · '+t(current.best)}
             </button>}
           </> : <p>{failed?text('이 수를 분석하지 못했어요.','Analysis unavailable.'):text('분석을 기다리고 있어요.','Waiting for analysis…')}</p>}
         </div>
-        <h3><ScrollText/>{text('대전 기록','Move list')}<small>{index+1} / {moves.length}{ko?'수':localize(' plies')}</small></h3>
+        <h3><ScrollText/>{text('대전 기록','Move list')}<small>{index+1} / {moveCount(moves.length)}</small></h3>
         <div className="analysis-list" ref={rows}>
           {moves.map((move,i)=>{
             const key=results[i]?.grade;
