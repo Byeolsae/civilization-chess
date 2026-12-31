@@ -1,3 +1,4 @@
+import ReviewTimeline from './ReviewTimeline';
 import PracticeGuide, { usePracticeGuide } from './PracticeGuide';
 import SystemNotice, { RecoveryNotice } from './SystemNotice';
 import TurnStatus from './TurnStatus';
@@ -532,6 +533,7 @@ function GameSession({online,practice,onReset,onExit}: {
     if (online.connected && online.room?.joined && online.room.variant && !online.room.resigned && !status.over) {if(!await online.send({kind:'resign'}))return;}
     reset();
   }
+  const exitReview = useCallback(()=>setReviewPly(null),[]);
   function playerBar(color: Color) {
     const civ = getCivilization(players[color]);
     const ordinaryGraves = game instanceof AbilityGame ? game.graves(opposite(color)).filter(p=>!p.sealed) : [];
@@ -582,7 +584,9 @@ function GameSession({online,practice,onReset,onExit}: {
 
       <div className="game-layout">
         <section className={`board-section ${reviewPly!==null?'is-reviewing':''}`} aria-label={translateUi("체스 대전")}>
-          {reviewPly!==null?<MatchReview game={game} players={players} initialPly={reviewPly} flipped={flipped} viewer={settings.mode==='local'?game.turn():settings.humanColor}/>:<>
+          {reviewPly!==null?<><MatchReview inMatch game={game} players={players} initialPly={reviewPly} flipped={flipped} viewer={settings.mode==='local'?game.turn():settings.humanColor}/>
+            {!watching && <ReviewTimeline ply={reviewPly} total={history.length} seek={setReviewPly} exit={exitReview} live={!status.over && !practice}/>}
+          </>:<>
           {translateUi(playerBar(topColor))}
           <div className={`board-with-evaluation ${game instanceof AbilityGame ? 'board-with-active' : ''}`}>
           {translateUi(game instanceof AbilityGame && <aside className="skill-rail" data-civilization={players[activeOwner]} aria-label={translateUi("문명과 기물 능력")}>
@@ -723,6 +727,14 @@ function GameSession({online,practice,onReset,onExit}: {
                     game instanceof AbilityGame && (game.state.extraAction || game.state.vestaBonus) ? 'bonus' : null}
                   queued={queued?.to ? queued.from+' → '+queued.to : undefined}
                   onNew={practice ? undefined : ()=>setConfirm('new')}/>}
+            {reviewPly!==null && !watching && !status.over && !practice && <div className="review-live">
+              {game instanceof AbilityGame && game.state.clocks ? <>
+                {(['w','b'] as const).map(color=><div key={color}>
+                  {translateUi(colorNames[color])}
+                  <MatchClock ms={game.state.clocks![color]} color={color} increment={0} running={!inDuel && game.turn()===color}/>
+                </div>)}
+              </> : <span>{ko?'복기 중에도 실전은 계속됩니다.':'The match continues during review.'}</span>}
+            </div>}
             {reviewPly===null && <>
               {(!!flameChoices.length || flameBonus) && <SkillGuide
                 card={skills[players[activeOwner]].active.find(card=>card.id==='vesta')}
@@ -748,7 +760,7 @@ function GameSession({online,practice,onReset,onExit}: {
                 onClick={()=>onlineOffer?answerDraw(false):setDraw('offer')}>{onlineOffer?(ko?'제안 취소':'Cancel'):(ko?'무승부 제안':'Draw')}</button>} onAnalyze={analyze} spectator={watching ? {paused:suspended, toggle:()=>{setReviewPly(null);setPaused(!suspended);}} : undefined} practiceControls={practice ? <>
               <button className="practice-reset" onClick={onReset}><RotateCcw size={22}/>{ko?'초기화':'Reset'}</button>
               <button className="practice-return" onClick={onExit}><Clapperboard size={22}/>{ko?'시연으로':'Back to demo'}</button>
-            </> : undefined} onAction={setConfirm} moves={history} players={players} listRef={historyRef} onReview={ply=>{setSelected(null);setPieceMode('');activeTarget.cancel();setReviewPly(ply);}} reviewPly={reviewPly} onLive={()=>setReviewPly(null)} onFlip={()=>setFlipped(value=>!value)} live={!status.over} waiting={watching && paused ? (ko?'관전 일시정지':'Paused') : watching && placementOwner ? (ko?'AI 배치 중':'AI placing pieces') : placementOwner ? '먼저 시작 준비를 완료하세요.' : aiTurn ? 'AI가 첫 수를 고르고 있어요.' : '체스판에서 기물을 움직여 보세요.'}/>
+            </> : undefined} onAction={setConfirm} moves={history} players={players} listRef={historyRef} onReview={ply=>{setSelected(null);setPieceMode('');activeTarget.cancel();setReviewPly(ply);}} reviewPly={reviewPly} onLive={exitReview} onFlip={()=>setFlipped(value=>!value)} live={!status.over} waiting={watching && paused ? (ko?'관전 일시정지':'Paused') : watching && placementOwner ? (ko?'AI 배치 중':'AI placing pieces') : placementOwner ? '먼저 시작 준비를 완료하세요.' : aiTurn ? 'AI가 첫 수를 고르고 있어요.' : '체스판에서 기물을 움직여 보세요.'}/>
             {translateUi(game instanceof AbilityGame && <AbilityPanel compact game={game} players={players} enabled={humanTurn && !confirm} onAction={performAbility} onUndo={watching || settings.mode === 'online' ? undefined : undo} undoEnabled={reviewPly===null && started && !confirm && canUndoTurn(game, settings)} undoLabel={settings.mode === 'ai' ? '내 차례로 무르기' : '한 수 무르기'} />)}
 
           </>

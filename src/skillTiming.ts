@@ -68,6 +68,7 @@ export const TROJAN_READY_MS = TROJAN_ARRIVAL_MS + 230;
 // Allow visual feedback to finish before a local flip or an untimed AI reply.
 export function greekActionDuration(game:AbilityGame,ply:number){
   const {before,action}=game.analysisStep(ply);
+  if(action.quiz===false)return action.skill==="ballista" ? BALLISTA_EFFECT_MS+120 : SPHINX_HIT_MS+900;
   if(action.skill==="trojan" || action.skill==="deploy")return TROJAN_READY_MS;
   if(action.skill==="hades")return HADES_EFFECT_MS+200;
   if(action.skill==="poseidon")return POSEIDON_EFFECT_MS+120;

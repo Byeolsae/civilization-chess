@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AbilityGame } from '../src/AbilityGame';
+import { greekActionDuration } from '../src/skillTiming';
 import { boardPoint, impactPoint, skillEffects } from '../src/skillEffectEvents';
 const none = { passive: 'pending', active: 'pending', piece: 'pending' };
 test('Praetorian stops a bolt at the raised shield on either board orientation', () => {
@@ -128,7 +129,13 @@ test('Sphinx deflects from the attack direction only after an incorrect answer',
     const attack = game.actions().find(a=>a.from==='a1' && a.to==='a4' && (ranged ? a.skill==='ballista' : a.kind==='move'));
     assert.ok(attack);
     const action = {...attack,quiz};
-    game.perform(action);
+    const move = game.perform(action);
+    assert.equal(move.san.includes('수수께끼 방어'), !quiz);
+    if (!quiz) {
+      assert.equal(move.captured, undefined);
+      assert.doesNotMatch(move.san, /×/);
+      assert.ok(greekActionDuration(game,0) >= (ranged ? 1810 : 1150));
+    }
     const effects = skillEffects(action,before,game.state);
     const ward = effects.find(e=>e.skill==='sphinx');
     assert.equal(!!ward,!quiz);

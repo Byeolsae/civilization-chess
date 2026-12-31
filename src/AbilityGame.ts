@@ -1154,6 +1154,11 @@ export class AbilityGame extends Chess {
       if (action.skill !== "geobukseon" && victim && this.state.pieces[victim.id].square) {
         move.captured = undefined;
         if (action.kind === "move") move.flags = "s";
+        if (action.quiz === false && victim.type === "n" && this.has(victim.owner, "sphinx")) {
+          move.promotion = undefined;
+          move.san = (action.skill === "ballista" ? "발리스타 · " : "") +
+            action.from + "→" + action.to + " · 수수께끼 방어";
+        }
       }
       this.state.ply++;
       if (!this.state.duel) {

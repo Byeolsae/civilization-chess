@@ -1,0 +1,35 @@
+.review-timeline {
+  grid-row:4;display:flex;align-items:center;gap:12px;
+  min-height:46px;margin:4px 0 0 35px;border-top:1px solid var(--match-rule);
+  color:var(--match-gold);font-size:18px;white-space:nowrap;
+}
+.has-abilities+.review-timeline {margin-left:118px}
+.review-timeline span {font-variant-numeric:tabular-nums;color:#e3e8ec;min-width:76px;text-align:center}
+.review-timeline button {
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  min-width:38px;min-height:38px;padding:0;border:none;color:#fce5b5;background:transparent;
+  font:inherit;cursor:pointer;
+}
+.review-timeline button:disabled {opacity:.35;cursor:default}
+.review-timeline button:hover:enabled {color:white}
+.review-timeline input {flex:1;min-width:0;height:26px;accent-color:var(--match-gold);cursor:pointer}
+.review-timeline .review-return {
+  min-width:192px;padding:0 16px;background:var(--match-gold);color:#142237;font-weight:700;
+}
+.review-timeline .review-return:hover:enabled {color:#142237;background:#ffeac2}
+.review-timeline .review-return b {font-weight:500;font-size:16px}
+.is-reviewing .review-player {min-width:0;padding-inline:0;gap:12px}
+.is-reviewing .review-player small {white-space:nowrap}
+.is-reviewing .review-player .review-move {overflow:hidden;text-overflow:ellipsis}
+.review-live {
+  display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--match-rule);
+  padding:10px 22px;gap:10px;background:#08121f70;color:#e7d4b0;font-size:17px;
+}
+.review-live>div {display:flex;align-items:center;gap:8px;font-weight:650}
+.review-live .match-clock {display:flex;align-items:center;position:relative;gap:6px;color:#c3cfda;padding:5px 0}
+.review-live .match-clock strong {font-size:24px}
+.review-live .match-clock svg {width:23px;height:23px}
+.review-live .match-clock[data-running=true] {color:var(--match-gold)}
+.review-live .match-clock[data-low=true] {color:#ffa392}
+.match-history[data-review=true] .match-history-entry[aria-current=step]~button {opacity:.65}
+.match-history[data-review=true] .match-history-entry:hover {opacity:1}

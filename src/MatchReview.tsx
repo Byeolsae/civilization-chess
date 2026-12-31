@@ -1,3 +1,4 @@
+import { moveLabel } from './turnNotation';
 import { PyramidBorders } from './WorldEffects';
 import DuelArena from './DuelArena';
 import { translateUi, useLocale } from './i18n';
@@ -12,7 +13,8 @@ import Piece from './Piece';
 import { PieceStatusEffects } from './StatusEffects';
 import './matchReview.css';
 
-export default function MatchReview({ game, players, initialPly, flipped, viewer, analysis }: {
+export default function MatchReview({ game, players, initialPly, flipped, viewer, analysis, inMatch=false }: {
+  inMatch?: boolean;
   game: Chess; players: Players; initialPly: number; flipped: boolean; viewer: Color;
   analysis?: { symbol?: string; color?: string; alternative?: string | AbilityAction };
 }) {
@@ -29,8 +31,17 @@ export default function MatchReview({ game, players, initialPly, flipped, viewer
   }, [game,ply,moves.length,alternative]);
   const variant=position instanceof AbilityGame?position:null;
   const orientation=flipped;
+  const showTurn=useMemo(()=>inMatch && !position.isGameOver(),[inMatch,position]);
 
-  const playerStrip=(side:Color)=><div className="review-player"><CivilizationIcon civilization={players[side]} color={side} size={28}/><strong>{translateUi(civilizations.find(c=>c.id===players[side])?.name)}</strong><span className={`color-chip ${side}`}>{translateUi(side==='w'?'백':'흑')}</span><small>{analysis ? (alternative ? (ko?'추천 수':'Suggested') : (ko?'대전 분석':'Analysis')) : translateUi('복기 중')}</small></div>;
+  const playerStrip=(side:Color)=><div className="review-player">
+    <CivilizationIcon civilization={players[side]} color={side} size={inMatch?36:28}/>
+    <strong>{translateUi(civilizations.find(c=>c.id===players[side])?.name)}</strong>
+    <span className={`color-chip ${side}`}>{translateUi(side==='w'?'백':'흑')}</span>
+    {inMatch ? <>
+      {last?.color===side && <small className="review-move" title={translateUi(last.san)}>{moveLabel(last)} {translateUi(last.san)}</small>}
+      {showTurn && position.turn()===side && <small>{!ply ? (ko?'시작 배치':'Starting position') : (ko?'다음 차례':'To move')}</small>}
+    </> : <small>{analysis ? (alternative ? (ko?'추천 수':'Suggested') : (ko?'대전 분석':'Analysis')) : translateUi('복기 중')}</small>}
+  </div>;
   const ranks=orientation?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
   const files=(orientation?'hgfedcba':'abcdefgh').split('');
   return <div className={`match-review inline-match-review ${variant?"has-abilities":""}`}>

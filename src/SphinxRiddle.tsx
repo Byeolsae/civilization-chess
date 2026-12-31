@@ -8,7 +8,7 @@ export const sphinxHall='/media/egypt/sphinx-hall.webp';
 const scenery=<div className="riddle-art" aria-hidden="true">
   <img src={sphinxHall} alt=""/>
   {['west','east'].map(side=><div key={side} className={'riddle-'+side}>
-    <i className="sphinx-eye"/>
+    <i className="riddle-statue-eye"/>
     <div className="sphinx-fire">
       {Array.from({length:22},(_,i)=><i key={i} style={{
         left:(i*37%100)+'%',animationDelay:-(i*.173)+'s',animationDuration:(1.2+i%8*.26)+'s'

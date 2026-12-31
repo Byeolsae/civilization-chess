@@ -74,11 +74,10 @@ export default function MatchHistory({ completedTurns, panelRef, moves, players,
     else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight)
       list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
   }, [reviewPly, listRef]);
-  return <section ref={panelRef} className="match-history" data-spectator={!!spectator} aria-label={translateUi("대전 기록")}>
+  return <section ref={panelRef} data-review={reviewPly!==null} className="match-history" data-spectator={!!spectator} aria-label={translateUi("대전 기록")}>
     <header className="match-history-heading"><div><History size={17}/><h3>{translateUi("대전 기록")}</h3><span>{completedTurns}{ko?'턴 · ':completedTurns===1?' turn · ':' turns · '}{moves.length}{ko?'수':moves.length===1?' ply':' plies'}</span></div>
-      <button className="history-review-action" disabled={!moves.length&&reviewPly===null} onClick={()=>reviewPly===null?onReview(moves.length):onLive()}><Play size={12} fill="currentColor"/>{translateUi(reviewPly===null?"복기":"현재 대전으로 돌아가기")}</button>
+      <button className="history-review-action" disabled={!moves.length&&reviewPly===null} onClick={()=>reviewPly===null?onReview(moves.length):onLive()}><Play size={12} fill="currentColor"/>{translateUi(reviewPly===null?"복기":spectator?"현재 대전으로 돌아가기":ko?"복기 종료":"Exit review")}</button>
     </header>
-    {!spectator&&reviewPly!==null&&<div className="inline-review-status" role="status"><strong>{translateUi('복기 중')} · {current} / {moves.length}</strong>{live&&<small>{translateUi('복기 중에도 실제 대전과 제한 시간은 계속 진행됩니다.')}</small>}</div>}
     <div className="match-history-columns" aria-hidden="true"><span>{ko?'턴':'Turn'}</span><span>{translateUi("진영")}</span><span>{translateUi("행동")}</span></div>
     <div className="match-history-list" ref={listRef} aria-label={translateUi("수를 누르면 해당 장면 복기")}>
       {translateUi(!moves.length ? <div className="match-history-empty"><Swords size={27} strokeWidth={1.25}/><strong>{translateUi("첫 수를 기다리고 있어요")}</strong><p>{translateUi(waiting)}</p></div> : moves.map((move, index) =>

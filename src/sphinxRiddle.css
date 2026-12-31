@@ -24,13 +24,13 @@ dialog.sphinx-riddle {
 }
 [data-urgent=true] .riddle-layout::before {box-shadow:inset 0 0 11vh #b63017a6}
 .riddle-east {position:absolute;inset:0;transform:scaleX(-1)}
-.sphinx-eye {
+.riddle-statue-eye {
   position:absolute;left:47.15%;top:16.55%;transform:translate(-50%,-50%);
   width:1.6vw;height:.55vh;border-radius:50%;background:#fffadd;
   box-shadow:0 0 1vh .5vh #ffca48,0 0 4vh 1vh #ff7800;
   animation:sphinx-awaken .85s both;
 }
-.sphinx-eye::before {
+.riddle-statue-eye::before {
   content:"";position:absolute;inset:40% -6vw;height:2px;
   background:linear-gradient(90deg,transparent,#fff6ad,transparent);
 }
@@ -99,7 +99,7 @@ dialog.sphinx-riddle {
 }
 @keyframes sphinx-flame {to {box-shadow:0 -2vh 9vh 4vh #ffb02466}}
 @media(prefers-reduced-motion:reduce) {
-  .riddle-art,.sphinx-eye,.sphinx-fire,.sphinx-fire i {animation:none}
+  .riddle-art,.riddle-statue-eye,.sphinx-fire,.sphinx-fire i {animation:none}
   .sphinx-fire i {display:none}
   .riddle-layout::before {transition:none}
 }

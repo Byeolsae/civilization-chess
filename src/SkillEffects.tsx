@@ -439,6 +439,10 @@ export default function SkillEffects({ game, flipped, players,viewer=flipped?'b'
     }
     if (!(game instanceof AbilityGame) || !old.state) return;
     const action = count===old.count+1 ? JSON.parse(game.history().at(-1)!) as AbilityAction : undefined;
+    // A ward belongs to one attack. Never replay the lunge on a flipped or newer board.
+    if (action || old.flipped !== flipped) {
+      setPlaying(current => current.some(e=>e.skill==='sphinx') ? current.filter(e=>e.skill!=='sphinx') : current);
+    }
     if(!action && (count!==0 || old.count!==0))return;
     const hits = action?.skill==='zeus' ? (game.history({verbose:true}).at(-1) as {targetSquares?: AbilityAction['to'][]})?.targetSquares : undefined;
     const passives = passiveVisuals(old.state,game.state,game.loadouts,action);
