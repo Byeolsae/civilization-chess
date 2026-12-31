@@ -4,7 +4,9 @@ import type { Chess, Color } from 'chess.js';
 import { boardEvaluation, evaluationShare, evaluationLabel } from './boardEvaluation';
 import type { LiveAnalysis } from './liveAnalysis';
 import './evaluationBar.css';
-import { civilizationAppearance } from './civilizations';
+import CivilizationIcon from './CivilizationIcon';
+import { EyeOff, Scale } from 'lucide-react';
+import { civilizationAppearance, civilizations } from './civilizations';
 import type { Players } from './game';
 import palettes from '../scripts/piece-palettes.json';
 const piecePalettes: Record<string, Record<Color, { fill: string; line: string }>> = palettes;
@@ -40,41 +42,68 @@ export default function EvaluationBar({ game, revision, resigned, flipped, viewe
     : magnitude<25 ? text('대등','Even')
     : side+(magnitude<100 ? text(' 약간 우세',' slightly better') : magnitude<300 ? text(' 우세',' ahead') : text(' 크게 우세',' dominant'));
   const label = !value ? '—' : value.ended ? value.leader ? text('승','Win') : '½' : value.label;
-  const scores = results.slice(Math.max(0,ply-20),ply).map(r=>r.white);
+  const through = Math.min(results.length, ply);
+  const scores = results.slice(Math.max(0, through - 20), through).map(r=>r.white);
   const previous = results[ply-2]?.white;
-  const delta = analyzed!==undefined && previous!==undefined && Math.max(Math.abs(previous),Math.abs(analyzed))<90000
+  const delta = !value?.ended && analyzed!==undefined && previous!==undefined && Math.max(Math.abs(previous),Math.abs(analyzed))<90000
     ? analyzed-previous : null;
   const source = value?.ended ? text('최종 결과','Final result') : analyzed!==undefined ? text('응수 분석 반영','Replies analyzed')
     : ply && !failed ? text('잠정 평가 · 분석 중','Estimate · Analyzing') : text('현재 배치 평가','Position estimate');
-  const leader = !value?.ended && magnitude<25 ? '=' : value?.leader==='w' ? text('백','W') : value?.leader==='b' ? text('흑','B') : '=';
+  const leader = value && (value.ended || magnitude >= 25) ? value.leader : null;
   const center = flipped ? share : 100-share;
+  const point = (cp:number,i:number) => [5 + i*310/Math.max(1,scores.length-1), 95-.9*evaluationShare(cp)];
+  const points = scores.map(point);
+  const last = points.at(-1);
+  const change = delta === null ? null : evaluationLabel(delta);
+  const team = (color: Color) => {
+    const civ = civilizations.find(c=>c.id===players[color]);
+    return <span className="eval-team">
+      <CivilizationIcon civilization={players[color]} color={color} size={29}/>
+      {color==='w' ? text('백','White') : text('흑','Black')} · {ko ? civ?.name : civ?.english}
+    </span>;
+  };
   return <div ref={root} className="evaluation-wrap" style={{
     '--evaluation-white':white.fill,'--evaluation-black':black.fill,'--eval-center':center+'%'
   } as CSSProperties}>
     <button type="button" className={'evaluation-bar'+(flipped?' flipped':'')+(!value?' unavailable':'')}
       aria-label={text('우세 평가','Evaluation')+' · '+title+' '+label} aria-expanded={open} onClick={()=>setOpen(!open)}>
-      <span className="eval-track">
-      <span className="evaluation-white" style={{height:share+'%'}}/>
-      {[-500,-300,-100,0,100,300,500].map(cp=><span key={cp} className={'eval-tick'+(!cp?' mid':'')} style={{top:evaluationShare(cp)+'%'}}/>)}
+      <span className="eval-track" aria-hidden="true">
+        <span className="evaluation-white" style={{height:share+'%'}}/>
+        {[-500,-300,-100,0,100,300,500].map(cp=><span key={cp} className={'eval-tick'+(!cp?' mid':'')} style={{top:evaluationShare(cp)+'%'}}/>)}
       </span>
-      <span className="evaluation-label" data-side={value?.leader}>
-        {value && <b>{leader}</b>}{label}
+      <span className="evaluation-label" aria-hidden="true">
+        <span>
+          {!value ? <EyeOff size={23}/> : <>
+            {leader ? <b data-side={leader}>{ko ? side : leader.toUpperCase()}</b> : <Scale size={19}/>}
+            <strong>{label}</strong>
+          </>}
+        </span>
       </span>
     </button>
     {open && <div className="eval-details" role="status">
-      <div><strong>{title}</strong><b>{label}</b></div>
+      <header><span>{text('우세 평가','Evaluation')}</span>{value && <small>{source}</small>}</header>
+      <div className="eval-verdict"><strong>{title}</strong>{value && !value.ended && <b>{label}</b>}</div>
       {!value ? <p>{text('배치·결투·시야 제한 중에는 평가를 숨깁니다.','Hidden during setup, duels or restricted vision.')}</p> : <>
-        <small>{source}</small>
-        {scores.length>=2 && <>
-          <svg viewBox="0 0 240 64" aria-label={text('최근 우세 변화','Recent evaluation trend')} role="img">
-            <path d="M0 32H240" stroke="#718195" strokeDasharray="3 4"/>
-            <polyline points={scores.map((cp,i)=>i*234/(scores.length-1)+3+','+(64-.64*evaluationShare(cp))).join(' ')}
-              fill="none" stroke="#f4d293" strokeWidth="2.5" strokeLinejoin="round"/>
+        <div className="eval-teams">{team('w')}{team('b')}</div>
+        {scores.length>=2 && last && <>
+          <svg className="eval-chart" viewBox="0 0 360 100" aria-label={text('최근 우세 변화','Recent evaluation trend')} role="img">
+            <path d="M0 0H320V50H0Z" fill="#fcdeb0" fillOpacity=".06"/>
+            <path d="M0 50H320V100H0Z" fill="#83b8e4" fillOpacity=".06"/>
+            <path d="M0 50H320" stroke="#a9b5c5" strokeDasharray="4 5"/>
+            <path d={'M5 50 L'+points.join(' ')+' L315 50Z'} fill="#edc580" fillOpacity=".19"/>
+            <polyline points={points.join(' ')} fill="none" stroke="#f4d293" strokeWidth="2.5" strokeLinejoin="round"/>
+            <circle cx={last[0]} cy={last[1]} r="4" fill="#fff1cd"/>
+            <text x="340" y="24">{text('백','W')}</text>
+            <text x="340" y="90">{text('흑','B')}</text>
           </svg>
-          <div><small>{text('최근 분석 ','Last ')}{scores.length}{text('수',' moves')}</small>
-            {delta!==null && <small>{text('직전 대비 ','Change ')}{evaluationLabel(delta)}</small>}</div>
+          <div className="eval-caption">
+            <small>{text('최근 분석 ','Last ')}{scores.length}{text('수',' moves')}</small>
+            {delta!==null && <small>{text('직전 대비 ','Change ')}
+              {change==='0.0' ? text('변동 없음','Even') : (delta>0 ? text('백 ','White ') : text('흑 ','Black '))+evaluationLabel(Math.abs(delta))}
+            </small>}
+          </div>
         </>}
-        <p>{text('+는 백 우세, −는 흑 우세예요. 1점은 폰 한 개 정도의 가치예요.','+ favors White, − favors Black. One point is about one pawn.')}</p>
+        <p>{text('+는 백 우세, −는 흑 우세입니다. 1점은 폰 한 개 정도의 가치입니다.','+ favors White, − favors Black. One point is about one pawn.')}</p>
       </>}
     </div>}
   </div>;
