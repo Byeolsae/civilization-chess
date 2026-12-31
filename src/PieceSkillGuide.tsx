@@ -1,4 +1,5 @@
-import { translateUi } from './i18n';
+import { SkillGuide, GuidePieces } from './SkillGuide';
+import { translateUi, useLocale } from './i18n';
 import CooldownBadge from './CooldownBadge';
 import SkillDial, { PieceMeters } from './SkillDial';
 import type { Square } from 'chess.js';
@@ -7,22 +8,38 @@ import { pieceNames, type Players } from './game';
 import { skills } from './draft';
 import { pieceSkillInfo, pieceMeters } from './pieceSkills';
 
-export function PieceSkillGuide({ game, square, players, mode, cargo, onCargo }: {
+export function PieceSkillGuide({ game, square, players, mode, cargo, onCargo, onCancel }: {
   game: AbilityGame; square: Square; players: Players; mode: string; cargo: string;
-  onCargo: (id: string) => void;
+  onCargo: (id: string) => void; onCancel:()=>void;
 }) {
+  const ko=useLocale()==='ko';
   const info = pieceSkillInfo(game, square), p = game.unit(square);
   if (!info || !p) return null;
   const card = skills[players[p.owner]].piece.find(s => s.id === info.skill);
-  return <section className="piece-skill-guide" aria-label={translateUi("선택한 기물 스킬")}>
-    <div className="piece-skill-heading"><strong>{translateUi(square)} {translateUi(pieceNames[p.type])} · {translateUi(card?.name ?? abilityNames[info.skill])}</strong><span role="status">{translateUi(info.cooldown > 0 ? <CooldownBadge turns={info.cooldown} total={game.skillCooldown(p.owner,info.skill)}/> : info.status)}</span></div>
-    <p>{translateUi(info.timing)}</p>
-    {translateUi(info.skill === 'trojan' && <p>{translateUi("탑승 ")}{translateUi(info.cargo.length)}{translateUi("/4 · 주변 8칸")}</p>)}
-
-    {translateUi(mode === 'deploy' && <div className="grave-choices">{translateUi(info.cargo.map(id => <button key={id} aria-pressed={cargo === id} onClick={() => onCargo(id)}>{translateUi("폰 · ")}{translateUi(id.slice(2))}{translateUi(" 출신")}</button>))}</div>)}
-    <p className="piece-skill-hint">{translateUi(info.automatic ? '조건을 만족하면 자동으로 적용됩니다.' : mode ? mode === 'minotaur' ? '주변 강조 칸이 함께 영향을 받습니다. 선택한 나이트를 다시 누르면 발동합니다. 아군도 기절합니다.' : mode === 'deploy' && !cargo ? '하차시킬 폰을 먼저 고르세요.' : '금색으로 표시된 대상을 누르면 사용합니다. Esc로 취소합니다.' : '점은 일반 이동, 보라색 테두리는 스킬 대상입니다. 왼쪽 기물 스킬 버튼을 눌러 사용하세요.')}</p>
-    <details><summary>{translateUi("사용 조건과 효과")}</summary><p>{translateUi(card?.detail)}</p></details>
-  </section>;
+  const t=(kr:string,en:string)=>ko?kr:en;
+  const instructions:Record<string,string>={
+    minotaur:t('선택한 나이트를 다시 누르세요. 주변 8칸의 아군도 기절합니다.','Click the knight again. Adjacent allies will also be stunned.'),
+    ballista:t('사격할 적을 선택하세요. 아군은 관통합니다.','Select the enemy to shoot. Shots pass through allies.'),
+    geobukseon:t('돌진할 방향의 끝 칸을 누르세요. 첫 충돌은 아군도 위험합니다.','Choose an edge square. The first collision can kill an ally.'),
+    gladiator:t('콜로세움에서 결투할 적을 선택하세요.','Choose an enemy for the Colosseum duel.'),
+    cleopatra:t('매혹할 적 폰을 선택하세요.','Choose an enemy pawn to charm.'),
+    trojan:t('목마에 태울 아군 폰을 선택하세요.','Choose a friendly pawn to board the horse.'),
+    deploy:cargo?t('하차할 폰을 확인하고 금색 빈 칸을 선택하세요.','Check the passenger and select a gold empty square.'):t('하차할 폰을 선택하세요.','Choose a pawn to unload.'),
+  };
+  const hint=mode ? instructions[mode]??t('금색 대상 칸을 선택하세요.','Choose a gold square.')
+    : !info.automatic && info.actions.length ? t('왼쪽 기물 스킬 버튼을 눌러 대상을 지정하세요.','Press the piece skill button on the left to start targeting.')
+    : undefined;
+  return <SkillGuide key={square} card={card} name={card?.name??abilityNames[info.skill]}
+    label={[t('기물 스킬','Piece skill'),square,translateUi(pieceNames[p.type])].join(' · ')}
+    status={<>
+      {info.cooldown>0 && <CooldownBadge turns={info.cooldown} total={game.skillCooldown(p.owner,info.skill)}/>}
+      {mode?t('대상 지정 중','Targeting'):translateUi(info.status)}
+      {info.skill==='trojan' && <span>{t('탑승','Aboard')} {info.cargo.length}/4</span>}
+    </>} hint={hint} onCancel={mode?onCancel:undefined}>
+    {mode==='deploy' && <GuidePieces game={game} players={players} ids={info.cargo} selected={[cargo]} onPick={onCargo}/>}
+    <p className="guide-timing">{translateUi(info.timing)}</p>
+    {card?.detail && <details><summary>{translateUi('사용 조건과 효과')}</summary><p>{translateUi(card.detail)}</p></details>}
+  </SkillGuide>;
 }
 
 export function PieceSkillButtons({ flipped, owner, civilization, game, square, mode, enabled, onSelect, onMode }: {

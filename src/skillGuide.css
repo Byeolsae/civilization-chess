@@ -1,0 +1,44 @@
+.side-panel > .skill-guide {
+  --gold:#f3cf8f;padding:20px 24px;color:#f6eddb;
+  background:linear-gradient(115deg,#26395388,#101c2f44);
+  border-bottom:1px solid #deb87966;text-align:left;white-space:normal;
+  max-height:37vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#d6b87b80 transparent;
+}
+.side-panel > .skill-guide[data-armed=true] {
+  background:linear-gradient(115deg,#a4773026,transparent 65%);
+  box-shadow:inset 4px 0 var(--gold);
+}
+.guide-heading,.guide-state,.guide-cancel {display:flex;align-items:center;gap:12px}
+.guide-heading small {color:#dfc499;font-weight:600;font-size:17px}
+.guide-heading h3 {font-size:25px;color:#fff3dc;margin:3px 0 0;line-height:1.15}
+.guide-icon {
+  display:grid;place-items:center;position:relative;width:72px;height:72px;
+  flex:none;margin-right:6px;color:#fff1cd;
+}
+.guide-icon::before {
+  content:"";position:absolute;inset:14%;transform:rotate(45deg);border:1px solid #e8c68a99;background:#071422;
+}
+.guide-icon svg {position:relative;width:38px;height:38px}
+.guide-icon :is(.egyptian-skill-icon,.greek-skill-icon) {width:54px;height:54px}
+.guide-heading .guide-cancel {
+  margin-left:auto;padding:10px 0;gap:6px;background:none;border:0;color:#e7d6bc;
+  cursor:pointer;font-size:18px;font-weight:650;
+}
+.guide-cancel svg {width:19px;height:19px}
+.guide-cancel:hover,.skill-guide summary:hover {color:#fff}
+.guide-state {margin-top:14px;font-size:19px;font-weight:700;color:var(--gold)}
+.guide-state .cooldown-badge {width:32px;height:32px}
+.skill-guide p {font-size:18px;line-height:1.5;margin:8px 0 0;word-break:keep-all;color:#c4cfe0}
+.skill-guide .guide-hint {color:#fff4de;font-size:20px}
+.skill-guide summary {margin-top:12px;font-size:17px;cursor:pointer;color:var(--gold)}
+.guide-pieces {display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:16px}
+.guide-pieces button {
+  position:relative;display:grid;justify-items:center;align-content:center;
+  padding:6px 0;background:#ffffff0b;border:1px solid #f4d18e44;
+  color:#e7dbbd;cursor:pointer;font-size:16px;
+}
+.guide-pieces button:hover,.guide-pieces button[aria-pressed=true] {border-color:var(--gold);background:#c999482e}
+.guide-pieces button svg.lucide-check {position:absolute;top:3px;right:3px;width:17px;height:17px;color:var(--gold)}
+.guide-pieces button .piece {width:44px;height:44px}
+
+.skill-guide .guide-end {margin-top:12px;padding:8px 18px;font-size:18px;border:1px solid #deb87988;color:var(--gold);background:#d6aa551a;cursor:pointer}

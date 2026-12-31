@@ -47,6 +47,7 @@ import { AbilityGame, highlightsSquare, type AbilityAction } from './AbilityGame
 import { sphinxHall } from './SphinxRiddle';
 import { AbilityPanel, SphinxChallenge } from './AbilityPanel';
 import { useActiveTargeting } from './useActiveTargeting';
+import { SkillGuide } from './SkillGuide';
 import { ActiveButton, ActiveGuide } from './ActiveToolbar';
 import { PieceSkillGuide, PieceSkillButtons } from './PieceSkillGuide';
 import { pieceSkillInfo } from './pieceSkills';
@@ -688,9 +689,16 @@ function GameSession({online,practice,onReset,onExit}: {
                 onAxis={setPlacementAxis} onClear={clearPlacement} onConfirm={confirmPlacement}/>
               : <section className={`status-panel ${status.kind}`} aria-live="polite"><div className="panel-kicker">{translateUi(placementOwner ? 'PLACEMENT' : status.over ? 'GAME OVER' : aiTurn ? 'AI TURN' : 'YOUR MOVE')}</div><div className="status-title">{translateUi(status.over ? <Crown size={25} /> : <span className={`side-dot large ${placementOwner ?? game.turn()}`} />)}<h2>{translateUi(placementOwner ? choosingLaw ? '12표법 선택' : `${colorNames[placementOwner]} 지형 배치` : suspended ? (ko?'관전 일시정지':'Paused') : aiTurn ? ai.error ? 'AI 계산 중단' : 'AI가 생각하는 중…' : status.title)}</h2></div>{(!!placementOwner||status.over||status.kind==='check'||!!ai.error)&&<p>{translateUi(placementOwner ? watching ? (ko?'AI가 시작 배치를 준비합니다.':'AI is setting up the board.') : choosingLaw ? !placementHuman ? '상대가 법을 선택하고 있습니다.' : lawHidden ? (ko?'왼쪽 12표법 버튼을 눌러 선택창을 여세요.':'Reopen the picker with the Twelve Tables button.') : (ko?'숫자 1–3으로 법 선택 · Enter로 확정':'Choose with 1–3 · Enter to confirm') : '보드에서 배치할 칸을 누르세요.' : aiTurn ? ai.error ?? `${(ko ? difficultyNames : difficultyEnglish)[difficulty]} AI가 다음 수를 고르고 있어요.` : status.detail)}</p>}{translateUi(aiTurn && ai.error && <button className="secondary-button" onClick={ai.retry}>{translateUi("AI 다시 시도")}</button>)}{translateUi(status.over && <button className="primary-button" onClick={() => setConfirm('new')}>{translateUi("새로운 대전 ")}<ArrowRight size={17} /></button>)}</section>}
             {reviewPly===null && <>
-              {(!!flameChoices.length || flameBonus) && <section className="active-guide vesta-guide" role="status">{translateUi(flameChoices.length?'성화를 계승할 아군을 선택하세요.':endFlameTurn?'같은 기물로 한 번 더 이동할 수 있습니다.':'성화 기물로 먼저 이동하세요. 이후 일반 수를 둡니다.')}{endFlameTurn && <button className="active-cancel" disabled={!!confirm || !!promotion} onClick={()=>performAbility(endFlameTurn)}>{translateUi('턴 종료')}</button>}</section>}
-              {translateUi(!watching && game instanceof AbilityGame && <ActiveGuide game={game} target={activeTarget} players={players} />)}
-              {translateUi(game instanceof AbilityGame && selected && !activeTarget.armed && <PieceSkillGuide game={game} square={selected} players={players} mode={pieceMode} cargo={pieceCargo} onCargo={setPieceCargo} />)}
+              {(!!flameChoices.length || flameBonus) && <SkillGuide
+                card={skills[players[activeOwner]].active.find(card=>card.id==='vesta')}
+                name="베스타" label={ko?'액티브 · 성화':'Active · Sacred flame'}
+                hint={flameChoices.length ? (ko?'성화를 이어받을 아군을 선택하세요.':'Select an ally to inherit the flame.')
+                  : endFlameTurn ? (ko?'같은 기물로 한 번 더 이동하거나 턴을 종료하세요.':'Move the same piece again or end your turn.')
+                  : (ko?'성화 기물로 먼저 이동하세요. 이후 일반 수를 둡니다.':'Move the flame bearer first, then play your regular move.')}>
+                {endFlameTurn && <button className="guide-end" disabled={!!confirm || !!promotion} onClick={()=>performAbility(endFlameTurn)}>{translateUi('턴 종료')}</button>}
+              </SkillGuide>}
+              {translateUi(!watching && game instanceof AbilityGame && <ActiveGuide flipped={flipped} game={game} target={activeTarget} players={players} />)}
+              {translateUi(game instanceof AbilityGame && selected && !activeTarget.armed && <PieceSkillGuide game={game} square={selected} players={players} mode={pieceMode} cargo={pieceCargo} onCargo={setPieceCargo} onCancel={()=>{setPieceMode('');setPieceCargo('');}} />)}
             </>}
             {practice && <section className="practice-note">
               <strong>{translateUi(practice.skill.name)}</strong>
