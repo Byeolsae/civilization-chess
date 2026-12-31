@@ -11,9 +11,13 @@ test('gold requires separate sound, animation and QA completion',()=>{
 });
 test('missing background caps the border without hiding implemented skills or BGM',()=>{
   const p=complete();p.background='pending';assert.equal(progressStage(p),4);
+  assert.equal(p.skills,'done');assert.equal(p.bgm,'done');
+});
+test('Greece has a background and skills but still awaits final review',()=>{
   const greece=civilizationProgress('greece');
-  assert.equal(greece.background,'pending');assert.equal(greece.bgm,'done');
-  assert.equal(greece.skills,'done');assert.equal(progressStage(greece),4);
+  assert.equal(greece.qa,'pending');
+  assert.equal(greece.background,'done');assert.equal(greece.bgm,'done');
+  assert.equal(greece.skills,'done');assert.equal(progressStage(greece),1);
 });
 test('border follows each consecutive prerequisite',()=>{
   const fields=['palette','logo','background','icons','skills'] as const;
@@ -33,11 +37,12 @@ test('new roster introductions do not complete unrelated artwork or skills', () 
   }
 });
 
-test('new individual dynasty artwork only completes colors and emblems', () => {
+test('individual dynasty artwork advances the border when a background is available', () => {
   for (const id of ['ming','goryeo','yuan','song','han'] as const) {
     const p=civilizationProgress(id);
     assert.equal(p.palette,'done');assert.equal(p.logo,'done');
-    assert.equal(p.skills,'pending');assert.equal(p.background,'pending');assert.equal(p.qa,'pending');
-    assert.equal(progressStage(p),4);
+    const hasBackground=id==='ming'||id==='goryeo';
+    assert.equal(p.skills,'pending');assert.equal(p.background,hasBackground?'done':'pending',id);assert.equal(p.qa,'pending');
+    assert.equal(progressStage(p),hasBackground?3:4,id);
   }
 });

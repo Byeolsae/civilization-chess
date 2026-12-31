@@ -1,6 +1,7 @@
 import { civilizationIntros } from './civilizationIntros';
 import { civilizationAppearance, type Civilization } from './civilizations';
 import { civilizationMedia } from './civilizationMedia';
+import { skills } from './draft';
 import { civilizationReadiness } from './civilizationReadiness';
 
 export type Completion = 'done' | 'progress' | 'pending';
@@ -35,12 +36,13 @@ export function progressStage(progress: Progress): number {
 export function civilizationProgress(id: Civilization): Progress {
   const unique=['greece','egypt','rome','korea','aztec','qing','ming','goryeo','yuan','song','han'].includes(id);
   const shared=civilizationAppearance[id]!=='classic';
-  const playable=['greece','egypt','rome'].includes(id);
+  const hasSkillIcons=['greece','egypt','rome'].includes(id);
+  const playable=Object.values(skills[id]).some(group=>group.some(card=>!card.pending));
   const readiness=civilizationReadiness(id);
   return {
     palette:unique?'done':shared?'progress':'pending', logo:unique?'done':shared?'progress':'pending',
     background:civilizationMedia[id]?.background?'done':'pending',
-    icons:playable?'done':'pending', skills:readiness==='ready'?'done':playable?'progress':'pending',
+    icons:hasSkillIcons?'done':'pending', skills:readiness==='ready'?'done':playable?'progress':'pending',
     intro:civilizationIntros[id]?'done':'pending', history:['sengoku','edo','ming','goryeo'].includes(id)?'progress':'pending',
     bgm:civilizationMedia[id]?.bgm?'done':'pending', sfx:'pending', animation:playable?'progress':'pending', qa:'pending',
   };
