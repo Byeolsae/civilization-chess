@@ -33,6 +33,10 @@ export async function finishRound(store:RoomStore, room:Room, expected:number, w
     return {id,previous,next};
   });
   const delta = (u:Update)=>u.next.points-(u.previous?.points??0);
+  for(const [index,color] of (['w','b'] as const).entries()){
+    const profile=room.profiles?.[room.seats[color]!];
+    if(profile)profile.points=updates[index].next.points;
+  }
   room.rankChanges = {w:delta(updates[0]),b:delta(updates[1])};
   return store.swap(room,expected,updates);
 }

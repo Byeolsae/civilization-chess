@@ -6,17 +6,28 @@ import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { Color } from 'chess.js';
 import { AbilityGame, type AbilityAction, type AbilitySave } from '../src/AbilityGame.js';
 import { confirmPick, completeDraft, draftSteps } from '../src/draft.js';
-import type { RoomCommand, RoomView, RematchRequest } from '../src/onlineProtocol.js';
+import type { RoomCommand, RoomView, RematchRequest, OnlinePlayer } from '../src/onlineProtocol.js';
 export class RoomError extends Error { constructor(public status:number,message:string){super(message);} }
-export type Room = { region?:import('../src/regions.js').Region; automatched?:boolean; identities?:Record<string,string>; rankChanges?:Record<Color,number>; rules?:Rules; bans?:string[]; drawOffer?:Color|null; id:string; revision:number; round?:number; rematch?:RematchRequest|null; host?:string; colorsChosen?:boolean; seats:Record<Color,string|null>; picks:string[]; variant:AbilitySave|null; resigned:Color|null; clockAt:number; expiresAt:number; requests:Partial<Record<Color,string>>; quiz:null|{color:Color;action:AbilityAction;question:string;answer:number;expiresAt:number} };
-export interface RoomStore { get(id:string):Promise<Room|null>; create(room:Room):Promise<boolean>; swap(room:Room,expected:number,updates?:Update[]):Promise<boolean>; ratings(w:string,b:string):Promise<(Rating|null)[]>; leaderboard(id:string):Promise<Snapshot>; setProfileName?(id:string,name:string):Promise<void>; }
+export type Room = { profiles?:Record<string,OnlinePlayer>; region?:import('../src/regions.js').Region; automatched?:boolean; identities?:Record<string,string>; rankChanges?:Record<Color,number>; rules?:Rules; bans?:string[]; drawOffer?:Color|null; id:string; revision:number; round?:number; rematch?:RematchRequest|null; host?:string; colorsChosen?:boolean; seats:Record<Color,string|null>; picks:string[]; variant:AbilitySave|null; resigned:Color|null; clockAt:number; expiresAt:number; requests:Partial<Record<Color,string>>; quiz:null|{color:Color;action:AbilityAction;question:string;answer:number;expiresAt:number} };
+export interface RoomStore { profiles?(ids:string[]):Promise<Map<string,OnlinePlayer>>; get(id:string):Promise<Room|null>; create(room:Room):Promise<boolean>; swap(room:Room,expected:number,updates?:Update[]):Promise<boolean>; ratings(w:string,b:string):Promise<(Rating|null)[]>; leaderboard(id:string):Promise<Snapshot>; setProfileName?(id:string,name:string):Promise<void>; }
 export const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex');
 export function seat(room:Room,token:string):Color { const hash=tokenHash(token);if(room.seats.w===hash)return 'w';if(room.seats.b===hash)return 'b';throw new RoomError(403,'이 방의 참가자 인증이 필요합니다.'); }
 export function checkedToken(token:string){if(!/^[a-f0-9]{64}$/.test(token))throw new RoomError(401,'참가자 인증 정보가 없습니다.');}
 export async function getRoom(store:RoomStore,id:string,now=Date.now()) { if(!/^[A-F0-9]{8}$/.test(id))throw new RoomError(400,'방 코드는 8자리입니다.');const room=await store.get(id);if(!room||room.expiresAt<=now)throw new RoomError(404,'방이 없거나 만료되었습니다.');return room; }
+// Keep profiles attached to seat tokens across side selection and rematches.
+// Snapshot once on entry, never query the leaderboard on each move.
+export async function loadProfiles(store:RoomStore,room:Room) {
+ if(!store.profiles||!room.identities)return;
+ const players=await store.profiles(Object.values(room.identities));
+ room.profiles={};
+ for(const [seat,id] of Object.entries(room.identities)){
+   const profile=players.get(id);
+   if(profile)room.profiles[seat]=profile;
+ }
+}
 export async function createRoom(store:RoomStore,token:string,now=Date.now(),identity?:string) {
  checkedToken(token);
- for(let i=0;i<4;i++){const room:Room={identities:identity?{[tokenHash(token)]:identity}:undefined,id:randomBytes(4).toString('hex').toUpperCase(),revision:0,host:tokenHash(token),colorsChosen:false,seats:{w:tokenHash(token),b:null},picks:[],variant:null,resigned:null,clockAt:now,expiresAt:now+86400000,requests:{},quiz:null};if(await store.create(room))return room;}
+ for(let i=0;i<4;i++){const room:Room={identities:identity?{[tokenHash(token)]:identity}:undefined,id:randomBytes(4).toString('hex').toUpperCase(),revision:0,host:tokenHash(token),colorsChosen:false,seats:{w:tokenHash(token),b:null},picks:[],variant:null,resigned:null,clockAt:now,expiresAt:now+86400000,requests:{},quiz:null};await loadProfiles(store,room);if(await store.create(room))return room;}
  throw new RoomError(503,'방을 만들지 못했습니다. 다시 시도하세요.');
 }
 export async function joinRoom(store:RoomStore,id:string,token:string,now=Date.now(),identity?:string) {
@@ -24,7 +35,8 @@ export async function joinRoom(store:RoomStore,id:string,token:string,now=Date.n
  if(Object.values(room.seats).includes(hash))return room;
  if(room.seats.w&&room.seats.b)throw new RoomError(409,'이미 두 명이 참가한 방입니다.');
  if(identity && room.identities && !Object.values(room.identities).includes(identity))room.identities[hash]=identity;
- else delete room.identities;
+ else {delete room.identities;delete room.profiles;}
+ await loadProfiles(store,room);
  const expected=room.revision;room.seats[room.seats.w?'b':'w']=hash;room.clockAt=now;room.revision++;
  if(!await store.swap(room,expected))throw new RoomError(409,'참가 상태가 바뀌었습니다. 다시 시도하세요.');return room;
 }
@@ -53,7 +65,8 @@ export function publicRoom(room:Room,now=Date.now()):RoomView {
  // Legacy saves may have an active duel without a recorded clock.
  const clockRunning=room.variant?.clocks || room.variant?.duelMs!==undefined || last?.skill==='gladiator' || last?.kind==='duel';
  const variant=clockRunning&&!room.resigned ? gameAt(room,now).save() : room.variant;
- return {region:room.region,automatched:room.automatched,ranked:!!(room.identities && room.seats.w && room.seats.b),rankChanges:room.rankChanges,rules:room.rules,bans:room.bans,drawOffer:room.drawOffer,id:room.id,revision:room.revision,round:room.round??0,rematch:room.rematch??null,joined:!!room.seats.w&&!!room.seats.b,colorsChosen:room.colorsChosen!==false,hostColor:room.host===room.seats.b?'b':'w',picks:room.picks,variant,resigned:room.resigned,expiresAt:room.expiresAt,serverTime:now,quiz:room.quiz?{color:room.quiz.color,question:room.quiz.question,expiresAt:room.quiz.expiresAt}:null};
+ const player=(side:Color)=>room.profiles?.[room.seats[side]??''];
+ return {profiles:room.profiles?{w:player('w'),b:player('b')}:undefined,region:room.region,automatched:room.automatched,ranked:!!(room.identities && room.seats.w && room.seats.b),rankChanges:room.rankChanges,rules:room.rules,bans:room.bans,drawOffer:room.drawOffer,id:room.id,revision:room.revision,round:room.round??0,rematch:room.rematch??null,joined:!!room.seats.w&&!!room.seats.b,colorsChosen:room.colorsChosen!==false,hostColor:room.host===room.seats.b?'b':'w',picks:room.picks,variant,resigned:room.resigned,expiresAt:room.expiresAt,serverTime:now,quiz:room.quiz?{color:room.quiz.color,question:room.quiz.question,expiresAt:room.quiz.expiresAt}:null};
 }
 export async function commandRoom(store:RoomStore,id:string,token:string,expected:number,requestId:string,command:RoomCommand,now=Date.now()){
  checkedToken(token);let room=await getRoom(store,id,now);const color=seat(room,token);

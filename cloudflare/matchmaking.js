@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { delay, regions, isRegion } from '../src/regions.js';
-import { tokenHash, seat, publicRoom, getRoom, RoomError } from '../server/rooms.js';
+import { loadProfiles, tokenHash, seat, publicRoom, getRoom, RoomError } from '../server/rooms.js';
 
 const lease=15000;
 function range(wait) {
@@ -62,6 +62,7 @@ export async function matchmaking(store,player,token,action,now=Date.now(),optio
       seats:{w:white.ticket,b:black.ticket},identities:{[ticket]:player,[other.ticket]:other.player},
       rules:{draft:'standard',minutes:5,increment:3},picks:[],variant:null,resigned:null,
       clockAt:now,expiresAt:now+86400000,requests:{},quiz:null,automatched:true};
+    await loadProfiles(store,room);
     // D1 batch is transactional. Claim both live tickets or neither. A room ID
     // collision must roll back the claim, never attach players to another game.
     await db.batch([

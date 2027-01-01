@@ -2,6 +2,8 @@ import SystemNotice, { RecoveryNotice } from './SystemNotice';
 import { ArrowLeft, KeyRound, Castle, Check, Copy, Crown, Link2, Users, Swords, Clock3, LogOut, X, Wifi, WifiOff } from 'lucide-react';
 import { civilizationMedia } from './civilizationMedia';
 import RuleOptions from './RuleOptions';
+import type { OnlinePlayer } from './onlineProtocol';
+import { tierIndex, tiers } from './rank';
 import {rankPoints} from './ladder';
 import {standard} from './matchRules';
 import { SphinxRiddle } from './SphinxRiddle';
@@ -14,6 +16,16 @@ import { regions,searchStage,type Region,type RegionChoice } from './regions';
 const regionNames:Record<Region,string>={east:'동아시아',sea:'동남아시아',na:'북아메리카',sa:'남아메리카',eu:'유럽',oc:'오세아니아',mea:'중동·아프리카'};
 import './online.css';
 import './waitingRoom.css';
+export function OnlineIdentity({player}:{player:OnlinePlayer}){
+  const tier=tiers[tierIndex(player.points)];
+  const label=translateUi(tier.name);
+  const name=player.name||'#'+player.tag;
+  return <div className="online-identity" title={[name,player.name&&'#'+player.tag,label,player.points+' RP'].filter(Boolean).join(' · ')}>
+    <bdi>{name}</bdi>
+    <em style={{color:tier.color}}>◆ {label}</em>
+  </div>;
+}
+
 export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>void}){
  const queue=useRankQueue(online.enterMatch);
  const selected=queue.waiting?.region??(queue.prefs.region==='auto'?online.detectedRegion:queue.prefs.region);
@@ -122,7 +134,11 @@ export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:Online
     <span className="room-signal" role="status" data-connected={connected}>
       {connected?<Wifi/>:<WifiOff/>}{status}
     </span>
-    {room?.automatched?<span><Globe2/>{room.region?translateUi(regionNames[room.region]):translateUi('자동 매칭')}</span>:<RoomInvite id={session.id}/>}
+    {!room?.variant&&room?.profiles?.w&&room.profiles.b?<div className="draft-players">
+      {(['w','b'] as const).map(side=><div key={side} className="room-side">
+        <i data-side={side}/><OnlineIdentity player={room.profiles![side]!}/>
+      </div>)}
+    </div>:room?.automatched?<span><Globe2/>{room.region?translateUi(regionNames[room.region]):translateUi('자동 매칭')}</span>:<RoomInvite id={session.id}/>}
     {active && confirming ? <div className="room-leave-check" onKeyDown={e=>{if(e.key==='Escape')setConfirming(false)}}>
       <strong>{t('기권하고 방을 나갈까요?','Resign and leave?')}</strong>
       <button autoFocus onClick={()=>setConfirming(false)}><X/>{t('취소','Cancel')}</button>
@@ -163,12 +179,14 @@ export function OnlineWaitingRoom({online,onLeave}:{online:OnlineController;onLe
   function seat(isHost:boolean){
     const mine=room && host===isHost;
     const present=room && (isHost||room.joined);
+    const side=isHost?room?.hostColor:room?.hostColor==='w'?'b':'w';
+    const player=side&&room?.profiles?.[side];
     const white=hostSide && (isHost===(hostSide==='w'));
     return <div className="waiting-seat" data-side={white===null?'pending':white?'white':'black'}>
       <div className="waiting-pennant">
         <small>{isHost?t('방장','Host'):t('참가자','Guest')}</small>
         <Crown aria-hidden/>
-        <strong>{!room?'…':!present?t('입장 대기','Waiting'):mine?t('나','You'):t('상대','Opponent')}</strong>
+        {present&&player?<OnlineIdentity player={player}/>:<strong>{!room?'…':!present?t('입장 대기','Waiting'):mine?t('나','You'):t('상대','Opponent')}</strong>}
         <span>{white===null?t('진영 미정','Unassigned'):sideName(white)}</span>
       </div>
     </div>;

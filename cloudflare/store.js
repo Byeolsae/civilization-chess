@@ -33,6 +33,18 @@ export class D1Store {
     return [byId.get(w) ?? null, byId.get(b) ?? null];
   }
 
+  async profiles(ids) {
+    const {results}=await this.db.prepare(`
+      SELECT a.value AS id,p.name,coalesce(r.points,0) AS points
+      FROM json_each(?) a
+      LEFT JOIN browser_profiles p ON p.id=a.value
+      LEFT JOIN ratings r ON r.id=a.value
+    `).bind(JSON.stringify(ids)).all();
+    return new Map(results.map(({id,name,points})=>[id,{
+      tag:id.slice(0,10).toUpperCase(),points,...(name?{name}:{})
+    }]));
+  }
+
   async setProfileName(id,name) {
     if(!name)await this.db.prepare('DELETE FROM browser_profiles WHERE id=?').bind(id).run();
     else await this.db.prepare('INSERT INTO browser_profiles(id,name) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name').bind(id,name).run();

@@ -3,7 +3,7 @@ import { localPvp } from './local.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { createRoom,joinRoom,commandRoom } from '../server/rooms.ts';
+import { createRoom,joinRoom,commandRoom,publicRoom,tokenHash } from '../server/rooms.ts';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { roomHandler } from '../api/pvp.ts';
@@ -163,7 +163,6 @@ test('browser names change publicly without transferring tags or rank',async t=>
     headers:{Authorization:'Bearer '+ticket(n),'Content-Type':'application/json'},
     body:name===undefined?undefined:JSON.stringify({kind:'profile',name})
   });
-  const {tokenHash}=await import('../server/rooms.ts');
   const id=tokenHash('ladder:'+ticket(1));
   const stats={points:25,win:1,loss:0,draw:0};
   const room=await createRoom(store,ticket(3));
@@ -179,4 +178,40 @@ test('browser names change publicly without transferring tags or rank',async t=>
   assert.equal(JSON.stringify(after).includes(id),false);
   assert.equal((await request(1,'')).status,200);
   assert.deepEqual(await (await request(1)).json(),before);
+});
+
+test('invited profiles follow the seat through color swaps, scoring and reconnects',async t=>{
+  const {store,close}=localPvp(); t.after(close);
+  const a=ticket(1),b=ticket(2),host=tokenHash('host'),guest=tokenHash('guest');
+  await store.setProfileName(host,'별새');
+  let room=await createRoom(store,a,Date.now(),host);
+  assert.equal(publicRoom(room).profiles.w.name,'별새');
+  room=await joinRoom(store,room.id,b,Date.now(),guest);
+  const play=async(token,command)=>{room=await commandRoom(store,room.id,token,room.revision,randomUUID(),command);};
+  await play(a,{kind:'color',color:'b'});
+  const view=publicRoom(await store.get(room.id));
+  assert.equal(view.profiles.b.name,'별새');
+  assert.equal(view.profiles.w.tag,guest.slice(0,10).toUpperCase());
+  for(const key of [host,guest,tokenHash(a),tokenHash(b)])assert.ok(!JSON.stringify(view).includes(key));
+  for(const [i,choice] of ['greece','egypt','olympics','sandstorm','hades','osiris','sparta','sphinx'].entries())
+    await play(i%2?a:b,{kind:'pick',choice});
+  await play(b,{kind:'resign'});
+  assert.equal(publicRoom(room).profiles.b.points,25);
+  assert.equal(publicRoom(room).profiles.w.points,0);
+});
+
+test('both matched browsers receive the same public names and actual rating',async t=>{
+  const {store,queue,close}=localPvp(); t.after(close);
+  const id=tokenHash('veteran'),other=tokenHash('new');
+  await store.setProfileName(id,'Veteran');
+  await store.setProfileName(other,'Rookie');
+  const seed=await createRoom(store,ticket(5));
+  await store.swap({...seed,revision:1},0,[{id,previous:null,next:{points:100,win:4,draw:0,loss:0}}]);
+  await queue(id,ticket(1),'start',0);
+  const second=await queue(other,ticket(2),'start',1);
+  const first=await queue(id,ticket(1),'poll',2);
+  assert.deepEqual(first.room.profiles,second.room.profiles);
+  assert.equal(first.room.profiles[first.color].name,'Veteran');
+  assert.equal(first.room.profiles[first.color].points,100);
+  assert.equal(second.room.profiles[second.color].name,'Rookie');
 });

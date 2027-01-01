@@ -45,3 +45,19 @@
 .online-draft.home-draft-stage .ban-stage {top:50%}
 .online-draft.home-draft-stage .draft-screen.draft-selection-room {width:100%;max-width:none;margin:0}
 .online-draft.home-draft-stage:has(.draft-selection-room) {width:90vw}
+
+.online-identity {
+  display:flex;align-items:center;gap:.55em;min-width:0;
+  font-size:15px;line-height:1.2;color:#fff4df;white-space:nowrap;
+}
+.online-identity bdi {font-weight:650;overflow:hidden;text-overflow:ellipsis;max-width:13ch}
+.online-identity em {font-style:normal;font-weight:600;font-size:.88em}
+.player-identity .online-identity {margin-top:2px;max-width:clamp(170px,14vw,270px)}
+.player-identity .online-identity em {overflow:hidden;text-overflow:ellipsis;flex-shrink:0;max-width:65%}
+.waiting-pennant .online-identity {flex-direction:column;max-width:84%;font-size:2.55vh;gap:.65vh;color:inherit}
+.waiting-pennant .online-identity bdi {max-width:100%}
+.waiting-pennant .online-identity em {font-size:1.75vh;background:#101826;padding:.45vh 1.2vh;border-radius:.3vh}
+.waiting-pennant:has(.online-identity) svg {margin:2.8vh 0 2vh}
+.online-banner .draft-players,.draft-players .room-side {display:flex;align-items:center;gap:1vw}
+.draft-players .online-identity {flex-direction:column;align-items:flex-start;font-size:1.7vh;gap:.12em}
+.draft-players .online-identity bdi {max-width:10vw}
