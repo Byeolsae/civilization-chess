@@ -61,12 +61,12 @@ test('global RP and positions survive a server change',async t=>{
 });
 test('HTTP queue resumes both seats, accepts a draft pick and hides credentials',async t=>{
   const {store,queue,close}=localPvp();
-  const server=createServer(roomHandler(store,queue));
+  const server=createServer(roomHandler(store,queue,async req=>req.headers['x-test-user']));
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   t.after(()=>{server.close();close();});
   async function post(n,body){
     const r=await fetch('http://127.0.0.1:'+server.address().port+'/api/pvp',{
-      method:'POST',headers:{Authorization:'Bearer '+ticket(n),'X-Rank-Key':ticket(n+2),
+      method:'POST',headers:{Authorization:'Bearer '+ticket(n),'X-Test-User':ticket(n+2),
       'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await r.json();
     assert.equal(r.status,200,JSON.stringify(data));

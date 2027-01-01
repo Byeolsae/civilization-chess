@@ -1,0 +1,17 @@
+.account-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(470px,90vw);border:1px solid #c9ab73a6;background:linear-gradient(155deg,#1c2a3a,#091321 80%);box-shadow:0 20px 70px #000b;padding:38px 42px;text-align:center;color:#f4d18c;border-radius:6px}
+.account-dialog::backdrop{background:#020814bc;backdrop-filter:blur(5px)}
+.account-dialog h2{color:#fff3d4;margin:12px 0;font-size:30px}
+.account-dialog p,.account-dialog small{color:#c4cbd7;line-height:1.55;text-wrap:balance}
+.account-dialog p{margin:0 0 24px;font-size:16px}
+.account-dialog p[role=alert]{color:#ffb5a2}
+.account-dialog form{margin:10px 0}
+.account-dialog button,.home-display-tools .account-button{font:inherit;color:#f8e3b8;background:#d3b6780b;border:1px solid #cfb57a66;padding:13px 18px;cursor:pointer;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.account-dialog form button{width:100%;font-weight:600;min-height:54px}
+.account-dialog button:disabled{opacity:.55;cursor:default}
+.account-dialog button:enabled:hover,.home-display-tools .account-button:hover{background:#ccac6926}
+.account-dialog .account-guest{display:flex;margin:14px auto 4px;border:none;background:none}
+.account-dialog .account-close{position:absolute;top:8px;right:8px;padding:8px;border:0;background:none}
+.home-display-tools .account-button{width:auto;padding:8px 14px;font-size:16px;white-space:nowrap}
+.account-button span{max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-identity .account-button{margin-top:12px}
+.account-dialog a{display:block;margin-top:12px;color:#dac597;font-size:14px;text-underline-offset:3px}

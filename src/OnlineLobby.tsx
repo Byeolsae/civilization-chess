@@ -7,6 +7,7 @@ import { SphinxRiddle } from './SphinxRiddle';
 import { formatMessage, localize, translateUi, useLocale } from './i18n';
 import { useEffect,useState } from 'react';
 import type { OnlineController } from './useOnlineRoom';
+import {useAccount} from './Account';
 import { useRankQueue } from './useRankQueue';
 import { Globe2 } from 'lucide-react';
 import { regions,searchStage,type Region,type RegionChoice } from './regions';
@@ -14,7 +15,8 @@ const regionNames:Record<Region,string>={east:'동아시아',sea:'동남아시�
 import './online.css';
 import './waitingRoom.css';
 export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>void}){
- const queue=useRankQueue(online.enterMatch);
+ const {user,login}=useAccount();
+ const queue=useRankQueue(online.enterMatch,online.detectedRegion);
  const selected=queue.waiting?.region??(queue.prefs.region==='auto'?online.detectedRegion:queue.prefs.region);
  const stage=searchStage(queue.waiting?.elapsed??0,queue.waiting?.expand??queue.prefs.expand);
  const disabled=online.busy||online.configured!==true;
@@ -22,7 +24,8 @@ export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>
  const warning=queue.error==='duplicate'?translateUi('다른 탭에서 이미 상대를 찾고 있습니다.'):
    queue.error==='offline'?translateUi('연결이 끊겨 검색을 멈췄습니다. 서버 대기는 15초 후 만료됩니다.'):
    queue.error==='expired'?translateUi('대기 시간이 만료됐습니다. 다시 검색하세요.'):
-   queue.error==='identity'?translateUi('랭크전에는 브라우저 저장소가 필요합니다.'):
+   queue.error==='identity'?translateUi('랭크전은 로그인이 필요합니다.'):
+   queue.error==='storage'?translateUi('랭크전에는 브라우저 저장소가 필요합니다.'):
    queue.error?translateUi('매칭 서버에 다시 연결하는 중입니다.'):'';
  const [code,setCode]=useState(()=>new URL(location.href).searchParams.get('room')??'');
  return <section className="online-lobby room-entry" aria-labelledby="room-heading">
@@ -53,7 +56,7 @@ export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>
            <>{formatMessage('{0}분 + {1}초',[5,3])}<span>{translateUi('자유 선택')} · {translateUi('진영 무작위')}</span></>}
        </p>
        <button className="primary-button" disabled={queue.searching?queue.cancelling:disabled}
-         onClick={queue.searching?queue.cancel:queue.start}>{queue.cancelling?translateUi('취소 중'):queue.searching?translateUi('검색 취소'):translateUi('랭크 상대 찾기')}</button>
+         onClick={queue.searching?queue.cancel:user?queue.start:login}>{queue.cancelling?translateUi('취소 중'):queue.searching?translateUi('검색 취소'):user?translateUi('랭크 상대 찾기'):translateUi('랭크전 로그인')}</button>
      </div>
      <div className="room-panel">
        <img className="mode-art" src={civilizationMedia.greece?.background ?? undefined} alt=""/>

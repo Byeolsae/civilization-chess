@@ -1,22 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { Ladder } from './ladder';
-import { api } from './onlineEndpoint';
-
-const key='civilization-chess.rank-key.v1';
-function identity() {
-  const saved=localStorage.getItem(key);
-  if(saved && /^[a-f0-9]{64}$/.test(saved))return saved;
-  const secret=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
-  localStorage.setItem(key,secret);
-  return secret;
-}
-
-export function rankHeaders():Record<string,string> {
-  try {return {'X-Rank-Key':identity()};}
-  catch {return {};} // Storage disabled: the room can still be played unranked.
-}
+import {useAccount} from './Account';
 
 export function useLadder() {
+  const {user}=useAccount();
   const [data,setData]=useState<Ladder>();
   const [failed,setFailed]=useState(false);
   const [request,setRequest]=useState(0);
@@ -25,8 +12,8 @@ export function useLadder() {
     const timeout=setTimeout(()=>controller.abort(),12000);
     let active=true;
     async function load(){
-      const response=await fetch(api+'?ladder=1',{
-        headers:{Authorization:'Bearer '+identity()},signal:controller.signal,cache:'no-store',
+      const response=await fetch('/api/pvp?ladder=1',{
+        signal:controller.signal,cache:'no-store',
       });
       if(!response.ok)throw Error();
       const result:Ladder=await response.json();
@@ -34,6 +21,6 @@ export function useLadder() {
     }
     load().catch(()=>{if(active)setFailed(true);}).finally(()=>clearTimeout(timeout));
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
-  },[request]);
+  },[request,user?.tag]);
   return {data,failed,reload:()=>{setFailed(false);setRequest(n=>n+1);}};
 }

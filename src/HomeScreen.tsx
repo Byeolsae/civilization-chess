@@ -1,3 +1,4 @@
+import {AccountButton} from './Account';
 import './battleSetup.css';
 import './menuPages.css';
 import RuleOptions, {BanOptions} from './RuleOptions';
@@ -124,7 +125,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
     <div className="home-scenery" aria-hidden="true">
       {page==='civilization-detail' && !civilizationMedia[selected]?.background && <div className="detail-horizon"/>}{scenes.map((c,index)=><div key={c.id} className={`home-scene ${index===displayScene?'visible':''}`}><SceneImage className="home-scene-art" src={civilizationMedia[c.id]!.background!} visible={index===displayScene}/></div>)}</div>
     <div className="home-shade"/>
-    {mainMenu && <header className="home-header"><a className="home-brand" href="/" aria-label={t('문명체스 홈')}><Crown/><span>{t('문명체스')}<small>{localize("CIVILIZATION CHESS")}</small></span></a><div className="home-display-tools"><LanguageSwitch/><FullscreenButton/></div></header>}
+    {mainMenu && <header className="home-header"><a className="home-brand" href="/" aria-label={t('문명체스 홈')}><Crown/><span>{t('문명체스')}<small>{localize("CIVILIZATION CHESS")}</small></span></a><div className="home-display-tools"><AccountButton/><LanguageSwitch/><FullscreenButton/></div></header>}
     {draft ? <div className="home-content home-content-play home-draft-stage">{draft}</div> : pendingMatch ? <section className="ai-arena rules-arena" data-mode={pendingMatch.mode} aria-labelledby="rules-title">
       <div className="ai-heading">
         <button onClick={()=>setPendingMatch(null)}><ArrowLeft/>{text('이전','Back')}</button>

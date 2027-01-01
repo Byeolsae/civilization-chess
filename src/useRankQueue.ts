@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { rankHeaders } from './rankClient';
-import { api } from './onlineEndpoint';
+import { useAccount } from './Account';
 import type { RoomView } from './onlineProtocol';
 import {isRegion,type Region,type RegionChoice} from './regions';
 
@@ -23,7 +22,8 @@ function saved():Ticket|null{
 }
 export function hasRankSearch(){return saved()!==null;}
 
-export function useRankQueue(enter:(secret:string,room:RoomView,color:'w'|'b')=>void){
+export function useRankQueue(enter:(secret:string,room:RoomView,color:'w'|'b')=>void,detected?:Region){
+  const {refresh}=useAccount();
   const [ticket,setTicket]=useState<Ticket|null>(saved);
   const [prefs,setPrefs]=useState<Preferences>(()=>{
     if(ticket)return ticket.preferences;
@@ -47,21 +47,23 @@ export function useRankQueue(enter:(secret:string,room:RoomView,color:'w'|'b')=>
     let stopped=false,running=false,timer:ReturnType<typeof setTimeout>;
     let since=Date.now();
     const clock=setInterval(()=>setSeconds(Math.floor((Date.now()-since)/1000)),1000);
-    const headers=rankHeaders();
+
     function finish(reason:string){
       sessionStorage.removeItem(key);
       setError(reason);setTicket(null);setWaiting(undefined);setCancelling(false);setSeconds(0);
     }
+    const preferences=ticket.preferences;
     const request=async(action:string)=>{
-      const r=await fetch(api,{method:'POST',headers:{...headers,'Content-Type':'application/json',
-        Authorization:'Bearer '+ticket!.secret},body:JSON.stringify({kind:'queue',action,...ticket.preferences}),
+      const region=preferences.region==='auto'?detected:preferences.region;
+      const r=await fetch('/api/pvp',{method:'POST',headers:{'Content-Type':'application/json',
+        Authorization:'Bearer '+ticket!.secret},body:JSON.stringify({kind:'queue',action,...preferences,region}),
         signal:AbortSignal.timeout(8000)});
       if(!r.ok)throw Error();
       return await r.json() as Reply;
     };
     const run=async()=>{
       if(stopped||running)return;
-      if(!headers['X-Rank-Key']){finish('identity');return;}
+
       running=true;clearTimeout(timer);
       const action=ticket.cancel?'cancel':ticket.started?'poll':'start';
       try{
@@ -73,6 +75,7 @@ export function useRankQueue(enter:(secret:string,room:RoomView,color:'w'|'b')=>
           void request('ack').catch(()=>{});
           return;
         }
+        if(reply.status==='identity')refresh();
         if(reply.status!=='waiting'){finish(ticket.cancel||reply.status==='cancelled'?'':reply.status);return;}
         ticket.started=true;
         sessionStorage.setItem(key,JSON.stringify(ticket));
@@ -90,13 +93,13 @@ export function useRankQueue(enter:(secret:string,room:RoomView,color:'w'|'b')=>
     wake.current=()=>void run();
     void run();
     return ()=>{stopped=true;clearTimeout(timer);clearInterval(clock);};
-  },[ticket]);
+  },[ticket,detected,refresh]);
   function start(){
     if(ticket)return;
     const secret=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
     const next={secret,started:false,cancel:false,preferences:prefs};
     try{sessionStorage.setItem(key,JSON.stringify(next));setError('');setTicket(next);}
-    catch{setError('identity');}
+    catch{setError('storage');}
   }
   function cancel(){
     if(!ticket)return;

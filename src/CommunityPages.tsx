@@ -1,3 +1,4 @@
+import {AccountButton,AccountLabel,useAccount} from './Account';
 import Leaderboard from './Leaderboard';
 import RankPanel from './RankPanel';
 import SystemNotice from './SystemNotice';
@@ -10,14 +11,16 @@ import './communityPages.css';
 const PROFILE_KEY='civilization-chess.local-profile';
 export function ProfilePage({canResume,onResume,onPlay}:{canResume:boolean;onResume:()=>void;onPlay:()=>void}) {
   const locale=useLocale(),text=(ko:string,en:string)=>locale==='ko'?ko:localize(en);
+  const {user}=useAccount();
   const [name,setName]=useState(()=>{try{return localStorage.getItem(PROFILE_KEY)?.slice(0,24)||'';}catch{return '';}});
   const [draft,setDraft]=useState(name),[editing,setEditing]=useState(false),[error,setError]=useState(false);
   function save(){try{const next=draft.trim();localStorage.setItem(PROFILE_KEY,next);setName(next);setEditing(false);setError(false);}catch{setError(true);}}
   return <div className="community-page">
     <header className="battle-heading"><span className="home-eyebrow">{localize("PLAYER PROFILE")}</span><h1>{text('프로필','Profile')}</h1></header>
     <div className="profile-layout">
-      <aside className="profile-identity"><div className="profile-avatar"><UserRound size={64}/></div><span className="community-kicker">{text('로컬 프로필','LOCAL PROFILE')}</span><h2>{name||text('플레이어','Player')}</h2><p>{text('이 브라우저에 저장되는 프로필입니다.','This profile is saved in this browser.')}</p>
+      <aside className="profile-identity"><div className="profile-avatar"><UserRound size={64}/></div><span className="community-kicker"><AccountLabel/></span><h2>{user?.name||name||text('플레이어','Player')}</h2>{user?<AccountButton/>:<><p>{text('이 브라우저에 저장되는 프로필입니다.','This profile is saved in this browser.')}</p>
         {editing?<form onSubmit={e=>{e.preventDefault();save();}}><label htmlFor="profile-name">{text('표시 이름','Display name')}</label><input id="profile-name" maxLength={24} value={draft} onChange={e=>setDraft(e.target.value)} autoFocus/><div className="community-actions"><button type="submit">{text('저장','Save')}</button><button type="button" onClick={()=>{setDraft(name);setEditing(false);setError(false);}}>{text('취소','Cancel')}</button></div>{error&&<SystemNotice kind="storage">{text('이름을 저장하지 못했어요.','Unable to save your name.')}</SystemNotice>}</form>:<button onClick={()=>setEditing(true)}>{text('이름 변경','Edit name')}</button>}
+        <div><AccountButton/></div></>}
       </aside>
       <section className="profile-overview" aria-label={text('플레이 현황','Play overview')}><h2>{text('플레이 현황','Play overview')}</h2>
         <RankPanel/>
