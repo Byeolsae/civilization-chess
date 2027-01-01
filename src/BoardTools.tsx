@@ -1,4 +1,4 @@
-import { localize, useLocale } from './i18n';
+import { formatMessage, translateUi, useLocale } from './i18n';
 import {useEffect,useRef,useState,type PointerEvent} from 'react';
 import type {Chess,Square} from 'chess.js';
 import {squareAtPoint} from './boardPointer';
@@ -66,14 +66,14 @@ export function useBoardMarks(game:Chess,ply:number,flipped:boolean,cancelQueue:
 export function MatchClock({ms, running, increment, color}: {
   ms: number; running: boolean; increment: number; color: 'w' | 'b';
 }) {
-  const ko = useLocale() === 'ko';
+  const locale = useLocale();
   const seconds = Math.max(0, Math.ceil(ms / 1000));
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
   const low = seconds <= 10;
-  const side = color === 'w' ? (ko ? '백' : localize('White')) : (ko ? '흑' : localize('Black'));
-  const label = ko ? side+' 남은 시간 '+minutes+'분 '+rest+'초' : side+' time left '+minutes+'m '+rest+'s';
-  const bonus = increment ? (ko ? ' · 증분 '+increment+'초' : ' · '+increment+'s increment') : '';
+  const side = translateUi(color === 'w' ? '백' : '흑');
+  const label = formatMessage('{0} 남은 시간 {1}분 {2}초', [side, minutes, rest], locale);
+  const bonus = increment ? ' · ' + formatMessage('증분 {0}초', [increment], locale) : '';
   return <time className="match-clock" role="timer" dateTime={'PT'+seconds+'S'}
     aria-label={label+bonus} title={label+bonus} data-running={running && seconds>0} data-low={low}>
     <svg viewBox="0 0 32 32" aria-hidden="true">

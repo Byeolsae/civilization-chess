@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Check, Crosshair, X } from 'lucide-react';
-import { translateUi as t, useLocale } from './i18n';
+import { formatMessage, translateUi as t, useLocale } from './i18n';
 import type { Skill } from './draft';
 import type { AbilityGame } from './AbilityGame';
 import { colorNames, pieceNames, type Players } from './game';
@@ -29,11 +29,13 @@ export function SkillGuide({card,name,label,status,hint,onCancel,children}:{
 export function GuidePieces({game,players,ids,selected,onPick}:{
   game:AbilityGame;players:Players;ids:string[];selected:string[];onPick?:(id:string)=>void;
 }){
-  const ko=useLocale()==='ko';
+  const locale=useLocale();
   return <div className="guide-pieces">{ids.map(id=>{
     const p=game.state.pieces[id];
     const origin=id.slice(2);
-    const label=[t(colorNames[p.owner]),t(pieceNames[p.type]),p.square??(ko?origin+' 출신':'from '+origin)].join(' ');
+    const side = t(colorNames[p.owner]), piece = t(pieceNames[p.type]);
+    const label = p.square ? [side, piece, p.square].join(' ')
+      : formatMessage('{0} {1} ({2} 출신)', [side, piece, origin], locale);
     return <button key={id} type="button" aria-label={label} title={label} aria-pressed={selected.includes(id)}
       onClick={()=>onPick?.(id)} disabled={!onPick}>
       <Piece type={p.type} color={p.owner} civilization={players[p.owner]} skill={game.loadouts[p.owner].piece} lives={p.lives} revived={p.revived}/>
