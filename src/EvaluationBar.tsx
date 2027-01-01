@@ -1,4 +1,4 @@
-import { localize, useLocale } from './i18n';
+import { formatMessage, translateUi, localize, useLocale } from './i18n';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Chess, Color } from 'chess.js';
 import { boardEvaluation, evaluationShare, evaluationLabel } from './boardEvaluation';
@@ -15,7 +15,8 @@ export default function EvaluationBar({ game, revision, resigned, flipped, viewe
   game: Chess; revision: number; resigned: Color | null; flipped: boolean; viewer: Color; players: Players;
   analysis: LiveAnalysis; ply: number;
 }) {
-  const ko = useLocale()==='ko';
+  const locale = useLocale();
+  const ko = locale==='ko';
   const text = (kr:string,en:string) => ko ? kr : localize(en);
   const {results,failed} = useSyncExternalStore(analysis.subscribe,analysis.snapshot);
   // A slow worker can be several moves behind. Never display an older position as current.
@@ -37,11 +38,13 @@ export default function EvaluationBar({ game, revision, resigned, flipped, viewe
   const side = value?.leader==='w' ? text('백','White') : text('흑','Black');
   const magnitude = Math.round(Math.abs(value?.cp ?? 0)/10)*10;
   const title = !value ? text('평가 비공개','Evaluation hidden')
-    : value.ended ? value.leader ? side+text(' 승리',' wins') : text('무승부','Draw')
-    : magnitude>=90000 ? side+text(' 승리 수순',' winning line')
-    : magnitude<25 ? text('대등','Even')
-    : side+(magnitude<100 ? text(' 약간 우세',' slightly better') : magnitude<300 ? text(' 우세',' ahead') : text(' 크게 우세',' dominant'));
-  const label = !value ? '—' : value.ended ? value.leader ? text('승','Win') : '½' : value.label;
+    : value.ended ? value.leader ? formatMessage('{0} 승리', [side]) : text('무승부','Draw')
+    : magnitude>=90000 ? formatMessage('{0} 승리 수순', [side])
+    : magnitude<25 ? text('대등','Equal')
+    : formatMessage(magnitude<100 ? '{0} 약간 우세' : magnitude<300 ? '{0} 우세' : '{0} 크게 우세', [side]);
+  const score = (raw:string) => locale==='de' ? raw.replace('.', ',') : raw;
+  const initial = (color:Color) => color==='w' ? text('백','W') : text('흑','B');
+  const label = !value ? '—' : value.ended ? value.leader ? text('승','Win') : '½' : score(value.label);
   const through = Math.min(results.length, ply);
   const scores = results.slice(Math.max(0, through - 20), through).map(r=>r.white);
   const previous = results[ply-2]?.white;
@@ -59,7 +62,7 @@ export default function EvaluationBar({ game, revision, resigned, flipped, viewe
     const civ = civilizations.find(c=>c.id===players[color]);
     return <span className="eval-team">
       <CivilizationIcon civilization={players[color]} color={color} size={29}/>
-      {color==='w' ? text('백','White') : text('흑','Black')} · {ko ? civ?.name : localize(civ?.english ?? '')}
+      {color==='w' ? text('백','White') : text('흑','Black')} · {translateUi(civ?.name ?? '')}
     </span>;
   };
   return <div ref={root} className="evaluation-wrap" style={{
@@ -74,7 +77,7 @@ export default function EvaluationBar({ game, revision, resigned, flipped, viewe
       <span className="evaluation-label" aria-hidden="true">
         <span>
           {!value ? <EyeOff size={23}/> : <>
-            {leader ? <b data-side={leader}>{ko ? side : leader.toUpperCase()}</b> : <Scale size={19}/>}
+            {leader ? <b data-side={leader}>{initial(leader)}</b> : <Scale size={19}/>}
             <strong>{label}</strong>
           </>}
         </span>
@@ -93,13 +96,13 @@ export default function EvaluationBar({ game, revision, resigned, flipped, viewe
             <path d={'M5 50 L'+points.join(' ')+' L315 50Z'} fill="#edc580" fillOpacity=".19"/>
             <polyline points={points.join(' ')} fill="none" stroke="#f4d293" strokeWidth="2.5" strokeLinejoin="round"/>
             <circle cx={last[0]} cy={last[1]} r="4" fill="#fff1cd"/>
-            <text x="340" y="24">{text('백','W')}</text>
-            <text x="340" y="90">{text('흑','B')}</text>
+            <text x="340" y="24">{initial('w')}</text>
+            <text x="340" y="90">{initial('b')}</text>
           </svg>
           <div className="eval-caption">
-            <small>{text('최근 분석 ','Last ')}{scores.length}{text('수',' moves')}</small>
+            <small>{formatMessage('최근 분석 {0}수', [scores.length])}</small>
             {delta!==null && <small>{text('직전 대비 ','Change ')}
-              {change==='0.0' ? text('변동 없음','Even') : (delta>0 ? text('백 ','White ') : text('흑 ','Black '))+evaluationLabel(Math.abs(delta))}
+              {change==='0.0' ? text('변동 없음','No change') : (delta>0 ? text('백 ','White ') : text('흑 ','Black '))+score(evaluationLabel(Math.abs(delta)))}
             </small>}
           </div>
         </>}

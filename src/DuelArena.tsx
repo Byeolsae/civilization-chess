@@ -8,11 +8,12 @@ import type { Square } from 'chess.js';
 import { Hourglass, Swords, RotateCcw } from 'lucide-react';
 import { DUEL_ENTRY_MS, DUEL_TURN_MS, AbilityGame, type AbilityAction } from './AbilityGame';
 import type { Players } from './game';
-import { translateUi } from './i18n';
+import { formatMessage, translateUi, useLocale } from './i18n';
 import Piece from './Piece';
 import './duelArena.css';
 
 function DuelClock({game}:{game:AbilityGame}) {
+  const locale = useLocale();
   const [,refresh]=useState(0);
   useEffect(()=>{
     const timer=setInterval(()=>refresh(n=>n+1),50);
@@ -21,7 +22,7 @@ function DuelClock({game}:{game:AbilityGame}) {
   const ms=game.state.duel?.remainingMs??0;
   return <div role="timer" className={'duel-countdown'+(ms<=2000?' urgent':'')}>
     <Hourglass size={18}/>
-    <strong>{(Math.ceil(ms/100)/10).toFixed(1)}s</strong>
+    <strong>{formatMessage('{0}초', [(Math.ceil(ms/100)/10).toLocaleString(locale, {minimumFractionDigits:1, maximumFractionDigits:1})])}</strong>
     <div className="duel-seconds">{Array.from({length:5},(_,i)=>
       <i key={i}><b style={{transform:'scaleX('+Math.min(1,Math.max(0,ms/(DUEL_TURN_MS/5)-i))+')'}}/></i>
     )}</div>
@@ -53,7 +54,7 @@ export default function DuelArena({game,players,departure,enabled,onAction,embed
   const arena=<div style={{'--departure':departure?.duration+'ms','--entry-time':DUEL_ENTRY_MS+'ms','--entry-offset':(entry-DUEL_ENTRY_MS)+'ms'} as CSSProperties} className={`duel-overlay ${departure?'is-departing':''} ${embedded?'embedded-duel':'live-colosseum'} ${entering?'is-arriving':''}`} role={embedded?'region':'dialog'} aria-modal={embedded?undefined:true} aria-label={translateUi('콜로세움 결투')}>
     {entering&&<div className="arena-entrance" aria-hidden="true"><i/><i/></div>}
     <div className="colosseum-scenery" aria-hidden="true"/><section className={`duel-arena ${collapsing?'arena-collapse':''}`}>
-      <header><Swords size={24}/><div><h2>{translateUi('콜로세움 결투')}</h2><p>{translateUi('차례마다 5초 · 시간 초과 시 해당 기물 즉사')}</p></div><b>{duel.actions+1} / 8</b></header>
+      <header><Swords size={24}/><div><h2>{translateUi('콜로세움 결투')}</h2><p>{formatMessage('차례마다 {0}초 · 시간 초과 시 해당 기물 즉사', [DUEL_TURN_MS / 1000])}</p></div><b>{duel.actions+1} / 8</b></header>
       {departure?<strong className="duel-result">{translateUi(outcome)}</strong>:!embedded&&<DuelClock game={game}/>}
       <div className="duel-phase">{translateUi(duel.actions<4?'8×8 · 4번째 행동 후 외곽 붕괴':'6×6 · 8번째 행동까지 생존')}<span>{translateUi(actor===duel.attacker?'글라디아토르의 차례':'생존자의 차례')}</span></div>
       <div className="arena-floor"><div ref={root} className={`colosseum-board ${entering?'entering-arena':''} ${contracted?'is-contracted':''}`}>

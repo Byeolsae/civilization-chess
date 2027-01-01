@@ -4,7 +4,7 @@ import type { Color, Square } from 'chess.js';
 import type { Civilization } from './civilizations';
 import { civilizationMedia } from './civilizationMedia';
 import CivilizationIcon from './CivilizationIcon';
-import { localize, translateUi, useLocale } from './i18n';
+import { formatMessage, localize, translateUi, useLocale } from './i18n';
 import './terrainPlacement.css';
 
 type Axis = 'row' | 'column';
@@ -19,8 +19,8 @@ export default function TerrainPlacement({owner,civilization,name,roads,locked,h
   const t = (kr:string,en:string)=>ko?kr:localize(en);
   const art = civilizationMedia[civilization]?.background;
   const lines = [...new Set(area.map(s=>s[axis==='row'?1:0]))].sort().join('–');
-  const range = roads ? (axis==='row'? t(lines+'행','Ranks '+lines) : t(lines+'열','Files '+lines))
-    : t('중심 '+square,'Center '+square);
+  const range = !square ? '' : roads ? formatMessage(axis==='row' ? '{0}행' : '{0}열', [lines])
+    : formatMessage('중심 {0}', [square]);
   useEffect(()=>{
     if (!human) return;
     function shortcut(event:KeyboardEvent) {
@@ -53,7 +53,7 @@ export default function TerrainPlacement({owner,civilization,name,roads,locked,h
     </div>}
     <div role="status">
       {human && <strong><Crosshair/>{square ? range : t('위치 선택','Choose position')}
-        {square && <span>{area.length}{t('칸',' squares')}</span>}</strong>}
+        {square && <span>{formatMessage('{0}칸', [area.length])}</span>}</strong>}
       <p>{instruction}</p>
     </div>
     {human && <footer>

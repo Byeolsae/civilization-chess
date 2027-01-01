@@ -49,9 +49,9 @@ export default function MatchTools({ mode, abilities, practice }: Props) {
   ];
   const current=pages.find(item=>item.id===page)??pages[0];
   const steps=current.id==='rules'
-    ? [t('백 1수','White'),t('흑 1수','Black'),t('1턴 완료','Full move')]
+    ? [t('백 1수','White moves'),t('흑 1수','Black moves'),t('1턴 완료','Full move complete')]
     : current.id==='controls' && mode!=='spectate'
-    ? [t('기물 선택','Piece'),t('목적지 선택','Target'),t('이동','Move')]
+    ? [t('기물 선택','Select a piece'),t('목적지 선택','Choose a destination'),t('이동','Move the piece')]
     : null;
   return <>
     <div className="guide-pages" role="group" aria-label={t('안내 주제','Guide topics')}>

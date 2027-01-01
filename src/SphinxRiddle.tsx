@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CornerDownLeft, Hourglass } from 'lucide-react';
-import { localize, translateUi, useLocale } from './i18n';
+import { formatMessage, localize, translateUi, useLocale } from './i18n';
 import './sphinxRiddle.css';
 
 export const sphinxHall='/media/egypt/sphinx-hall.webp';
@@ -56,7 +56,7 @@ export function SphinxRiddle({question,remainingMs,busy=false,onAnswer}:Props) {
           <h2 id="sphinx-title">{translateUi('스핑크스의 수수께끼')}</h2>
           <div className="riddle-time" role="timer">
             <i aria-hidden="true" style={{transform:'scaleX('+left/5000+')'}}/>
-            <span><Hourglass/>{seconds}{ko?'초':localize('s')}</span>
+            <span><Hourglass/>{formatMessage('{0}초', [seconds])}</span>
             <i aria-hidden="true" style={{transform:'scaleX('+left/5000+')'}}/>
           </div>
         </header>
@@ -70,13 +70,13 @@ export function SphinxRiddle({question,remainingMs,busy=false,onAnswer}:Props) {
               aria-label={translateUi('수수께끼 정답')} value={answer} readOnly={busy||!left}
               onChange={event=>setAnswer(event.target.value.replace(/\D/g,'').slice(0,2))}/>
           </label>
-          <p>{ko?'오답이거나 시간이 지나면 공격에 실패하고 차례가 끝납니다.':localize('A wrong answer or timeout cancels the attack and ends your turn.')}</p>
+          <p>{ko?'오답이거나 시간이 지나면 공격에 실패하고 차례가 끝납니다.':localize('If you answer incorrectly or run out of time, your attack fails and your turn ends.')}</p>
           <button type="submit" disabled={!answer||busy||!left}>
             {translateUi(busy?'전송 중…':'정답 제출')}<CornerDownLeft aria-hidden/>
           </button>
         </form> : <div className="riddle-wait" role="status">
           <strong>{translateUi('상대가 문제를 풀고 있어요.')}</strong>
-          <p>{ko?'상대가 틀리거나 시간이 지나면 스핑크스가 공격을 막습니다.':localize('The Sphinx blocks the attack if your opponent misses or runs out of time.')}</p>
+          <p>{ko?'상대가 틀리거나 시간이 지나면 스핑크스가 공격을 막습니다.':localize('The Sphinx blocks the attack if your opponent answers incorrectly or runs out of time.')}</p>
         </div>}
       </div>
     </div>

@@ -5,7 +5,7 @@ import { civilizations, type Civilization } from './civilizations';
 import { civilizationMedia } from './civilizationMedia';
 import CivilizationIcon from './CivilizationIcon';
 import FullscreenButton from './FullscreenButton';
-import { localize, useLocale } from './i18n';
+import { translateUi, localize, useLocale } from './i18n';
 import './backgroundViewer.css';
 
 const scenes=civilizations.flatMap(civ=>{
@@ -16,7 +16,8 @@ const center={x:0,y:0};
 type Props={initial:Civilization;live:boolean;onClose:()=>void};
 
 export default function BackgroundViewer({initial,live,onClose}:Props){
-  const ko=useLocale()==='ko';
+  const locale=useLocale();
+  const ko=locale==='ko';
   const t=(kr:string,en:string)=>ko?kr:localize(en);
   const dialog=useRef<HTMLDialogElement>(null);
   const timeout=useRef<number|undefined>(undefined);
@@ -27,7 +28,7 @@ export default function BackgroundViewer({initial,live,onClose}:Props){
   const [pan,setPan]=useState(center);
   const drag=useRef<typeof center|null>(null);
   const scene=scenes[index];
-  const name=ko?scene.name:localize(scene.english);
+  const name=translateUi(scene.name);
   const Zoom=zoom?ZoomOut:ZoomIn;
 
   function reveal(){
@@ -107,7 +108,7 @@ export default function BackgroundViewer({initial,live,onClose}:Props){
       <div className="gallery-caption">
         <CivilizationIcon civilization={scene.id} size={104}/>
         <div aria-live="polite">
-          <small>{ko?scene.english:scene.name}</small>
+          <small>{locale==='en'?scene.name:scene.english}</small>
           <h2>{name}</h2>
         </div>
         <div className="gallery-nav">
