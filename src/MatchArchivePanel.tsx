@@ -1,3 +1,4 @@
+import { rankHistory } from './rank';
 import SystemNotice from './SystemNotice';
 import { moveLabel } from './turnNotation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -47,12 +48,13 @@ function Side({record,side,landscape=false}:{record:RecordSummary;side:Color;lan
   </div>;
 }
 
-function Result({record}:{record:RecordSummary}) {
+function Result({record,change}:{record:RecordSummary;change?:number}) {
   const ko = useLocale()==='ko';
   const outcome = personalResult(record);
   const win = record.winner==='w' ? (ko?'백 승리':localize('White wins')) : (ko?'흑 승리':localize('Black wins'));
   return <strong className={'archive-result '+(outcome??'neutral')}>
     {!record.winner?t('무승부'):outcome==='win'?(ko?'승리':localize('Win')):outcome==='loss'?(ko?'패배':localize('Loss')):win}
+    {change!==undefined&&<small> · {change>0?'+':''}{change} RP</small>}
   </strong>;
 }
 
@@ -120,6 +122,7 @@ export default function MatchArchive() {
     void listRecords().then(setRecords).catch(()=>setFailed(true));
   }
   useEffect(loadRecords,[]);
+  const changes = useMemo(()=>rankHistory(records??[]).changes,[records]);
   const stats={win:0,loss:0,draw:0};
   for(const record of records??[]){
     const result=personalResult(record);
@@ -196,7 +199,7 @@ export default function MatchArchive() {
         </div>}
         {visible?.map(r=><article key={r.id} data-result={personalResult(r)??'neutral'}>
           <div className="archive-meta">
-            <Result record={r}/><b>{localize(modes[r.settings.mode][ko?0:1])} · {moveCount(r.count)}</b>
+            <Result record={r} change={changes.get(r.id)}/><b>{localize(modes[r.settings.mode][ko?0:1])} · {moveCount(r.count)}</b>
             <small title={t(r.detail)}>{t(r.detail.split(' · ')[0])}</small>
             <time>{new Date(r.date).toLocaleString(locale,{dateStyle:'short',timeStyle:'short'})}</time>
           </div>

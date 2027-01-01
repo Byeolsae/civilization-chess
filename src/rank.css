@@ -1,0 +1,22 @@
+.rank-panel { margin: 1.8vh 0 1vh; font-variant-numeric: tabular-nums; }
+.rank-info {display:flex;align-items:center;gap:1.55vw;}
+.rank-crest {width:13vh;height:13vh;color:var(--rank);flex:none}
+.rank-data {flex:1;min-width:0}
+.rank-value,.rank-caption {display:flex;align-items:baseline;justify-content:space-between;gap:1vw}
+.rank-value {font-size:2.4vh;color:var(--rank);margin:.55vh 0}
+.rank-value strong {font-size:3.3vh;line-height:1.2}
+.rank-caption {color:#dae0eb;font-size:1.65vh}
+.rank-data progress {width:100%;height:.55vh;display:block;margin:1vh 0;border:none;background:#ffffff24;accent-color:var(--rank)}
+.rank-data progress::-webkit-progress-bar {background:transparent}
+.rank-data progress::-webkit-progress-value {background:var(--rank)}
+.rank-data progress::-moz-progress-bar {background:var(--rank)}
+.rank-ladder {display:grid;grid-template-columns:repeat(10,minmax(0,1fr));margin:2vh 0 0;padding:0;list-style:none}
+.rank-ladder li {display:flex;flex-direction:column;align-items:center;position:relative;text-align:center;gap:.45vh;border-top:1px solid #ffffff38;padding-top:1.4vh;color:#c4cfdb;font-size:1.32vh;line-height:1.15;letter-spacing:-.03em}
+.rank-ladder li::before {content:"";position:absolute;left:50%;top:0;width:.9vh;height:.9vh;background:var(--metal);transform:translate(-50%,-55%) rotate(45deg);box-shadow:0 0 0 .4vh #111a26}
+.rank-ladder small {margin-top:auto;font-size:1.4vh;opacity:.85}
+.rank-ladder [aria-current] {color:var(--metal);font-weight:bold}
+.rank-ladder [aria-current]::before {outline:1px solid var(--metal);outline-offset:.38vh}
+.home-panel[data-page=profile] .rank-panel p {margin:1vh 0;font-size:1.45vh}
+.home-panel[data-page=profile] .profile-overview .community-feature {padding:2vh 0}
+
+.rank-ladder li span {word-break:keep-all;overflow-wrap:anywhere}

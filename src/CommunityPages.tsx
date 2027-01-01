@@ -1,3 +1,4 @@
+import RankPanel from './RankPanel';
 import SystemNotice from './SystemNotice';
 import MatchArchive from './MatchArchivePanel';
 import { useState } from 'react';
@@ -18,9 +19,9 @@ export function ProfilePage({canResume,onResume,onPlay}:{canResume:boolean;onRes
         {editing?<form onSubmit={e=>{e.preventDefault();save();}}><label htmlFor="profile-name">{text('표시 이름','Display name')}</label><input id="profile-name" maxLength={24} value={draft} onChange={e=>setDraft(e.target.value)} autoFocus/><div className="community-actions"><button type="submit">{text('저장','Save')}</button><button type="button" onClick={()=>{setDraft(name);setEditing(false);setError(false);}}>{text('취소','Cancel')}</button></div>{error&&<SystemNotice kind="storage">{text('이름을 저장하지 못했어요.','Unable to save your name.')}</SystemNotice>}</form>:<button onClick={()=>setEditing(true)}>{text('이름 변경','Edit name')}</button>}
       </aside>
       <section className="profile-overview" aria-label={text('플레이 현황','Play overview')}><h2>{text('플레이 현황','Play overview')}</h2>
+        <RankPanel/>
         <div className="community-feature"><Clock3 size={28}/><div><h3>{text('이어 할 대전','Continue playing')}</h3><p>{canResume?text('저장된 대전 또는 문명 선택을 이어갈 수 있습니다.','Continue your saved match or civilization selection.'):text('현재 이어 할 대전이 없습니다.','There is no match to resume.')}</p></div><button disabled={!canResume} onClick={onResume}>{text('이어하기','Resume')}<ArrowRight size={16}/></button></div>
         <div className="community-feature"><Swords size={28}/><div><h3>{text('새로운 대전','A new match')}</h3><p>{text('문명을 선택하고 당신의 전략을 펼치세요.','Choose a civilization and put your strategy to the test.')}</p></div><button onClick={onPlay}>{text('플레이하기','Play')}<ArrowRight size={16}/></button></div>
-        <div className="community-empty"><h3>{text('전적과 업적','Statistics and achievements')}</h3><p>{text('누적 전적과 업적은 준비 중입니다. 지난 대전 기록과 복기는 소셜에서 확인할 수 있습니다.','Career statistics and achievements are coming later. See Social for match history and replays.')}</p></div>
       </section>
     </div>
   </div>;

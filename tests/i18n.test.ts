@@ -114,3 +114,15 @@ test('draw responses and piece prompts use chess terminology', () => {
   assert.match(translate('8방향 최대 5칸 · 아군 관통, 첫 적에서 정지 · 사용 후 내 3개 턴 동안 재장전', 'ja'), /最大5マス/);
   assert.match(translate('체크 중 사용 불가 · 적 킹 제외 · 비숍마다 2회', 'de'), /Zweimal pro Läufer/);
 });
+
+test('German player prompts consistently use formal address', () => {
+  const informal = /\b(?:du|dir|dich|dein(?:e|en|em|er|es)?|euch|euer|eur(?:e|en|em|er|es)|wähle|klicke|drücke|ziehe|schlage|nutze|prüfe|öffne|warte|versuche|nimm|gib|lass|schütze|navigiere)\b/iu;
+  for (const [key, value] of Object.entries(german)) {
+    assert.doesNotMatch(value, informal, key);
+  }
+  assert.equal(translate('You', 'de'), 'Sie');
+  assert.equal(translate('Your turn', 'de'), 'Sie sind am Zug');
+  assert.equal(translate('수수께끼 정답', 'de'), 'Ihre Antwort');
+  assert.match(translate('Choose a civilization to ban for both sides.', 'de'), /^Wählen Sie /);
+  assert.match(translate('지금은 무승부를 제안할 수 없습니다.', 'de'), /^Sie können /);
+});
