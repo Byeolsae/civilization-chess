@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180">
+<g transform="translate(120 90) scale(1) translate(-120 -90)">
+<path fill="#52ba94" d="M33 31 73 58 76 101 54 84Z M51 88 109 144 70 127Z"/><path fill="#b9ffe1" d="M33 31 74 58 74 68Z"/><path fill="#23665d" d="M33 31 54 81 74 96Z"/><path fill="#9ce2b3" d="M61 22 92 44 78 51 71 47Z"/>
+<g transform="translate(240 0) scale(-1 1)"><path fill="#52ba94" d="M33 31 73 58 76 101 54 84Z M51 88 109 144 70 127Z"/><path fill="#b9ffe1" d="M33 31 74 58 74 68Z"/><path fill="#23665d" d="M33 31 54 81 74 96Z"/><path fill="#9ce2b3" d="M61 22 92 44 78 51 71 47Z"/></g>
+<path fill="#52ba94" d="M120 45 84 62 84 76 112 86 115 108 120 114Z"/><path fill="#23665d" d="M84 76 112 86 115 108 120 114 120 81Z"/><path fill="#b9ffe1" d="M84 62 120 45 120 51Z"/><path fill="#52ba94" d="M84 86 104 94 105 123 84 105Z"/><path fill="#23665d" d="M84 86 96 104 105 123 84 105Z"/><path fill="#b9ffe1" d="M84 86 104 94 104 99Z"/><path fill="#52ba94" d="M120 126 111 118 111 132 120 141Z"/><path fill="#52ba94" d="M120 8 103 43 120 35Z"/><path fill="#23665d" d="M120 8 103 43 120 23Z"/><path fill="#9ce2b3" d="M101 27 86 17 95 43Z"/>
+<g transform="translate(240 0) scale(-1 1)"><path fill="#9ce2b3" d="M120 45 84 62 84 76 112 86 115 108 120 114Z"/><path fill="#52ba94" d="M84 76 112 86 115 108 120 114 120 81Z"/><path fill="#9ce2b3" d="M84 62 120 45 120 51Z"/><path fill="#9ce2b3" d="M84 86 104 94 105 123 84 105Z"/><path fill="#52ba94" d="M84 86 96 104 105 123 84 105Z"/><path fill="#9ce2b3" d="M84 86 104 94 104 99Z"/><path fill="#9ce2b3" d="M120 126 111 118 111 132 120 141Z"/><path fill="#9ce2b3" d="M120 8 103 43 120 35Z"/><path fill="#52ba94" d="M120 8 103 43 120 23Z"/><path fill="#9ce2b3" d="M101 27 86 17 95 43Z"/></g>
+</g>
+</svg>

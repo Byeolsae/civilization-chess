@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180">
+<g transform="translate(120 90) scale(1.28) translate(-120 -90)">
+<path fill="#928f8f" d="M66 60 79 72V108L101 131 66 114Z"/><path fill="#d2cfcb" d="M66 60 79 72 79 82Z"/><path fill="#56565b" d="M66 114 79 108 101 131Z"/>
+<g transform="translate(240 0) scale(-1 1)"><path fill="#928f8f" d="M66 60 79 72V108L101 131 66 114Z"/><path fill="#d2cfcb" d="M66 60 79 72 79 82Z"/><path fill="#56565b" d="M66 114 79 108 101 131Z"/></g>
+<path fill="#928f8f" d="M120 54H113V67H101V54H85V80L96 89 91 108 120 128Z"/><path fill="#56565b" d="M85 80 120 85 120 94 96 89Z M91 108 120 116 120 128Z"/><path fill="#d2cfcb" d="M85 54H101V58H85Z M113 54H120V58H113Z"/><path fill="#171e26" d="M120 96Q112 96 112 104V115L120 118Z"/>
+<g transform="translate(240 0) scale(-1 1)"><path fill="#b6b1af" d="M120 54H113V67H101V54H85V80L96 89 91 108 120 128Z"/><path fill="#928f8f" d="M85 80 120 85 120 94 96 89Z M91 108 120 116 120 128Z"/><path fill="#d2cfcb" d="M85 54H101V58H85Z M113 54H120V58H113Z"/><path fill="#171e26" d="M120 96Q112 96 112 104V115L120 118Z"/></g>
+</g>
+</svg>

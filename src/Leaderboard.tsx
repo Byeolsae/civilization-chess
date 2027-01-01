@@ -1,3 +1,4 @@
+import RankEmblem from './RankEmblem';
 import { RefreshCw } from 'lucide-react';
 import { formatMessage, translateUi as t, useLocale, localize } from './i18n';
 import { useLadder } from './rankClient';
@@ -25,10 +26,10 @@ export default function Leaderboard(){
           <th>{text('승','Wins')}</th><th>{text('무','Draws')}</th><th>{text('패','Losses')}</th><th>RP</th>
         </tr></thead>
         <tbody>{top.map(row=>{
-          const tier=tiers[tierIndex(row.points)];
+          const index=tierIndex(row.points),tier=tiers[index];
           return <tr key={row.position} aria-current={row.position===me.position}>
             <td>{row.position}</td><td>{row.name&&<bdi>{row.name} </bdi>}<small>#{row.tag}</small> {row.position===me.position&&text('나','You')}</td>
-            <td style={{color:tier.color}}>◆　{t(tier.name)}</td>
+            <td style={{color:tier.color}}><RankEmblem index={index}/>{t(tier.name)}</td>
             <td>{row.win}</td><td>{row.draw}</td><td>{row.loss}</td><td>{row.points}</td>
           </tr>;
         })}</tbody>

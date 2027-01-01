@@ -1,6 +1,9 @@
 .rank-panel { margin: 1.8vh 0 1vh; font-variant-numeric: tabular-nums; }
 .rank-info {display:flex;align-items:center;gap:1.55vw;}
-.rank-crest {width:13vh;height:13vh;color:var(--rank);flex:none}
+.rank-info>.rank-emblem {width:17vh;height:13vh;object-fit:contain;flex:none}
+.rank-ladder .rank-emblem {width:min(6.6vh,98%);height:5.2vh;object-fit:contain}
+.rank-ladder [aria-current] .rank-emblem {transform:scale(1.12)}
+.ladder-scroll .rank-emblem {width:4.2vh;height:auto;vertical-align:middle;margin-right:.65vh}
 .rank-data {flex:1;min-width:0}
 .rank-value,.rank-caption {display:flex;align-items:baseline;justify-content:space-between;gap:1vw}
 .rank-value {font-size:2.4vh;color:var(--rank);margin:.55vh 0}

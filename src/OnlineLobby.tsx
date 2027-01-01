@@ -1,3 +1,4 @@
+import RankEmblem from './RankEmblem';
 import SystemNotice, { RecoveryNotice } from './SystemNotice';
 import { ArrowLeft, KeyRound, Castle, Check, Copy, Crown, Link2, Users, Swords, Clock3, LogOut, X, Wifi, WifiOff } from 'lucide-react';
 import { civilizationMedia } from './civilizationMedia';
@@ -17,12 +18,12 @@ const regionNames:Record<Region,string>={east:'동아시아',sea:'동남아시�
 import './online.css';
 import './waitingRoom.css';
 export function OnlineIdentity({player}:{player:OnlinePlayer}){
-  const tier=tiers[tierIndex(player.points)];
+  const index=tierIndex(player.points),tier=tiers[index];
   const label=translateUi(tier.name);
   const name=player.name||'#'+player.tag;
   return <div className="online-identity" title={[name,player.name&&'#'+player.tag,label,player.points+' RP'].filter(Boolean).join(' · ')}>
     <bdi>{name}</bdi>
-    <em style={{color:tier.color}}>◆ {label}</em>
+    <em style={{color:tier.color}}><RankEmblem index={index}/>{label}</em>
   </div>;
 }
 

@@ -51,6 +51,8 @@
   font-size:15px;line-height:1.2;color:#fff4df;white-space:nowrap;
 }
 .online-identity bdi {font-weight:650;overflow:hidden;text-overflow:ellipsis;max-width:13ch}
+.online-identity .rank-emblem {width:2.1em;height:auto;vertical-align:middle;margin-right:.25em}
+.waiting-pennant .online-identity .rank-emblem {width:2.8em}
 .online-identity em {font-style:normal;font-weight:600;font-size:.88em}
 .player-identity .online-identity {margin-top:2px;max-width:clamp(170px,14vw,270px)}
 .player-identity .online-identity em {overflow:hidden;text-overflow:ellipsis;flex-shrink:0;max-width:65%}
