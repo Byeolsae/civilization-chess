@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Ladder } from './ladder';
+import { api } from './onlineEndpoint';
 
 const key='civilization-chess.rank-key.v1';
 function identity() {
@@ -24,7 +25,7 @@ export function useLadder() {
     const timeout=setTimeout(()=>controller.abort(),12000);
     let active=true;
     async function load(){
-      const response=await fetch('/api/pvp?ladder=1',{
+      const response=await fetch(api+'?ladder=1',{
         headers:{Authorization:'Bearer '+identity()},signal:controller.signal,cache:'no-store',
       });
       if(!response.ok)throw Error();

@@ -1,0 +1,147 @@
+import { DurableObject } from 'cloudflare:workers';
+import { D1Store } from './store.js';
+import { publicLadder } from '../server/ranking.js';
+import { checkedToken, tokenHash, seat, createRoom, joinRoom, commandRoom,
+  getRoom, settleClock, publicRoom, RoomError } from '../server/rooms.js';
+
+const origin = 'https://civilization-chess.vercel.app';
+const headers = {
+  'Access-Control-Allow-Origin': origin,
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Rank-Key',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Max-Age': '86400',
+  'Cache-Control': 'no-store'
+};
+const json = (data,status=200) => Response.json(data,{status,headers});
+const busy = () => new RoomError(429,'요청이 많습니다. 잠시 후 다시 시도하세요.');
+function failure(error) {
+  if (error instanceof RoomError) return json({error:error.message},error.status);
+  if (error instanceof SyntaxError) return json({error:'잘못된 요청입니다.'},400);
+  console.error(error.name, String(error.message).slice(0,120));
+  return json({error:'온라인 저장소에 연결하지 못했습니다.'},503);
+}
+function auth(req) {
+  const token=(req.headers.get('authorization')??'').replace(/^Bearer /,'');
+  checkedToken(token);
+  return token;
+}
+function identity(req) {
+  const key=req.headers.get('x-rank-key');
+  return key && /^[a-f0-9]{64}$/.test(key) ? tokenHash('ladder:'+key) : undefined;
+}
+function view(room,token) { return {room:publicRoom(room), color:seat(room,token)}; }
+
+export default {
+  async scheduled(_,env) {
+    await env.DB.prepare('DELETE FROM rooms WHERE expires <= ?').bind(Date.now()).run();
+  },
+  async fetch(req,env) {
+    try {
+      const url=new URL(req.url), query=url.searchParams;
+      if (url.pathname!=='/api/pvp') return new Response(null,{status:404});
+      const from=req.headers.get('Origin');
+      if (from && from!==origin && from!==url.origin) return new Response(null,{status:403});
+      if (req.method==='OPTIONS') return new Response(null,{status:204,headers});
+      if (!['GET','POST'].includes(req.method)) return json({},405);
+      const key=req.headers.get('CF-Connecting-IP')??'unknown';
+      if (!(await env.API_LIMIT.limit({key})).success) throw busy();
+      const store=new D1Store(env.DB);
+      const socket=req.headers.get('Upgrade')?.toLowerCase()==='websocket';
+      if (!socket && req.method==='GET' && query.has('health')) {
+        if (query.get('health')==='d1') await env.DB.prepare('SELECT id FROM rooms LIMIT 1').first();
+        return json({configured:true,storage:'d1',connected:query.get('health')==='d1'?true:undefined});
+      }
+      const token=socket ? null : auth(req);
+      if (!socket && req.method==='GET' && query.has('ladder')) {
+        const id=tokenHash('ladder:'+token);
+        return json(publicLadder(id,await store.leaderboard(id)));
+      }
+      let id=query.get('room');
+      if (req.method==='POST') {
+        if (Number(req.headers.get('Content-Length')??Infinity)>12000) return json({error:'요청이 너무 큽니다.'},413);
+        const body=await req.clone().json();
+        if (!body) return json({error:'잘못된 요청입니다.'},400);
+        if (['create','join'].includes(body.kind) && !(await env.ENTRY_LIMIT.limit({key})).success) throw busy();
+        if (body.kind==='create') return json(view(await createRoom(store,token,Date.now(),identity(req)),token));
+        id=body.room;
+      }
+      if (typeof id!=='string'||!/^[A-F0-9]{8}$/.test(id)) return json({error:'방 코드는 8자리입니다.'},400);
+      url.searchParams.set('room',id);
+      return await env.ROOMS.getByName(id,{locationHint:'apac-ne'}).fetch(new Request(url,req));
+    } catch (error) { return failure(error); }
+  }
+};
+
+export class MatchRoom extends DurableObject {
+  async fetch(req) {
+    try {
+      const id=new URL(req.url).searchParams.get('room');
+      if (req.headers.get('Upgrade')?.toLowerCase()==='websocket') {
+        const [client,server]=Object.values(new WebSocketPair());
+        this.ctx.acceptWebSocket(server);
+        server.serializeAttachment({id});
+        return new Response(null,{status:101,webSocket:client});
+      }
+      const store=new D1Store(this.env.DB), token=auth(req);
+      if (req.method==='GET') {
+        const room=await getRoom(store,id);
+        seat(room,token);
+        const settled=await settleClock(store,room,Date.now());
+        if (settled.revision!==this.latest?.revision) this.publish(settled);
+        return json(view(settled,token));
+      }
+      const body=await req.json();
+      const room=body.kind==='join'
+        ? await joinRoom(store,id,token,Date.now(),identity(req))
+        : await commandRoom(store,id,token,body.revision,body.requestId,body.command);
+      this.publish(room);
+      return json(view(room,token));
+    } catch (error) { return failure(error); }
+  }
+
+  publish(room) {
+    if (this.latest && room.revision<this.latest.revision) return;
+    this.latest=room;
+    const snapshot=publicRoom(room);
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        const {hash}=ws.deserializeAttachment();
+        if (!hash) continue;
+        const color=room.seats.w===hash?'w':room.seats.b===hash?'b':null;
+        if (!color) ws.close(1008);
+        else ws.send(JSON.stringify({room:snapshot,color}));
+      } catch { ws.close(1011); }
+    }
+  }
+
+  webSocketClose(ws,code,reason) {
+    if (ws.readyState!==WebSocket.CLOSED) ws.close(code===1000?1000:1001,reason);
+  }
+
+  async webSocketMessage(ws,message) {
+    try {
+      const {id,hash,last}=ws.deserializeAttachment();
+      if (typeof message!=='string'||message.length>64) return ws.close(1008);
+      const store=new D1Store(this.env.DB);
+      if (!hash) {
+        checkedToken(message);
+        const room=await getRoom(store,id);
+        seat(room,message);
+        ws.serializeAttachment({id,hash:tokenHash(message)});
+        this.publish(await settleClock(store,room,Date.now()));
+        return;
+      }
+      if (message!=='sync'||Date.now()-last<200) return;
+      ws.serializeAttachment({id,hash,last:Date.now()});
+      const room=this.latest??await getRoom(store,id);
+      if (room.expiresAt<=Date.now()) return ws.close(1008);
+      const settled=await settleClock(store,structuredClone(room),Date.now());
+      if (settled.revision!==this.latest?.revision) this.publish(settled);
+      else {
+        const color=settled.seats.w===hash?'w':settled.seats.b===hash?'b':null;
+        if (!color) return ws.close(1008);
+        ws.send(JSON.stringify({room:publicRoom(settled),color}));
+      }
+    } catch (error) { ws.close(error instanceof RoomError?1008:1011); }
+  }
+}

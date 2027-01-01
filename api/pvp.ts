@@ -1,4 +1,5 @@
 import { publicLadder } from '../server/ranking.js';
+import { cloudApi } from '../src/onlineEndpoint.js';
 import type { IncomingMessage,ServerResponse } from 'node:http';
 import { settleClock,commandRoom,createRoom,getRoom,joinRoom,publicRoom,seat,RoomError,tokenHash,checkedToken,type RoomStore } from '../server/rooms.js';
 import { productionStore,RedisRoomStore,StorageError } from '../server/roomStore.js';
@@ -35,4 +36,25 @@ export function roomHandler(injected?:RoomStore){return async(req:IncomingMessag
    if(error instanceof StorageError){send(503,{error:error.message,storage:error.reason});return;}
    if(error instanceof RoomError)send(error.status,{error:error.message});else send(400,{error:'요청을 처리하지 못했습니다. 최신 상태를 확인하고 다시 시도하세요.'});}
 };}
-export default roomHandler();
+// Keep older clients on the same ladder. Never switch stores on a transient error.
+const legacy=roomHandler();
+export default async function pvp(req:IncomingMessage & {body?:unknown},res:ServerResponse){
+ if(process.env.VERCEL_ENV!=='production'||process.env.PVP_BACKEND==='redis')return legacy(req,res);
+ res.setHeader('Cache-Control','no-store');
+ res.setHeader('Content-Type','application/json; charset=utf-8');
+ const origin=req.headers.origin;
+ if(origin && origin!=='https://'+req.headers.host){res.statusCode=403;res.end('{}');return;}
+ if(req.method!=='GET'&&req.method!=='POST'){res.statusCode=405;res.end('{}');return;}
+ const headers=new Headers({'Content-Type':'application/json'});
+ for(const key of ['authorization','x-rank-key']){
+   const value=req.headers[key];
+   if(typeof value==='string')headers.set(key,value);
+ }
+ try{
+   const query=new URL(req.url??'/api/pvp','https://localhost').search;
+   const body=req.method==='POST'?(typeof req.body==='string'?req.body:JSON.stringify(req.body)):undefined;
+   if(body&&Buffer.byteLength(body)>12000){res.statusCode=413;res.end('{}');return;}
+   const response=await fetch(cloudApi+query,{method:req.method,headers,body,redirect:'error',signal:AbortSignal.timeout(10000)});
+   res.statusCode=response.status;res.end(await response.text());
+ }catch{res.statusCode=503;res.end(JSON.stringify({error:'온라인 저장소에 연결하지 못했습니다.'}));}
+}

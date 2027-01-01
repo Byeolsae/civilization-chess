@@ -1,3 +1,4 @@
+Cloudflare Workers + Durable Objects + APAC D1 전환. 기존 Redis 별도 보존, 전환 전 랭커 0명. Worker 배포는 Vercel과 별도(ONLINE_PVP.md). 테스트 430건 및 빌드 통과, 실서버 비랭크 두 소켓 드래프트·이동·기권·조회·정상 종료 확인.
 Upstash 2026-11-09 백업을 무료 civilization-chess-prod에 복원 완료. 운영 전용 CHESS_KV 연결을 우선 사용하고 기존 KV 설정은 보존.
 운영 API 모듈 로딩 복구 확인. Upstash 장기 미사용 보관 상태 확인. Redis 실연결 PING 검사와 저장소 오류 구분 추가. 전체 428건 및 빌드 통과.
 온라인 대전 서버 랭킹 집계 및 소셜 상위 100명, 개인 순위·RP 표시. 기존 로컬 기록은 별도 보존. 운영 API 500 확인 후 서버 ESM 경로 수정 및 NodeNext 검사 추가. 전체 426건, 빌드와 서버 엔트리 import 통과.
