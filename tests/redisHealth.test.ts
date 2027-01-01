@@ -4,6 +4,13 @@ import { createServer } from 'node:http';
 import { roomHandler } from '../api/pvp';
 import { productionStore, RedisRoomStore } from '../server/roomStore';
 
+test('restored production Redis takes precedence over the archived KV connection',()=>{
+  const restored={CHESS_KV_REST_API_URL:'https://new.invalid',CHESS_KV_REST_API_TOKEN:'new'};
+  const legacy={KV_REST_API_URL:'https://old.invalid',KV_REST_API_TOKEN:'old'};
+  assert.deepEqual(productionStore({...restored,...legacy}),new RedisRoomStore('https://new.invalid','new'));
+  assert.deepEqual(productionStore({...legacy,CHESS_KV_REST_API_URL:'https://new.invalid'}),productionStore(legacy));
+});
+
 test('Redis URL and token must come from the same configuration pair',()=>{
   assert.equal(productionStore({UPSTASH_REDIS_REST_URL:'https://test.invalid', KV_REST_API_TOKEN:'test'}),null);
   assert.ok(productionStore({KV_REST_API_URL:'https://test.invalid',KV_REST_API_TOKEN:'token'}) instanceof RedisRoomStore);

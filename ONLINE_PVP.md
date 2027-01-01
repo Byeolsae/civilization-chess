@@ -5,7 +5,7 @@ The existing Vercel site serves the client and `/api/pvp`. Production room data 
 ## Connect production storage
 
 1. In the Vercel Marketplace, connect an Upstash Redis database to `civilization-chess` for Production (and Preview if desired).
-2. The server accepts either `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`, or the integration's `KV_REST_API_URL` + `KV_REST_API_TOKEN`.
+2. The server uses the first complete pair in this order: `CHESS_KV_REST_API_URL` + `CHESS_KV_REST_API_TOKEN` (restored production store), `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`, then `KV_REST_API_URL` + `KV_REST_API_TOKEN`.
 3. Redeploy after adding environment variables. Never use `VITE_` prefixes for these server secrets.
 4. Check `/api/pvp?health=1` for configuration, then `/api/pvp?health=redis` for a live Redis PING. Only a PONG yields HTTP 200 and `connected: true`. Test room creation and a color change to verify writes and atomic updates. Check the store status in Vercel if configured credentials no longer connect. Production never falls back to memory.
 

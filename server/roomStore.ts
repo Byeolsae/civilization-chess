@@ -100,6 +100,7 @@ function setting(value:string|undefined){
 
 export function productionStore(env:NodeJS.ProcessEnv=process.env){
  const pairs=[
+   [env.CHESS_KV_REST_API_URL,env.CHESS_KV_REST_API_TOKEN],
    [env.UPSTASH_REDIS_REST_URL,env.UPSTASH_REDIS_REST_TOKEN],
    [env.KV_REST_API_URL,env.KV_REST_API_TOKEN],
  ];
