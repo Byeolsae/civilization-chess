@@ -1055,5 +1055,12 @@
   "증분 {0}초": "Increment: {0} s",
   "{0} 배치 중": "{0} is setting up",
   "{0} 체크": "{0} is in check",
-  "{0} 계산 중": "{0} is thinking"
+  "{0} 계산 중": "{0} is thinking",
+  "잘못된 대전 규칙입니다.": "Invalid match rules.",
+  "문명 금지 차례를 확인하세요.": "Check whose turn it is to ban a civilization.",
+  "이미 금지한 문명입니다.": "This civilization has already been banned.",
+  "금지된 문명입니다.": "You can’t pick a banned civilization.",
+  "지금은 무승부를 제안할 수 없습니다.": "You can’t offer a draw right now.",
+  "상대만 무승부를 수락할 수 있습니다.": "Only your opponent can accept your draw offer.",
+  "콜로세움 입장 중입니다.": "Entering the Colosseum…"
 }

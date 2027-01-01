@@ -107,7 +107,10 @@ test('draw responses and piece prompts use chess terminology', () => {
   assert.equal(translate('재사용까지 1턴', 'en'), 'Cooldown: 1 turn');
   assert.equal(translate('재사용까지 3턴', 'ja'), '再使用まであと3ターン');
   assert.equal(translate('지금 사용 가능 · 1수 소모', 'de'), 'Bereit · Kostet einen Zug');
-  assert.equal(translate('글로벌 밴', 'ja'), '両陣営BAN');
+  assert.equal(translate('글로벌 밴', 'ja'), '両者共通BAN');
+  assert.equal(translate('상대만 밴', 'ja'), '相手のみBAN');
+  assert.equal(translate('글로벌 밴', 'de'), 'Globale Sperre');
+  assert.equal(translate('상대만 밴', 'de'), 'Sperre nur für den Gegner');
   assert.match(translate('8방향 최대 5칸 · 아군 관통, 첫 적에서 정지 · 사용 후 내 3개 턴 동안 재장전', 'ja'), /最大5マス/);
   assert.match(translate('체크 중 사용 불가 · 적 킹 제외 · 비숍마다 2회', 'de'), /Zweimal pro Läufer/);
 });
