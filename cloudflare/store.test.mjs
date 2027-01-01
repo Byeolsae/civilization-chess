@@ -1,28 +1,132 @@
-import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { localPvp } from './local.mjs';
+
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { D1Store } from './store.js';
+
 import { createRoom,joinRoom,commandRoom } from '../server/rooms.ts';
 import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
+import { roomHandler } from '../api/pvp.ts';
+import { detectRegion,regions,delay,hints } from '../src/regions.ts';
+
+const ticket=n=>String(n).padStart(64,'0');
+test('automatic geography, fallback and symmetric region windows',()=>{
+  for(const [country,continent,want] of [['KR','AS','east'],['JP','AS','east'],['SG','AS','sea'],
+    ['US','NA','na'],['BR','SA','sa'],['DE','EU','eu'],['AU','OC','oc'],['AE','AS','mea'],['ZA','AF','mea']])
+    assert.equal(detectRegion({country,continent}),want);
+  assert.equal(detectRegion(), 'east');
+  for(const a of regions){
+    assert.ok(hints[a]);
+    for(const b of regions)assert.equal(delay(a,b),delay(b,a));
+  }
+});
+
+for(const [target,at] of [['sea',30000],['na',60000],['eu',90000],['oc',null]]){
+  test('regional queue east to '+target+' respects both search windows',async t=>{
+    const {queue,close}=localPvp(); t.after(close);
+    await queue('a',ticket(1),'start',0,{region:'east',expand:at!==null});
+    await queue('b',ticket(2),'start',1000,{region:target});
+    for(let ms=10000;ms<=(at??100000);ms+=10000){
+      for(const [p,n] of [['a',1],['b',2]]){
+        const waiting=await queue(p,ticket(n),'poll',ms,{region:'na',expand:true});
+        assert.equal(waiting.status,'waiting');
+        assert.equal(waiting.region,n===1?'east':target);
+      }
+    }
+    if(at!==null){
+      const match=await queue('b',ticket(2),'poll',at+1000);
+      assert.equal(match.room.region,'east');
+      const peer=await queue('a',ticket(1),'poll',at+1000);
+      assert.equal(peer.room.id,match.room.id);
+      assert.equal(peer.room.region,match.room.region);
+    }
+  });
+}
+
+test('global RP and positions survive a server change',async t=>{
+  const {store,queue,close}=localPvp();t.after(close);
+  for(const [id,score] of [['euPlayer',80],['asiaPlayer',70]]){
+    await store.db.prepare('INSERT INTO ratings VALUES (?,?,?)').bind(id,score,JSON.stringify({points:score})).run();
+  }
+  for(const region of regions){
+    const entry=await queue('asiaPlayer',ticket(1),'start',0,{region});
+    assert.equal(entry.region,region);
+    assert.equal(entry.points,70);
+    const board=await store.leaderboard('asiaPlayer');
+    assert.equal(board.position,2);
+    assert.equal(board.total,2);
+    assert.equal(board.rows[0][0],'euPlayer');
+    await queue('asiaPlayer',ticket(1),'cancel',1);
+  }
+});
+test('HTTP queue resumes both seats, accepts a draft pick and hides credentials',async t=>{
+  const {store,queue,close}=localPvp();
+  const server=createServer(roomHandler(store,queue));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>{server.close();close();});
+  async function post(n,body){
+    const r=await fetch('http://127.0.0.1:'+server.address().port+'/api/pvp',{
+      method:'POST',headers:{Authorization:'Bearer '+ticket(n),'X-Rank-Key':ticket(n+2),
+      'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await r.json();
+    assert.equal(r.status,200,JSON.stringify(data));
+    return data;
+  }
+  const start={kind:'queue',action:'start',region:'eu',expand:false};
+  assert.equal((await post(1,start)).status,'waiting');
+  const guest=await post(2,start);
+  const host=await post(1,{kind:'queue',action:'poll'});
+  assert.equal(host.room.id,guest.room.id);
+  assert.equal(host.room.region,'eu');
+  assert.notEqual(host.color,guest.color);
+  assert.ok(host.room.ranked && host.room.colorsChosen);
+  assert.ok(!JSON.stringify(host).includes(ticket(2)));
+  const result=await post(host.color==='w'?1:2,{room:host.room.id,revision:0,
+    requestId:randomUUID(),command:{kind:'pick',choice:'greece'}});
+  assert.deepEqual(result.room.picks,['greece']);
+});
+test('ranked queue pairs distinct seats exactly once, including simultaneous searches',async t=>{
+  const {store,queue,close}=localPvp(); t.after(close);
+  const find=(n,action='start')=>queue('p'+n,ticket(n),action,1000);
+  assert.equal((await find(1)).status,'waiting');
+  assert.equal((await queue('p1',ticket(9),'start',1000)).status,'duplicate');
+  await Promise.all([find(2),find(3)]);
+  const replies=await Promise.all([1,2,3].map(n=>find(n,'poll')));
+  const pair=replies.filter(r=>r.status==='matched');
+  assert.equal(pair.length,2);
+  assert.equal(pair[0].room.id,pair[1].room.id);
+  assert.notEqual(pair[0].color,pair[1].color);
+  assert.equal(pair[0].room.ranked,true);
+  assert.equal(pair[0].room.automatched,true);
+  assert.equal(pair[0].room.colorsChosen,true);
+  assert.deepEqual(pair[0].room.rules,{draft:'standard',minutes:5,increment:3});
+  assert.ok(!('identities' in pair[0].room || 'seats' in pair[0].room));
+  assert.equal((await find(1,'cancel')).room.id,pair[0].room.id);
+  assert.equal((await store.db.prepare('SELECT count(*) n FROM rooms').first()).n,1);
+  await find(1,'ack');
+  assert.equal((await find(1,'poll')).status,'expired');
+});
+
+test('ranked queue uses server RP and expands both search bands, excludes stale tickets',async t=>{
+  const {store,queue,close}=localPvp(); t.after(close);
+  await store.db.prepare("INSERT INTO ratings VALUES ('veteran',250,'{}')").run();
+  const play=(p,ms,action='poll')=>queue(p,ticket(p==='veteran'?1:2),action,ms);
+  assert.equal((await play('veteran',0,'start')).points,250);
+  assert.equal((await play('new',0,'start')).radius,100);
+  for(let ms=4000;ms<30000;ms+=4000){
+    for(const id of ['veteran','new'])assert.equal((await play(id,ms)).status,'waiting');
+  }
+  assert.equal((await play('new',30000)).status,'matched');
+  assert.equal((await queue('third',ticket(3),'start',31000)).status,'waiting');
+  assert.equal((await queue('fourth',ticket(4),'start',47000)).status,'waiting');
+  assert.equal((await queue('third',ticket(3),'poll',47000)).status,'expired');
+  assert.equal((await queue('fourth',ticket(4),'cancel',48000)).status,'cancelled');
+  assert.equal((await queue('fifth',ticket(5),'start',49000)).status,'waiting');
+  assert.equal((await queue(undefined,ticket(6),'start',49000)).status,'identity');
+});
 
 test('D1 schema: atomic settlement, retries, concurrent room conflict and ranking',async t=>{
-  const db=new DatabaseSync(':memory:');
-  t.after(()=>db.close());
-  db.exec(readFileSync(new URL('./migrations/0001_chess.sql',import.meta.url),'utf8'));
-  const store=new D1Store({
-    prepare(sql){
-      const stmt=db.prepare(sql);
-      let args=[];
-      return {
-        bind(...values){args=values;return this;},
-        first(){return stmt.get(...args);},
-        all(){return {results:stmt.all(...args)};},
-        run(){return {meta:stmt.run(...args)};}
-      };
-    },
-    batch(stmts){return stmts.map(stmt=>stmt.all());}
-  });
+  const {store,close}=localPvp(); t.after(close);
   const a='a'.repeat(64),b='b'.repeat(64);
   let room=await createRoom(store,a,Date.now(),'host');
   room=await joinRoom(store,room.id,b,Date.now(),'guest');

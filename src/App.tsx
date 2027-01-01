@@ -28,6 +28,7 @@ import VictoryScene from './VictoryScene';
 import EvaluationBar from './EvaluationBar';
 import { useOnlineRoom } from './useOnlineRoom';
 import { OnlineLobby, OnlineBanner, OnlineQuiz, OnlineWaitingRoom } from './OnlineLobby';
+import { hasRankSearch } from './useRankQueue';
 import { completeDraft, skills } from './draft';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
@@ -85,7 +86,7 @@ function GameSession({online,practice,onReset,onExit}: {
   onExit?: () => void;
 }) {
   const ko = useLocale() === 'ko';
-  const [onlineRequested] = useState(() => !practice && (!!online.session || new URL(location.href).searchParams.has('room')));
+  const [onlineRequested] = useState(() => !practice && (!!online.session || hasRankSearch() || new URL(location.href).searchParams.has('room')));
   const [draftCivilization,setDraftCivilization]=useState<Civilization|null>(null);
   const [home, setHome] = useState(!practice && !onlineRequested);
   const onlineApplied = useRef('');

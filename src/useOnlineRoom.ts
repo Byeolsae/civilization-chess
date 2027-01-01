@@ -1,5 +1,6 @@
 import { rankHeaders } from './rankClient';
 import { api, cloudApi } from './onlineEndpoint';
+import { isRegion,type Region } from './regions';
 import { useCallback,useEffect,useRef,useState } from 'react';
 import type { RoomCommand,RoomSession,RoomView } from './onlineProtocol';
 const KEY='civilization-chess.online.session.v1';
@@ -10,7 +11,11 @@ export function useOnlineRoom(){
  const [configured,setConfigured]=useState<boolean|null>(null),[networkError,setNetworkError]=useState(''),[error,setError]=useState(''),[connected,setConnected]=useState(false),[busy,setBusy]=useState(false);
  const current=useRef(session),latest=useRef(room),sending=useRef(false);current.current=session;latest.current=room;
  const accept=useCallback((value:RoomView,color?:'w'|'b')=>{if(latest.current?.id===value.id&&(latest.current.revision>value.revision||(latest.current.revision===value.revision&&latest.current.serverTime>value.serverTime)))return;if(color)setSession(previous=>{if(!previous||previous.id!==value.id||previous.color===color)return previous;const next={...previous,color};sessionStorage.setItem(KEY,JSON.stringify(next));return next;});setRoom(previous=>previous&&previous.id===value.id&&previous.revision>value.revision?previous:value);setConnected(true);},[]);
- useEffect(()=>{fetch(api+'?health=1').then(r=>r.json()).then(d=>setConfigured(d.configured===true)).catch(()=>setConfigured(false));},[]);
+ const [detectedRegion,setDetectedRegion]=useState<Region>();
+ useEffect(()=>{fetch(api+'?health=1').then(r=>r.json()).then(d=>{
+   setConfigured(d.configured===true);
+   setDetectedRegion(isRegion(d.region)?d.region:'east');
+ }).catch(()=>setConfigured(false));},[]);
  useEffect(()=>{
   if(!session)return;let cancelled=false,timer:ReturnType<typeof setTimeout>;
   const poll=async()=>{try{const r=await fetch(api+'?room='+session.id,{headers:{Authorization:'Bearer '+session.token},cache:'no-store',signal:AbortSignal.timeout(8000)});const d=await r.json();if(!r.ok)throw Error(d.error??'서버 연결 실패');if(!cancelled){accept(d.room,d.color);setNetworkError('');}}catch(e){if(!cancelled){setConnected(false);setNetworkError(e instanceof Error?e.message:'서버 연결 실패');}}finally{if(!cancelled && (api!==cloudApi || attempts>0))timer=setTimeout(poll,document.hidden?3000:latest.current?.variant?.duelMs!==undefined?350:1000);}};
@@ -51,6 +56,11 @@ export function useOnlineRoom(){
   connect();
   return()=>{cancelled=true;clearTimeout(timer);clearTimeout(retry);clearTimeout(sync);socket?.close();};
  },[session,accept]);
+ const enterMatch=(secret:string,value:RoomView,color:'w'|'b')=>{
+   const next={id:value.id,token:secret,color};
+   sessionStorage.setItem(KEY,JSON.stringify(next));
+   setError('');setNetworkError('');setSession(next);accept(value,color);
+ };
  const enter=async(kind:'create'|'join',id='')=>{
   if(sending.current)return;sending.current=true;setBusy(true);setError('');const secret=token();
   try{const r=await fetch(api,{method:'POST',headers:{...rankHeaders(),'Content-Type':'application/json',Authorization:'Bearer '+secret},body:JSON.stringify({kind,room:id.trim().toUpperCase()}),signal:AbortSignal.timeout(12000)});const d=await r.json();if(!r.ok)throw Error(d.error??'방 입장 실패');const next={id:d.room.id,token:secret,color:d.color} as RoomSession;sessionStorage.setItem(KEY,JSON.stringify(next));setSession(next);accept(d.room,d.color);}
@@ -67,6 +77,6 @@ export function useOnlineRoom(){
   }catch(e){setError(e instanceof Error?e.message:'행동 전송 실패');return false;}finally{sending.current=false;setBusy(false);}
  },[accept]);
  const leave=()=>{sessionStorage.removeItem(KEY);setSession(null);setRoom(null);setConnected(false);setError('');setNetworkError('');const url=new URL(location.href);url.searchParams.delete('room');history.replaceState(null,'',url);};
- return {session,room,configured,error:error||networkError,connected,busy,enter,send,leave};
+ return {session,room,configured,detectedRegion,error:error||networkError,connected,busy,enter,enterMatch,send,leave};
 }
 export type OnlineController=ReturnType<typeof useOnlineRoom>;

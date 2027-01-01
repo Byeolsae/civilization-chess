@@ -19,6 +19,10 @@ Upstash REST and atomic EVAL documentation: https://upstash.com/docs/redis/featu
 
 ## Behavior
 
+- Ranked matchmaking requires a browser ranking key. The server reads RP from D1 and chooses the closest eligible player, breaking ties by waiting time. Each player's tolerance starts at 100 RP, grows by 100 every 15 seconds and becomes unlimited at 60 seconds. Both players must be eligible. Colors are random, with standard draft and 5+3 clocks.
+- Search refreshes every four seconds. Unmatched entries expire after 15 seconds without contact. A transactional batch claims the two tickets and creates the room. When cancellation races a successful match, the committed match wins. Undelivered matches can be retrieved for 90 seconds. Apply migrations 0002 and 0003 before deploying the Worker.
+- Automatic region uses Cloudflare country and continent metadata, defaulting to East Asia in local development or when metadata is missing. Manual preferences persist in the browser. At 30, 60 and 90 seconds the search includes neighboring regions, more continents and all regions respectively. Both players must opt into expansion and meet the time threshold. Local matches take priority, then RP difference. Cross-region games request placement in the longer-waiting player's region. Cloudflare location hints are best effort. All regions share one D1 leaderboard and RP balance.
+
 - After creating a room, the host chooses white or black in the lobby; the guest receives the opposite color. Drafting starts only after color confirmation and both players joining. Invitation links contain only the 8-character room code.
 - Participant authentication uses a random 256-bit bearer token stored in that tab's sessionStorage. D1 stores its SHA-256 hash. Refresh resumes the seat. Closing the tab may lose it.
 - Draft, passive placements, moves, skills, quizzes and resignation are server-validated. Only each side's turn may act. Client board snapshots and quiz results are never accepted.
@@ -31,6 +35,6 @@ Upstash REST and atomic EVAL documentation: https://upstash.com/docs/redis/featu
 
 ## Local verification
 
-Run `pnpm dev`. The Vite plugin mounts the same API with an in-memory room store. Use two fresh tabs (independent sessionStorage), choose Online PvP, create/join, draft, place terrain, move and refresh. A dev-server restart clears local rooms.
+Run `pnpm dev` with Node 24. The Vite plugin runs migrations against disposable in-memory SQLite. For matchmaking use separate browser profiles so each has a different ranking key. A restart clears local data.
 
 Run `pnpm test` and `pnpm build`. `tests/onlineRooms.test.ts` covers independent HTTP clients, seat takeover, concurrent joins/commands, stale revisions, retry deduplication, draft authorization, placement, move/skill validation, server clocks, resignation and Sphinx result forgery.

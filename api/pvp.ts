@@ -3,7 +3,8 @@ import { cloudApi } from '../src/onlineEndpoint.js';
 import type { IncomingMessage,ServerResponse } from 'node:http';
 import { settleClock,commandRoom,createRoom,getRoom,joinRoom,publicRoom,seat,RoomError,tokenHash,checkedToken,type RoomStore } from '../server/rooms.js';
 import { productionStore,RedisRoomStore,StorageError } from '../server/roomStore.js';
-export function roomHandler(injected?:RoomStore){return async(req:IncomingMessage&{body?:unknown},res:ServerResponse)=>{
+type QueueHandler=(player:string|undefined,token:string,action:string,now:number,options:{region?:unknown;expand?:unknown})=>Promise<unknown>;
+export function roomHandler(injected?:RoomStore,queue?:QueueHandler){return async(req:IncomingMessage&{body?:unknown},res:ServerResponse)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  const send=(status:number,data:unknown)=>{res.statusCode=status;res.end(JSON.stringify(data));};
  try{
@@ -30,6 +31,7 @@ export function roomHandler(injected?:RoomStore){return async(req:IncomingMessag
  if(store instanceof RedisRoomStore&&['create','join'].includes(body.kind))await store.rate('entry:'+tokenHash(String(req.headers['x-forwarded-for']??'unknown')),20);
  const key=req.headers['x-rank-key'];
  const identity=typeof key==='string' && /^[a-f0-9]{64}$/.test(key)?tokenHash('ladder:'+key):undefined;
+ if(body.kind==='queue'&&queue){send(200,await queue(identity,token,body.action,Date.now(),{region:body.region,expand:body.expand}));return;}
  const room=body.kind==='create'?await createRoom(store,token,Date.now(),identity):body.kind==='join'?await joinRoom(store,body.room,token,Date.now(),identity):await commandRoom(store,body.room,token,body.revision,body.requestId,body.command);
  send(200,{room:publicRoom(room),color:seat(room,token)});
  }catch(error){

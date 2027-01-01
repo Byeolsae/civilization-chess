@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { D1Store } from './store.js';
+import { matchmaking } from './matchmaking.js';
+import { detectRegion, hints, isRegion } from '../src/regions.js';
 import { publicLadder } from '../server/ranking.js';
 import { checkedToken, tokenHash, seat, createRoom, joinRoom, commandRoom,
   getRoom, settleClock, publicRoom, RoomError } from '../server/rooms.js';
@@ -33,6 +35,7 @@ function view(room,token) { return {room:publicRoom(room), color:seat(room,token
 
 export default {
   async scheduled(_,env) {
+    await env.DB.prepare('DELETE FROM ranked_queue WHERE until_ms <= ?').bind(Date.now()).run();
     await env.DB.prepare('DELETE FROM rooms WHERE expires <= ?').bind(Date.now()).run();
   },
   async fetch(req,env) {
@@ -49,7 +52,7 @@ export default {
       const socket=req.headers.get('Upgrade')?.toLowerCase()==='websocket';
       if (!socket && req.method==='GET' && query.has('health')) {
         if (query.get('health')==='d1') await env.DB.prepare('SELECT id FROM rooms LIMIT 1').first();
-        return json({configured:true,storage:'d1',connected:query.get('health')==='d1'?true:undefined});
+        return json({configured:true,region:detectRegion(req.cf),storage:'d1',connected:query.get('health')==='d1'?true:undefined});
       }
       const token=socket ? null : auth(req);
       if (!socket && req.method==='GET' && query.has('ladder')) {
@@ -61,19 +64,32 @@ export default {
         if (Number(req.headers.get('Content-Length')??Infinity)>12000) return json({error:'요청이 너무 큽니다.'},413);
         const body=await req.clone().json();
         if (!body) return json({error:'잘못된 요청입니다.'},400);
-        if (['create','join'].includes(body.kind) && !(await env.ENTRY_LIMIT.limit({key})).success) throw busy();
+        if ((['create','join'].includes(body.kind)||body.kind==='queue'&&body.action==='start') && !(await env.ENTRY_LIMIT.limit({key})).success) throw busy();
+        if (body.kind==='queue') {
+          const result=await matchmaking(store,identity(req),token,body.action,Date.now(),{
+            region:isRegion(body.region)?body.region:detectRegion(req.cf),expand:body.expand
+          });
+          // Place the object before either client gets its code. Later calls
+          // resolve to the same object regardless of which player connects.
+          if (result.status==='matched' && isRegion(result.room.region)) {
+            const stub=env.ROOMS.getByName(result.room.id,{locationHint:hints[result.room.region]});
+            await stub.fetch('https://room.internal/',{method:'HEAD'});
+          }
+          return json(result);
+        }
         if (body.kind==='create') return json(view(await createRoom(store,token,Date.now(),identity(req)),token));
         id=body.room;
       }
       if (typeof id!=='string'||!/^[A-F0-9]{8}$/.test(id)) return json({error:'방 코드는 8자리입니다.'},400);
       url.searchParams.set('room',id);
-      return await env.ROOMS.getByName(id,{locationHint:'apac-ne'}).fetch(new Request(url,req));
+      return await env.ROOMS.getByName(id,{locationHint:hints[detectRegion(req.cf)]}).fetch(new Request(url,req));
     } catch (error) { return failure(error); }
   }
 };
 
 export class MatchRoom extends DurableObject {
   async fetch(req) {
+    if(req.method==='HEAD')return new Response(null,{status:204});
     try {
       const id=new URL(req.url).searchParams.get('room');
       if (req.headers.get('Upgrade')?.toLowerCase()==='websocket') {
