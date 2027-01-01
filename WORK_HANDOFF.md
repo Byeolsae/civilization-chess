@@ -432,3 +432,4 @@ AI 대전은 AiBattleMenu 4×2 카드로 개척자~신 8단계 선택. 기본 �
 
 ### 명나라 최종 선택 및 적용 — 2026-10-16
 사용자가 exec-696f287b-c8e3-4ff6-bceb-cfb830d6182c.png를 재선택해 푸시 요청. 중앙 2층 건물과 양옆 후경 흰 벽이 있는 ming-huizhou-garden.png가 확정본. 원본 SHA256 일치 확인. public/media/ming/background-huizhou-v1.webp 연결, 1672×942 quality84. 이후 open-view와 natural-roofs 수정안은 채택하지 않음. 일본 시안도 미적용. 이번 공유 파일은 선택한 명나라 원본·프롬프트·검토 문서와 게임 파일이며 다른 미푸시 시안은 로컬에 남음.
+운영 Worker a131554d에서 WebSocket 참가자 인증용 tokenHash import 복구. 운영 게스트 두 소켓·드래프트·양측 이동·기권·조회·정상 종료 통과. 운영 /api/auth 두 제공자 303·콜백·PKCE 확인.

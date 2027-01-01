@@ -4,7 +4,7 @@ import { matchmaking } from './matchmaking.js';
 import { account, handleAuth } from './auth.js';
 import { detectRegion, hints, isRegion } from '../src/regions.js';
 import { publicLadder } from '../server/ranking.js';
-import { checkedToken, seat, createRoom, joinRoom, commandRoom,
+import { checkedToken, tokenHash, seat, createRoom, joinRoom, commandRoom,
   getRoom, settleClock, publicRoom, RoomError } from '../server/rooms.js';
 
 const origin = 'https://civilization-chess.vercel.app';
