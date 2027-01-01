@@ -19,3 +19,10 @@
 @keyframes community-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media(max-width:750px){.profile-layout,.social-layout{grid-template-columns:minmax(0,1fr);gap:28px}.profile-identity{max-width:400px;justify-self:center;width:100%}.social-invite{border-left:0;border-top:1px solid #ffffff20;padding:24px 0}.community-feature{flex-wrap:wrap}.community-feature>div{min-width:65%}.social-empty{min-height:230px}}
 @media(prefers-reduced-motion:reduce){.community-page,.social-empty{animation:none}}
+
+.home-display-tools .profile-link{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;font:inherit;color:#f8e3b8;background:transparent;border:1px solid #cfb57a66;cursor:pointer}
+.home-display-tools .profile-link:hover{background:#ccac6926}
+.profile-link bdi{max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-identity h2,.server-ladder bdi{overflow-wrap:anywhere}
+.profile-identity form small,.server-ladder td small{color:#cdbfa7;line-height:1.45}
+.server-ladder td small{white-space:nowrap}

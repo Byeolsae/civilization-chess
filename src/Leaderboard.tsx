@@ -14,8 +14,8 @@ export default function Leaderboard(){
   const {me,total,top}=data;
   return <section className="server-ladder">
     <header>
-      <strong>{me.tag==='GUEST'?t('글로벌 랭킹'):<>{t('내 순위')}　{me.position?'#'+me.position:'—'}　·　{me.points} RP</>}</strong>
-      <span>{me.tag!=='GUEST'&&<>#{me.tag}　·　</>}{formatMessage('전체 {0}명 · 상위 100명',[total])}</span>
+      <strong>{t('내 순위')}　{me.position?'#'+me.position:'—'}　·　{me.points} RP</strong>
+      <span><bdi>{me.name}</bdi> #{me.tag}　·　{formatMessage('전체 {0}명 · 상위 100명',[total])}</span>
       <button onClick={reload}><RefreshCw size={16}/> {t('순위 새로고침')}</button>
     </header>
     <div className="ladder-scroll">
@@ -27,7 +27,7 @@ export default function Leaderboard(){
         <tbody>{top.map(row=>{
           const tier=tiers[tierIndex(row.points)];
           return <tr key={row.position} aria-current={row.position===me.position}>
-            <td>{row.position}</td><td>#{row.tag} {row.position===me.position&&text('나','You')}</td>
+            <td>{row.position}</td><td>{row.name&&<bdi>{row.name} </bdi>}<small>#{row.tag}</small> {row.position===me.position&&text('나','You')}</td>
             <td style={{color:tier.color}}>◆　{t(tier.name)}</td>
             <td>{row.win}</td><td>{row.draw}</td><td>{row.loss}</td><td>{row.points}</td>
           </tr>;
@@ -35,6 +35,6 @@ export default function Leaderboard(){
       </table>
       {!total&&<p>{t('아직 서버에 집계된 대전이 없습니다.')}</p>}
     </div>
-    <p>{t('로그인하면 다른 기기에서도 랭크와 RP를 이어갈 수 있습니다.')}</p>
+    <p>{t('랭킹 ID는 이 브라우저에 저장됩니다. 사이트 데이터를 삭제하면 복구할 수 없습니다.')}</p>
   </section>;
 }

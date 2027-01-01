@@ -61,12 +61,12 @@ test('global RP and positions survive a server change',async t=>{
 });
 test('HTTP queue resumes both seats, accepts a draft pick and hides credentials',async t=>{
   const {store,queue,close}=localPvp();
-  const server=createServer(roomHandler(store,queue,async req=>req.headers['x-test-user']));
+  const server=createServer(roomHandler(store,queue));
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   t.after(()=>{server.close();close();});
   async function post(n,body){
     const r=await fetch('http://127.0.0.1:'+server.address().port+'/api/pvp',{
-      method:'POST',headers:{Authorization:'Bearer '+ticket(n),'X-Test-User':ticket(n+2),
+      method:'POST',headers:{Authorization:'Bearer '+ticket(n),'X-Rank-Key':ticket(n+2),
       'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await r.json();
     assert.equal(r.status,200,JSON.stringify(data));
@@ -150,4 +150,33 @@ test('D1 schema: atomic settlement, retries, concurrent room conflict and rankin
   await play(a,{kind:'draw'});
   await play(b,{kind:'draw-answer',accept:true});
   assert.deepEqual((await store.leaderboard('host')).self,{points:25,win:1,loss:0,draw:1});
+});
+
+test('browser names change publicly without transferring tags or rank',async t=>{
+  const {store,close}=localPvp(); t.after(close);
+  const server=createServer(roomHandler(store));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const url='http://127.0.0.1:'+server.address().port+'/api/pvp';
+  const request=(n,name)=>fetch(url+'?ladder=1',{
+    method:name===undefined?'GET':'POST',
+    headers:{Authorization:'Bearer '+ticket(n),'Content-Type':'application/json'},
+    body:name===undefined?undefined:JSON.stringify({kind:'profile',name})
+  });
+  const {tokenHash}=await import('../server/rooms.ts');
+  const id=tokenHash('ladder:'+ticket(1));
+  const stats={points:25,win:1,loss:0,draw:0};
+  const room=await createRoom(store,ticket(3));
+  assert.ok(await store.swap({...room,revision:1},0,[{id,previous:null,next:stats}]));
+  const before=await (await request(1)).json();
+  assert.equal((await request(1,'별새')).status,200);
+  assert.equal((await (await request(2)).json()).top[0].name,'별새');
+  assert.equal((await request(1,'Changed')).status,200);
+  assert.equal((await request(1,'a'.repeat(25))).status,400);
+  assert.equal((await request(1,'bad\u202ename')).status,400);
+  const after=await (await request(1)).json();
+  assert.deepEqual(after.me,{...before.me,name:'Changed'});
+  assert.equal(JSON.stringify(after).includes(id),false);
+  assert.equal((await request(1,'')).status,200);
+  assert.deepEqual(await (await request(1)).json(),before);
 });

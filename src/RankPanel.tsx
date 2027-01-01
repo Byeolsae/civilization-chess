@@ -1,4 +1,3 @@
-import {useAccount} from './Account';
 import { type CSSProperties } from 'react';
 import { Crown } from 'lucide-react';
 import { useLadder } from './rankClient';
@@ -28,8 +27,6 @@ function Crest({index}:{index:number}) {
 export default function RankPanel() {
   useLocale();
   const {data,failed,reload}=useLadder();
-  const {user}=useAccount();
-  if(!user)return <p>{t('랭크전은 로그인이 필요합니다.')}</p>;
   if(failed)return <SystemNotice kind="network" onRetry={reload}>{t('랭크를 불러오지 못했습니다.')}</SystemNotice>;
   if(!data)return <p role="status">{t('랭크 불러오는 중…')}</p>;
   const stats=data.me;

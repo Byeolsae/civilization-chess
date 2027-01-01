@@ -33,15 +33,24 @@ export class D1Store {
     return [byId.get(w) ?? null, byId.get(b) ?? null];
   }
 
+  async setProfileName(id,name) {
+    if(!name)await this.db.prepare('DELETE FROM browser_profiles WHERE id=?').bind(id).run();
+    else await this.db.prepare('INSERT INTO browser_profiles(id,name) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name').bind(id,name).run();
+  }
+
   async leaderboard(id) {
-    const [count, mine, top] = await this.db.batch([
+    const [count, mine, top, profile] = await this.db.batch([
       this.db.prepare('SELECT count(*) AS total FROM ratings'),
       this.db.prepare(`SELECT stats, 1 + (SELECT count(*) FROM ratings
         WHERE (points,id) > (me.points,me.id)) AS position FROM ratings AS me WHERE id=?`).bind(id),
-      this.db.prepare('SELECT id,stats FROM ratings ORDER BY points DESC,id DESC LIMIT ?').bind(limit)
+      this.db.prepare(`SELECT r.id,r.stats,p.name FROM ratings r LEFT JOIN browser_profiles p ON p.id=r.id
+        ORDER BY r.points DESC,r.id DESC LIMIT ?`).bind(limit),
+      this.db.prepare('SELECT name FROM browser_profiles WHERE id=?').bind(id)
     ]);
     const row = mine.results[0];
-    return {total: count.results[0].total, position: row?.position ?? null,
+    const names=new Map(top.results.filter(r=>r.name).map(r=>[r.id,r.name]));
+    if(profile.results[0])names.set(id,profile.results[0].name);
+    return {names,total: count.results[0].total, position: row?.position ?? null,
       self: row ? JSON.parse(row.stats) : null,
       rows: top.results.map(r => [r.id,JSON.parse(r.stats)])};
   }

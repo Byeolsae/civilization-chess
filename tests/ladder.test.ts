@@ -25,8 +25,7 @@ async function setup(store:MemoryRoomStore,guest='guest') {
 }
 
 test('Two clients share server standings; color changes, retries, rematches and draws count once',async()=>{
-  const store=new MemoryRoomStore();
-  const server=createServer(roomHandler(store,undefined,async req=>tokenHash('ladder:'+req.headers.authorization?.slice(7))));
+  const server=createServer(roomHandler(new MemoryRoomStore()));
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
   try {
     const addr=server.address();
@@ -35,7 +34,7 @@ test('Two clients share server standings; color changes, retries, rematches and 
     const host='1'.repeat(64),guest='2'.repeat(64);
     async function post(token:string,body:unknown) {
       const response=await fetch(base,{method:'POST',headers:{Authorization:'Bearer '+token,
-        'Content-Type':'application/json'},body:JSON.stringify(body)});
+        'X-Rank-Key':token===a?host:guest,'Content-Type':'application/json'},body:JSON.stringify(body)});
       const data=await response.json();
       assert.equal(response.status,200,JSON.stringify(data));
       assert.ok(!('identities' in data.room));
@@ -48,8 +47,8 @@ test('Two clients share server standings; color changes, retries, rematches and 
       assert.ok(!raw.includes(key)&&!raw.includes(tokenHash('ladder:'+key)));
       return JSON.parse(raw);
     };
-    const created=await createRoom(store,a,Date.now(),tokenHash('ladder:'+host));
-    let room=publicRoom(await joinRoom(store,created.id,b,Date.now(),tokenHash('ladder:'+guest)));
+    const created=await post(a,{kind:'create'});
+    let room=await post(b,{kind:'join',room:created.id});
     async function play(token:string,command:RoomCommand) {
       room=await post(token,{room:room.id,revision:room.revision,requestId:randomUUID(),command});
     }

@@ -3,13 +3,13 @@ import { rankPoints, type Rating, type Ladder, type Standing } from '../src/ladd
 import type { Room, RoomStore } from './rooms.js';
 
 export type Update = { id:string; previous:Rating|null; next:Rating };
-export type Snapshot = { total:number; position:number|null; self:Rating|null; rows:[string,Rating][] };
+export type Snapshot = { names?:Map<string,string>; total:number; position:number|null; self:Rating|null; rows:[string,Rating][] };
 export const limit = 100;
 const empty = {points:0,win:0,draw:0,loss:0};
 
 export function publicLadder(id:string, snapshot:Snapshot):Ladder {
   const standing = (key:string, stats:Rating, position:number|null):Standing => ({
-    ...stats, position, tag:key.slice(0,10).toUpperCase(),
+    ...stats, ...(snapshot.names?.has(key)?{name:snapshot.names.get(key)}:{}), position, tag:key.slice(0,10).toUpperCase(),
   });
   return {
     me:standing(id,snapshot.self??empty,snapshot.position),

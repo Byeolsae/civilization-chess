@@ -1,7 +1,7 @@
+import { profileName } from '../src/profileName.js';
 import { DurableObject } from 'cloudflare:workers';
 import { D1Store } from './store.js';
 import { matchmaking } from './matchmaking.js';
-import { account, handleAuth } from './auth.js';
 import { detectRegion, hints, isRegion } from '../src/regions.js';
 import { publicLadder } from '../server/ranking.js';
 import { checkedToken, tokenHash, seat, createRoom, joinRoom, commandRoom,
@@ -28,6 +28,10 @@ function auth(req) {
   checkedToken(token);
   return token;
 }
+function identity(req) {
+  const key=req.headers.get('x-rank-key');
+  return key && /^[a-f0-9]{64}$/.test(key) ? tokenHash('ladder:'+key) : undefined;
+}
 function view(room,token) { return {room:publicRoom(room), color:seat(room,token)}; }
 
 export default {
@@ -40,11 +44,6 @@ export default {
   async fetch(req,env) {
     try {
       const url=new URL(req.url), query=url.searchParams;
-      if(url.pathname==='/api/auth'){
-        if(!['GET','POST'].includes(req.method))return new Response(null,{status:405});
-        if(query.has('start')&&!(await env.ENTRY_LIMIT.limit({key:req.headers.get('CF-Connecting-IP')??'unknown'})).success)return new Response(null,{status:429});
-        try{return await handleAuth(req,env);}catch{return new Response(null,{status:503});}
-      }
       if (url.pathname!=='/api/pvp') return new Response(null,{status:404});
       const from=req.headers.get('Origin');
       if (from && from!==origin && from!==url.origin) return new Response(null,{status:403});
@@ -58,19 +57,26 @@ export default {
         if (query.get('health')==='d1') await env.DB.prepare('SELECT id FROM rooms LIMIT 1').first();
         return json({configured:true,region:detectRegion(req.cf),storage:'d1',connected:query.get('health')==='d1'?true:undefined});
       }
+      const token=socket ? null : auth(req);
       if (!socket && req.method==='GET' && query.has('ladder')) {
-        const id=(await account(req,env.DB))?.id??'guest';
+        const id=tokenHash('ladder:'+token);
         return json(publicLadder(id,await store.leaderboard(id)));
       }
-      const token=socket ? null : auth(req);
       let id=query.get('room');
       if (req.method==='POST') {
         if (Number(req.headers.get('Content-Length')??Infinity)>12000) return json({error:'요청이 너무 큽니다.'},413);
         const body=await req.clone().json();
         if (!body) return json({error:'잘못된 요청입니다.'},400);
         if ((['create','join'].includes(body.kind)||body.kind==='queue'&&body.action==='start') && !(await env.ENTRY_LIMIT.limit({key})).success) throw busy();
+        if(body.kind==='profile'){
+          if(!(await env.ENTRY_LIMIT.limit({key})).success)throw busy();
+          const name=profileName(body.name);
+          if(name===null)return json({},400);
+          await store.setProfileName(tokenHash('ladder:'+token),name);
+          return json({name});
+        }
         if (body.kind==='queue') {
-          const result=await matchmaking(store,(await account(req,env.DB))?.id,token,body.action,Date.now(),{
+          const result=await matchmaking(store,identity(req),token,body.action,Date.now(),{
             region:isRegion(body.region)?body.region:detectRegion(req.cf),expand:body.expand
           });
           // Place the object before either client gets its code. Later calls

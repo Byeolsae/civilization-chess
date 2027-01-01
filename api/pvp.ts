@@ -1,11 +1,11 @@
+import { profileName } from '../src/profileName.js';
 import { publicLadder } from '../server/ranking.js';
 import { cloudApi } from '../src/onlineEndpoint.js';
 import type { IncomingMessage,ServerResponse } from 'node:http';
 import { settleClock,commandRoom,createRoom,getRoom,joinRoom,publicRoom,seat,RoomError,tokenHash,checkedToken,type RoomStore } from '../server/rooms.js';
 import { productionStore,RedisRoomStore,StorageError } from '../server/roomStore.js';
 type QueueHandler=(player:string|undefined,token:string,action:string,now:number,options:{region?:unknown;expand?:unknown})=>Promise<unknown>;
-type SessionResolver=(req:IncomingMessage)=>Promise<string|undefined>;
-export function roomHandler(injected?:RoomStore,queue?:QueueHandler,resolve?:SessionResolver){return async(req:IncomingMessage&{body?:unknown},res:ServerResponse)=>{
+export function roomHandler(injected?:RoomStore,queue?:QueueHandler){return async(req:IncomingMessage&{body?:unknown},res:ServerResponse)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  const send=(status:number,data:unknown)=>{res.statusCode=status;res.end(JSON.stringify(data));};
  try{
@@ -18,20 +18,29 @@ export function roomHandler(injected?:RoomStore,queue?:QueueHandler,resolve?:Ses
  if(!store)throw new RoomError(503,'온라인 서버 준비 중입니다. 방 저장소 연결 후 이용할 수 있어요.');
  if(!['GET','POST'].includes(req.method??''))throw new RoomError(405,'지원하지 않는 요청입니다.');
  const origin=req.headers.origin;if(origin&&new URL(origin).host!==req.headers.host)throw new RoomError(403,'다른 사이트에서는 요청할 수 없습니다.');
+ const token=(req.headers.authorization??'').replace(/^Bearer /,'');checkedToken(token);
  if(store instanceof RedisRoomStore){const ip=String(req.headers['x-forwarded-for']??'unknown').split(',')[0];await store.rate(tokenHash(ip),240);}
  if(req.method==='GET' && url.searchParams.has('ladder')){
-   const id=await resolve?.(req)??'guest';
+   const id=tokenHash('ladder:'+token);
    send(200,publicLadder(id,await store.leaderboard(id)));return;
  }
- const token=(req.headers.authorization??'').replace(/^Bearer /,'');checkedToken(token);
  if(req.method==='GET'){const room=await getRoom(store,url.searchParams.get('room')??'');const color=seat(room,token);const now=Date.now();send(200,{room:publicRoom(await settleClock(store,room,now),now),color});return;}
  let raw=req.body;
  if(raw===undefined){const chunks:Buffer[]=[];let size=0;for await(const chunk of req){const b=Buffer.from(chunk);size+=b.length;if(size>12000)throw new RoomError(413,'요청이 너무 큽니다.');chunks.push(b);}raw=Buffer.concat(chunks).toString();}
  const body=typeof raw==='string'?JSON.parse(raw):raw as any;
  if(!body||JSON.stringify(body).length>12000)throw new RoomError(400,'잘못된 요청입니다.');
  if(store instanceof RedisRoomStore&&['create','join'].includes(body.kind))await store.rate('entry:'+tokenHash(String(req.headers['x-forwarded-for']??'unknown')),20);
- if(body.kind==='queue'&&queue){send(200,await queue(await resolve?.(req),token,body.action,Date.now(),{region:body.region,expand:body.expand}));return;}
- const room=body.kind==='create'?await createRoom(store,token):body.kind==='join'?await joinRoom(store,body.room,token):await commandRoom(store,body.room,token,body.revision,body.requestId,body.command);
+ if(body.kind==='profile'){
+   if(!("setProfileName" in store)||!store.setProfileName){send(503,{});return;}
+   const name=profileName(body.name);
+   if(name===null){send(400,{});return;}
+   await store.setProfileName(tokenHash('ladder:'+token),name);
+   send(200,{name});return;
+ }
+ const key=req.headers['x-rank-key'];
+ const identity=typeof key==='string' && /^[a-f0-9]{64}$/.test(key)?tokenHash('ladder:'+key):undefined;
+ if(body.kind==='queue'&&queue){send(200,await queue(identity,token,body.action,Date.now(),{region:body.region,expand:body.expand}));return;}
+ const room=body.kind==='create'?await createRoom(store,token,Date.now(),identity):body.kind==='join'?await joinRoom(store,body.room,token,Date.now(),identity):await commandRoom(store,body.room,token,body.revision,body.requestId,body.command);
  send(200,{room:publicRoom(room),color:seat(room,token)});
  }catch(error){
    if(error instanceof StorageError){send(503,{error:error.message,storage:error.reason});return;}
@@ -47,9 +56,7 @@ export default async function pvp(req:IncomingMessage & {body?:unknown},res:Serv
  if(origin && origin!=='https://'+req.headers.host){res.statusCode=403;res.end('{}');return;}
  if(req.method!=='GET'&&req.method!=='POST'){res.statusCode=405;res.end('{}');return;}
  const headers=new Headers({'Content-Type':'application/json'});
- const session=req.headers.cookie?.split(';').map(s=>s.trim()).find(c=>/^__Host-cc-session=[a-f0-9]{64}$/.test(c));
- if(session)headers.set('cookie',session);
- for(const key of ['authorization']){
+ for(const key of ['authorization','x-rank-key']){
    const value=req.headers[key];
    if(typeof value==='string')headers.set(key,value);
  }

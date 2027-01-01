@@ -1,4 +1,3 @@
-import {AccountButton,AccountLabel,useAccount} from './Account';
 import Leaderboard from './Leaderboard';
 import RankPanel from './RankPanel';
 import SystemNotice from './SystemNotice';
@@ -8,19 +7,31 @@ import { Trophy, UserRound, Users, UserPlus, Swords, ArrowRight, Clock3 } from '
 import { localize, useLocale } from './i18n';
 import './communityPages.css';
 
-const PROFILE_KEY='civilization-chess.local-profile';
+import {browserName,publishName} from './rankClient';
+import {profileName} from './profileName';
 export function ProfilePage({canResume,onResume,onPlay}:{canResume:boolean;onResume:()=>void;onPlay:()=>void}) {
   const locale=useLocale(),text=(ko:string,en:string)=>locale==='ko'?ko:localize(en);
-  const {user}=useAccount();
-  const [name,setName]=useState(()=>{try{return localStorage.getItem(PROFILE_KEY)?.slice(0,24)||'';}catch{return '';}});
+  const [name,setName]=useState(browserName);
+  const [saving,setSaving]=useState(false);
   const [draft,setDraft]=useState(name),[editing,setEditing]=useState(false),[error,setError]=useState(false);
-  function save(){try{const next=draft.trim();localStorage.setItem(PROFILE_KEY,next);setName(next);setEditing(false);setError(false);}catch{setError(true);}}
+  async function save(){
+    const next=profileName(draft);
+    if(next===null){setError(true);return;}
+    if(saving)return;
+    setSaving(true);
+    try{
+      await publishName(next);
+      setName(next);setDraft(next);setEditing(false);setError(false);
+    }catch{setError(true);}
+    finally{setSaving(false);}
+  }
   return <div className="community-page">
     <header className="battle-heading"><span className="home-eyebrow">{localize("PLAYER PROFILE")}</span><h1>{text('프로필','Profile')}</h1></header>
     <div className="profile-layout">
-      <aside className="profile-identity"><div className="profile-avatar"><UserRound size={64}/></div><span className="community-kicker"><AccountLabel/></span><h2>{user?.name||name||text('플레이어','Player')}</h2>{user?<AccountButton/>:<><p>{text('이 브라우저에 저장되는 프로필입니다.','This profile is saved in this browser.')}</p>
-        {editing?<form onSubmit={e=>{e.preventDefault();save();}}><label htmlFor="profile-name">{text('표시 이름','Display name')}</label><input id="profile-name" maxLength={24} value={draft} onChange={e=>setDraft(e.target.value)} autoFocus/><div className="community-actions"><button type="submit">{text('저장','Save')}</button><button type="button" onClick={()=>{setDraft(name);setEditing(false);setError(false);}}>{text('취소','Cancel')}</button></div>{error&&<SystemNotice kind="storage">{text('이름을 저장하지 못했어요.','Unable to save your name.')}</SystemNotice>}</form>:<button onClick={()=>setEditing(true)}>{text('이름 변경','Edit name')}</button>}
-        <div><AccountButton/></div></>}
+      <aside className="profile-identity"><div className="profile-avatar"><UserRound size={64}/></div><span className="community-kicker">{text('로컬 프로필','LOCAL PROFILE')}</span><h2 dir="auto">{name||text('플레이어','Player')}</h2><p>{text('이 브라우저에 저장되는 프로필입니다.','This profile is saved in this browser.')}</p>
+        {editing?<form onSubmit={e=>{e.preventDefault();save();}}><label htmlFor="profile-name">{text('표시 이름','Display name')}</label><input disabled={saving} dir="auto" id="profile-name" maxLength={24} value={draft} onChange={e=>{setDraft(e.target.value);setError(false);}} autoFocus/>
+          <small>{text('저장한 이름은 글로벌 랭킹에 공개됩니다. 비워서 저장하면 태그만 표시됩니다.','Saved names are public on the global leaderboard. Save a blank name to show only your tag.')}</small>
+          <div className="community-actions"><button disabled={saving} type="submit">{text('저장','Save')}</button><button disabled={saving} type="button" onClick={()=>{setDraft(name);setEditing(false);setError(false);}}>{text('취소','Cancel')}</button></div>{error&&<SystemNotice kind="storage">{text('이름을 저장하지 못했어요.','Unable to save your name.')}</SystemNotice>}</form>:<button onClick={()=>setEditing(true)}>{text('이름 변경','Edit name')}</button>}
       </aside>
       <section className="profile-overview" aria-label={text('플레이 현황','Play overview')}><h2>{text('플레이 현황','Play overview')}</h2>
         <RankPanel/>

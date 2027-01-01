@@ -1,10 +1,10 @@
-import {AccountButton} from './Account';
 import './battleSetup.css';
 import './menuPages.css';
 import RuleOptions, {BanOptions} from './RuleOptions';
 import {standard} from './matchRules';
 import { PracticeContext } from './SkillPractice';
 import FullscreenButton from './FullscreenButton';
+import { browserName } from './rankClient';
 import { ProfilePage, SocialPage } from './CommunityPages';
 import SettingsPage from './SettingsPage';
 import DeveloperModeToggle from './DeveloperModeToggle';
@@ -13,7 +13,7 @@ import ProgressFilters from './ProgressFilters';
 import { defaultProgressFilter, matchesProgress } from './civilizationProgress';
 import { filterCivilizations } from './civilizationFilters';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crown, Pause, Play, Globe2, Swords, Users, LockKeyhole, ScrollText } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crown, Pause, Play, Globe2, UserRound, Swords, Users, LockKeyhole, ScrollText } from 'lucide-react';
 import { civilizations, civilizationAppearance, type Civilization } from './civilizations';
 import CivilizationDetail, { type CivilizationDetailTab } from './CivilizationDetail';
 import { civilizationMedia, MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
@@ -125,7 +125,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
     <div className="home-scenery" aria-hidden="true">
       {page==='civilization-detail' && !civilizationMedia[selected]?.background && <div className="detail-horizon"/>}{scenes.map((c,index)=><div key={c.id} className={`home-scene ${index===displayScene?'visible':''}`}><SceneImage className="home-scene-art" src={civilizationMedia[c.id]!.background!} visible={index===displayScene}/></div>)}</div>
     <div className="home-shade"/>
-    {mainMenu && <header className="home-header"><a className="home-brand" href="/" aria-label={t('문명체스 홈')}><Crown/><span>{t('문명체스')}<small>{localize("CIVILIZATION CHESS")}</small></span></a><div className="home-display-tools"><AccountButton/><LanguageSwitch/><FullscreenButton/></div></header>}
+    {mainMenu && <header className="home-header"><a className="home-brand" href="/" aria-label={t('문명체스 홈')}><Crown/><span>{t('문명체스')}<small>{localize("CIVILIZATION CHESS")}</small></span></a><div className="home-display-tools"><button className="profile-link" onClick={()=>setPage('profile')}><UserRound size={17}/><bdi>{browserName()||text('플레이어','Player')}</bdi></button><LanguageSwitch/><FullscreenButton/></div></header>}
     {draft ? <div className="home-content home-content-play home-draft-stage">{draft}</div> : pendingMatch ? <section className="ai-arena rules-arena" data-mode={pendingMatch.mode} aria-labelledby="rules-title">
       <div className="ai-heading">
         <button onClick={()=>setPendingMatch(null)}><ArrowLeft/>{text('이전','Back')}</button>
