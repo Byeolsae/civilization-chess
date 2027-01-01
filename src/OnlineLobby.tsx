@@ -2,6 +2,7 @@ import SystemNotice, { RecoveryNotice } from './SystemNotice';
 import { ArrowLeft, KeyRound, Castle, Check, Copy, Crown, Link2, Users, Swords, Clock3, LogOut, X, Wifi, WifiOff } from 'lucide-react';
 import { civilizationMedia } from './civilizationMedia';
 import RuleOptions from './RuleOptions';
+import {rankPoints} from './ladder';
 import {standard} from './matchRules';
 import { SphinxRiddle } from './SphinxRiddle';
 import { formatMessage, localize, translateUi, useLocale } from './i18n';
@@ -22,13 +23,13 @@ export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>
  const warning=queue.error==='duplicate'?translateUi('다른 탭에서 이미 상대를 찾고 있습니다.'):
    queue.error==='offline'?translateUi('연결이 끊겨 검색을 멈췄습니다. 서버 대기는 15초 후 만료됩니다.'):
    queue.error==='expired'?translateUi('대기 시간이 만료됐습니다. 다시 검색하세요.'):
-   queue.error==='identity'?translateUi('랭크전에는 브라우저 저장소가 필요합니다.'):
+   queue.error==='identity'?translateUi('자동 매칭에는 브라우저 저장소가 필요합니다.'):
    queue.error?translateUi('매칭 서버에 다시 연결하는 중입니다.'):'';
  const [code,setCode]=useState(()=>new URL(location.href).searchParams.get('room')??'');
  return <section className="online-lobby room-entry" aria-labelledby="room-heading">
    <button className="room-back" disabled={queue.searching||online.busy} onClick={onBack}><ArrowLeft/>{translateUi("대전 방식으로 돌아가기")}</button>
    <div className="battle-heading">
-     <span className="home-eyebrow">{translateUi('랭크전 · 친구 대전')}</span>
+     <span className="home-eyebrow">{translateUi('일반 대전')}</span>
      <h1 id="room-heading">{translateUi("온라인 대전")}</h1>
    </div>
    <div className="match-region">
@@ -42,18 +43,18 @@ export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>
      <label><input type="checkbox" checked={queue.prefs.expand} disabled={queue.searching}
        onChange={e=>queue.configure({expand:e.target.checked})}/>{translateUi('타 지역 매칭 허용')}</label>
    </div>
-   <div className="online-lobby-actions ranked-actions">
-     <div className="room-panel ranked-panel" data-searching={queue.searching}>
+   <div className="online-lobby-actions online-actions">
+     <div className="room-panel match-panel" data-searching={queue.searching}>
        <img className="mode-art" src={civilizationMedia.egypt?.background ?? undefined} alt=""/>
-       <span className="mode-crest" aria-hidden="true"><Crown/></span>
-       <strong>{queue.searching?<><Clock3/>{clock}</>:translateUi('랭크전')}</strong>
+       <span className="mode-crest" aria-hidden="true"><Swords/></span>
+       <strong>{queue.searching?<><Clock3/>{clock}</>:translateUi('자동 매칭')}</strong>
        <p aria-live="polite">
-         {queue.searching?<>{translateUi('상대 찾는 중')}{queue.waiting&&<span>{queue.waiting.points} RP · {queue.waiting.radius===null?translateUi('전체 랭크'):'±'+queue.waiting.radius+' RP'}</span>}
+         {queue.searching?<>{translateUi('상대 찾는 중')}{queue.waiting&&<span>{queue.waiting.points} RP · {queue.waiting.radius===null?translateUi('모든 점수대'):'±'+queue.waiting.radius+' RP'}</span>}
            {selected&&<span>{translateUi([regionNames[selected],'인접 지역 포함','다른 대륙 포함','전 세계'][stage])}</span>}</>:
            <>{formatMessage('{0}분 + {1}초',[5,3])}<span>{translateUi('자유 선택')} · {translateUi('진영 무작위')}</span></>}
        </p>
        <button className="primary-button" disabled={queue.searching?queue.cancelling:disabled}
-         onClick={queue.searching?queue.cancel:queue.start}>{queue.cancelling?translateUi('취소 중'):queue.searching?translateUi('검색 취소'):translateUi('랭크 상대 찾기')}</button>
+         onClick={queue.searching?queue.cancel:queue.start}>{queue.cancelling?translateUi('취소 중'):queue.searching?translateUi('검색 취소'):translateUi('상대 찾기')}</button>
      </div>
      <div className="room-panel">
        <img className="mode-art" src={civilizationMedia.greece?.background ?? undefined} alt=""/>
@@ -73,7 +74,7 @@ export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>
    </div>
    {online.configured===false&&<p className="online-warning" role="status">{translateUi("온라인 서버 준비 중입니다. 방 저장소가 연결되면 이용할 수 있어요.")}</p>}
    {(warning||online.error)&&<SystemNotice kind="network">{warning||translateUi(online.error)}</SystemNotice>}
-   <small>{translateUi("친구 초대 대전 · 방은 생성 후 24시간 유지 · 이 탭에서 새로고침하면 재접속")}</small>
+   <small>{formatMessage('자동 매칭과 친구 대전 모두 점수 반영 · 승리 +{0} / 무승부 0 / 패배 −{1} RP',[rankPoints.win,-rankPoints.loss])}</small>
  </section>;
 }
 function RoomInvite({id}:{id:string}){
@@ -121,7 +122,7 @@ export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:Online
     <span className="room-signal" role="status" data-connected={connected}>
       {connected?<Wifi/>:<WifiOff/>}{status}
     </span>
-    {room?.automatched?<span><Crown/>{room.region?translateUi(regionNames[room.region]):translateUi('랭크전')}</span>:<RoomInvite id={session.id}/>}
+    {room?.automatched?<span><Globe2/>{room.region?translateUi(regionNames[room.region]):translateUi('자동 매칭')}</span>:<RoomInvite id={session.id}/>}
     {active && confirming ? <div className="room-leave-check" onKeyDown={e=>{if(e.key==='Escape')setConfirming(false)}}>
       <strong>{t('기권하고 방을 나갈까요?','Resign and leave?')}</strong>
       <button autoFocus onClick={()=>setConfirming(false)}><X/>{t('취소','Cancel')}</button>
@@ -129,7 +130,7 @@ export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:Online
     </div> : <>
       <span className="room-side"><i data-side={session.color}/>{session.color==='w'?t('나 · 백','You · White'):t('나 · 흑','You · Black')}</span>
       <span><Clock3/>{rules.minutes?formatMessage('{0}분 + {1}초', [rules.minutes, rules.increment]):translateUi('무제한')}</span>
-      <span>{draft}{room?.joined && <> · {room.ranked?translateUi('랭크전'):translateUi('일반전')}</>}</span>
+      <span>{draft}{room?.joined && <> · {room.ranked?translateUi('점수 반영'):translateUi('점수 미반영')}</>}</span>
       <button className="room-exit" disabled={busy} onClick={()=>active?setConfirming(true):onLeave()}>
         <LogOut/>{translateUi(active?'기권하고 나가기':'나가기')}
       </button>

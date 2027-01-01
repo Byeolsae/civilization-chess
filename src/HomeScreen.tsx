@@ -33,7 +33,7 @@ import { civilizationProgress, progressStage, progressStages } from './civilizat
 import type { CSSProperties } from 'react';
 
 const battleModes = [
-  { id:'online', name:'온라인', english:'Online', description:'방을 만들거나 초대 코드로 참가하세요', hint:'Create a room or join with a code', icon:Globe2, art:civilizationMedia.greece?.background },
+  { id:'online', name:'온라인', english:'Online', description:'상대를 찾거나 친구와 대전하세요', hint:'Find an opponent or play with friends', icon:Globe2, art:civilizationMedia.greece?.background },
   { id:'ai', name:'AI 대전', english:'Versus AI', description:'AI와 대전하거나 AI 대전을 관전하세요', hint:'Challenge eight AI levels or watch AI vs AI', icon:Swords, art:'/media/ai-ranks/deity.webp' },
   { id:'local', name:'로컬', english:'Local', description:'한 화면에서 두 사람이 번갈아 두세요', hint:'Take turns on the same screen', icon:Users, art:civilizationMedia.korea?.background },
   { id:'campaign', name:'캠페인', english:'Campaign', description:'준비 중', hint:'Coming soon', icon:ScrollText, art:civilizationMedia.aztec?.background },

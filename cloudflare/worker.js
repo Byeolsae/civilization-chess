@@ -87,7 +87,7 @@ export default {
           }
           return json(result);
         }
-        if (body.kind==='create') return json(view(await createRoom(store,token),token));
+        if (body.kind==='create') return json(view(await createRoom(store,token,Date.now(),identity(req)),token));
         id=body.room;
       }
       if (typeof id!=='string'||!/^[A-F0-9]{8}$/.test(id)) return json({error:'방 코드는 8자리입니다.'},400);
@@ -118,7 +118,7 @@ export class MatchRoom extends DurableObject {
       }
       const body=await req.json();
       const room=body.kind==='join'
-        ? await joinRoom(store,id,token)
+        ? await joinRoom(store,id,token,Date.now(),identity(req))
         : await commandRoom(store,id,token,body.revision,body.requestId,body.command);
       this.publish(room);
       return json(view(room,token));
