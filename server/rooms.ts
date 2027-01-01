@@ -1,3 +1,5 @@
+import { finishRound, type Update, type Snapshot } from './ranking.js';
+import type { Rating } from '../src/ladder.js';
 import {validRules, randomDraft, unavailableBans, bannedForPick, type Rules} from '../src/matchRules.js';
 import {isDraftCivilization} from '../src/draftRoster.js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
@@ -6,34 +8,56 @@ import { AbilityGame, type AbilityAction, type AbilitySave } from '../src/Abilit
 import { confirmPick, completeDraft, draftSteps } from '../src/draft.js';
 import type { RoomCommand, RoomView, RematchRequest } from '../src/onlineProtocol.js';
 export class RoomError extends Error { constructor(public status:number,message:string){super(message);} }
-export type Room = { rules?:Rules; bans?:string[]; drawOffer?:Color|null; id:string; revision:number; round?:number; rematch?:RematchRequest|null; host?:string; colorsChosen?:boolean; seats:Record<Color,string|null>; picks:string[]; variant:AbilitySave|null; resigned:Color|null; clockAt:number; expiresAt:number; requests:Partial<Record<Color,string>>; quiz:null|{color:Color;action:AbilityAction;question:string;answer:number;expiresAt:number} };
-export interface RoomStore { get(id:string):Promise<Room|null>; create(room:Room):Promise<boolean>; swap(room:Room,expected:number):Promise<boolean>; }
+export type Room = { identities?:Record<string,string>; rankChanges?:Record<Color,number>; rules?:Rules; bans?:string[]; drawOffer?:Color|null; id:string; revision:number; round?:number; rematch?:RematchRequest|null; host?:string; colorsChosen?:boolean; seats:Record<Color,string|null>; picks:string[]; variant:AbilitySave|null; resigned:Color|null; clockAt:number; expiresAt:number; requests:Partial<Record<Color,string>>; quiz:null|{color:Color;action:AbilityAction;question:string;answer:number;expiresAt:number} };
+export interface RoomStore { get(id:string):Promise<Room|null>; create(room:Room):Promise<boolean>; swap(room:Room,expected:number,updates?:Update[]):Promise<boolean>; ratings(w:string,b:string):Promise<(Rating|null)[]>; leaderboard(id:string):Promise<Snapshot>; }
 export const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex');
 export function seat(room:Room,token:string):Color { const hash=tokenHash(token);if(room.seats.w===hash)return 'w';if(room.seats.b===hash)return 'b';throw new RoomError(403,'이 방의 참가자 인증이 필요합니다.'); }
 export function checkedToken(token:string){if(!/^[a-f0-9]{64}$/.test(token))throw new RoomError(401,'참가자 인증 정보가 없습니다.');}
 export async function getRoom(store:RoomStore,id:string,now=Date.now()) { if(!/^[A-F0-9]{8}$/.test(id))throw new RoomError(400,'방 코드는 8자리입니다.');const room=await store.get(id);if(!room||room.expiresAt<=now)throw new RoomError(404,'방이 없거나 만료되었습니다.');return room; }
-export async function createRoom(store:RoomStore,token:string,now=Date.now()) {
+export async function createRoom(store:RoomStore,token:string,now=Date.now(),identity?:string) {
  checkedToken(token);
- for(let i=0;i<4;i++){const room:Room={id:randomBytes(4).toString('hex').toUpperCase(),revision:0,host:tokenHash(token),colorsChosen:false,seats:{w:tokenHash(token),b:null},picks:[],variant:null,resigned:null,clockAt:now,expiresAt:now+86400000,requests:{},quiz:null};if(await store.create(room))return room;}
+ for(let i=0;i<4;i++){const room:Room={identities:identity?{[tokenHash(token)]:identity}:undefined,id:randomBytes(4).toString('hex').toUpperCase(),revision:0,host:tokenHash(token),colorsChosen:false,seats:{w:tokenHash(token),b:null},picks:[],variant:null,resigned:null,clockAt:now,expiresAt:now+86400000,requests:{},quiz:null};if(await store.create(room))return room;}
  throw new RoomError(503,'방을 만들지 못했습니다. 다시 시도하세요.');
 }
-export async function joinRoom(store:RoomStore,id:string,token:string,now=Date.now()) {
+export async function joinRoom(store:RoomStore,id:string,token:string,now=Date.now(),identity?:string) {
  checkedToken(token);const room=await getRoom(store,id,now);const hash=tokenHash(token);
  if(Object.values(room.seats).includes(hash))return room;
  if(room.seats.w&&room.seats.b)throw new RoomError(409,'이미 두 명이 참가한 방입니다.');
+ if(identity && room.identities && !Object.values(room.identities).includes(identity))room.identities[hash]=identity;
+ else delete room.identities;
  const expected=room.revision;room.seats[room.seats.w?'b':'w']=hash;room.clockAt=now;room.revision++;
  if(!await store.swap(room,expected))throw new RoomError(409,'참가 상태가 바뀌었습니다. 다시 시도하세요.');return room;
 }
 function gameAt(room:Room,now:number){if(!room.variant)throw new RoomError(409,'문명과 스킬 선택을 먼저 마쳐주세요.');const game=AbilityGame.restoreSave(room.variant);if(room.seats.w&&room.seats.b&&!room.resigned&&!game.isGameOver())game.tick(Math.max(0,now-room.clockAt));return game;}
+
+// A clock can expire between commands. Persist it on the next poll or command
+// before a rematch can replace the board. A competing poll may win the swap.
+export async function settleClock(store:RoomStore, room:Room, now:number) {
+ if(!room.identities || room.rankChanges || room.resigned || !room.variant || !room.seats.w || !room.seats.b)return room;
+ const {clocks,duelMs}=room.variant;
+ if(!clocks && duelMs===undefined)return room;
+ if(now-room.clockAt<Math.min(clocks?.w??Infinity,clocks?.b??Infinity,duelMs??Infinity))return room;
+ const game=gameAt(room,now);
+ if(!game.isGameOver())return room;
+ const expected=room.revision++;
+ room.variant=game.save();room.clockAt=now;room.quiz=null;room.drawOffer=null;
+ if(await finishRound(store,room,expected,outcome(game)))return room;
+ return getRoom(store,room.id,now);
+}
+function outcome(game:AbilityGame):Color|null {
+ if(game.agreedDraw)return null;
+ return game.winner() ?? (game.isCheckmate() ? (game.turn()==='w'?'b':'w') : null);
+}
 export function publicRoom(room:Room,now=Date.now()):RoomView {
  const last=room.variant?.actions.at(-1);
  // Legacy saves may have an active duel without a recorded clock.
  const clockRunning=room.variant?.clocks || room.variant?.duelMs!==undefined || last?.skill==='gladiator' || last?.kind==='duel';
  const variant=clockRunning&&!room.resigned ? gameAt(room,now).save() : room.variant;
- return {rules:room.rules,bans:room.bans,drawOffer:room.drawOffer,id:room.id,revision:room.revision,round:room.round??0,rematch:room.rematch??null,joined:!!room.seats.w&&!!room.seats.b,colorsChosen:room.colorsChosen!==false,hostColor:room.host===room.seats.b?'b':'w',picks:room.picks,variant,resigned:room.resigned,expiresAt:room.expiresAt,serverTime:now,quiz:room.quiz?{color:room.quiz.color,question:room.quiz.question,expiresAt:room.quiz.expiresAt}:null};
+ return {ranked:!!(room.identities && room.seats.w && room.seats.b),rankChanges:room.rankChanges,rules:room.rules,bans:room.bans,drawOffer:room.drawOffer,id:room.id,revision:room.revision,round:room.round??0,rematch:room.rematch??null,joined:!!room.seats.w&&!!room.seats.b,colorsChosen:room.colorsChosen!==false,hostColor:room.host===room.seats.b?'b':'w',picks:room.picks,variant,resigned:room.resigned,expiresAt:room.expiresAt,serverTime:now,quiz:room.quiz?{color:room.quiz.color,question:room.quiz.question,expiresAt:room.quiz.expiresAt}:null};
 }
 export async function commandRoom(store:RoomStore,id:string,token:string,expected:number,requestId:string,command:RoomCommand,now=Date.now()){
- checkedToken(token);const room=await getRoom(store,id,now);const color=seat(room,token);
+ checkedToken(token);let room=await getRoom(store,id,now);const color=seat(room,token);
+ room=await settleClock(store,room,now);
  if(!/^[a-zA-Z0-9-]{16,80}$/.test(requestId))throw new RoomError(400,'요청 식별자가 올바르지 않습니다.');
  if(room.requests[color]===requestId)return room;
  if(expected!==room.revision)throw new RoomError(409,'상대의 최신 행동을 반영한 뒤 다시 선택하세요.');
@@ -65,7 +89,7 @@ export async function commandRoom(store:RoomStore,id:string,token:string,expecte
        const complete=completeDraft(room.picks);if(!complete)throw new RoomError(409,'문명과 스킬 선택을 먼저 마쳐주세요.');
        room.variant=request.mode==='loadouts'?new AbilityGame(complete.loadouts,undefined,room.rules).beginPlacement().save():null;
        if(request.mode==='civilizations')room.picks=room.picks.slice(0,2);
-       room.resigned=null;room.quiz=null;room.drawOffer=null;room.clockAt=now;room.round=(room.round??0)+1;
+       delete room.rankChanges;room.resigned=null;room.quiz=null;room.drawOffer=null;room.clockAt=now;room.round=(room.round??0)+1;
      }
      room.rematch=null;
    }
@@ -73,6 +97,7 @@ export async function commandRoom(store:RoomStore,id:string,token:string,expecte
    if(!await store.swap(room,expected))throw new RoomError(409,'동시에 다른 행동이 반영되었습니다. 최신 상태를 확인하세요.');return room;
  }
  if(room.resigned)throw new RoomError(409,'이미 종료된 대전입니다.');
+ let result:Color|null|undefined;
  const bans=room.bans??[];
  if(room.rules?.draft==='ban' && bans.length<2*(room.rules.banCount??1)){
    if(command.kind!=='ban'||color!==(bans.length%2?'b':'w')||!isDraftCivilization(command.choice))throw new RoomError(403,'문명 금지 차례를 확인하세요.');
@@ -113,8 +138,11 @@ export async function commandRoom(store:RoomStore,id:string,token:string,expecte
      }else throw new RoomError(400,'알 수 없는 요청입니다.');
    }
    if(command.kind==='resign'||(command.kind==='action'&&room.drawOffer!==color)||game.isGameOver())room.drawOffer=null;
+   if(room.resigned)result=room.resigned==='w'?'b':'w';
+   else if(game.isGameOver())result=outcome(game);
    room.variant=game.save();room.clockAt=now;
  }
  room.revision++;room.requests[color]=requestId;
- if(!await store.swap(room,expected))throw new RoomError(409,'동시에 다른 행동이 반영되었습니다. 최신 상태를 확인하세요.');return room;
+ const saved=result===undefined?await store.swap(room,expected):await finishRound(store,room,expected,result);
+ if(!saved)throw new RoomError(409,'동시에 다른 행동이 반영되었습니다. 최신 상태를 확인하세요.');return room;
 }

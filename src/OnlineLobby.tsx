@@ -92,7 +92,7 @@ export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:Online
     </div> : <>
       <span className="room-side"><i data-side={session.color}/>{session.color==='w'?t('나 · 백','You · White'):t('나 · 흑','You · Black')}</span>
       <span><Clock3/>{rules.minutes?formatMessage('{0}분 + {1}초', [rules.minutes, rules.increment]):translateUi('무제한')}</span>
-      <span>{draft}</span>
+      <span>{draft}{room?.joined && <> · {room.ranked?translateUi('랭크전'):translateUi('일반전')}</>}</span>
       <button className="room-exit" disabled={busy} onClick={()=>active?setConfirming(true):onLeave()}>
         <LogOut/>{translateUi(active?'기권하고 나가기':'나가기')}
       </button>

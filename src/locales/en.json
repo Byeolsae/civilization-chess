@@ -1080,5 +1080,16 @@
   "{0}승 · {1}무 · {2}패": "{0} W · {1} D · {2} L",
   "{0}까지 {1} RP": "{1} RP to {0}",
   "이 브라우저의 온라인 대전 기준 · 승리 +{0} / 무승부 0 / 패배 −{1} RP": "Online games in this browser · Win +{0} / Draw 0 / Loss −{1} RP",
-  "챌린저 / 챔피언": "Challenger / Champion"
+  "챌린저 / 챔피언": "Challenger / Champion",
+  "서버 랭킹": "Leaderboard",
+  "순위": "Position",
+  "내 순위": "My position",
+  "순위 새로고침": "Refresh rankings",
+  "티어": "Tier",
+  "전체 {0}명 · 상위 100명": "{0} players · Top 100",
+  "아직 서버에 집계된 대전이 없습니다.": "No ranked matches yet.",
+  "랭킹 ID는 이 브라우저에 저장됩니다. 사이트 데이터를 삭제하면 복구할 수 없습니다.": "Your ranking ID is saved in this browser. Clearing site data permanently removes access.",
+  "서버 온라인 대전 · 승리 +{0} / 무승부 0 / 패배 −{1} RP": "Ranked online games · Win +{0} / Draw 0 / Loss −{1} RP",
+  "랭크전": "Ranked match",
+  "일반전": "Unranked match"
 }

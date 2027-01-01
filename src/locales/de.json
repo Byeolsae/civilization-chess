@@ -1774,5 +1774,16 @@
   "{0} W · {1} D · {2} L": "{0} S · {1} R · {2} N",
   "{1} RP to {0}": "Noch {1} RP bis {0}",
   "Online games in this browser · Win +{0} / Draw 0 / Loss −{1} RP": "Online-Partien in diesem Browser · Sieg +{0} / Remis 0 / Niederlage −{1} RP",
-  "Challenger / Champion": "Herausforderer / Champion"
+  "Challenger / Champion": "Herausforderer / Champion",
+  "Leaderboard": "Rangliste",
+  "Position": "Platz",
+  "My position": "Mein Platz",
+  "Refresh rankings": "Rangliste aktualisieren",
+  "Tier": "Rangstufe",
+  "{0} players · Top 100": "{0} Spieler · Top 100",
+  "No ranked matches yet.": "Noch keine gewerteten Partien.",
+  "Your ranking ID is saved in this browser. Clearing site data permanently removes access.": "Ihre Ranglisten-ID ist in diesem Browser gespeichert. Beim Löschen der Websitedaten verlieren Sie den Zugriff.",
+  "Ranked online games · Win +{0} / Draw 0 / Loss −{1} RP": "Gewertete Online-Partien · Sieg +{0} / Remis 0 / Niederlage −{1} RP",
+  "Ranked match": "Rangpartie",
+  "Unranked match": "Ungewertete Partie"
 }

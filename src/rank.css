@@ -20,3 +20,15 @@
 .home-panel[data-page=profile] .profile-overview .community-feature {padding:2vh 0}
 
 .rank-ladder li span {word-break:keep-all;overflow-wrap:anywhere}
+
+.server-ladder {font-variant-numeric:tabular-nums}
+.server-ladder header {display:flex;align-items:center;gap:2vw;margin:1.6vh 0;font-size:1.8vh;color:#d4deed}
+.server-ladder header strong {color:#ffe1a3;font-size:2.4vh}
+.server-ladder header button {margin-left:auto;display:flex;align-items:center;gap:.45vw}
+.ladder-scroll {max-height:43vh;overflow-y:auto;scrollbar-color:#bfa36b44 transparent}
+.ladder-scroll table {border-collapse:collapse;width:100%;text-align:right;font-size:1.95vh}
+.ladder-scroll th {position:sticky;top:0;background:#101b29;color:#e2c99a;font-weight:500}
+.ladder-scroll :is(th,td) {padding:1.15vh 1vw;border-bottom:1px solid #ffffff20}
+.ladder-scroll :is(th,td):nth-child(-n+3) {text-align:left}
+.ladder-scroll tr[aria-current=true] {background:#ffe1a315;color:#ffe1a3}
+.ladder-scroll tbody tr:nth-child(-n+3) td:first-child {font-weight:bold;color:#ffe1a3}

@@ -1,4 +1,4 @@
-import { additionalCivilizations } from './additionalCivilizations';
+import { additionalCivilizations } from './additionalCivilizations.js';
 
 export const civilizations = [
   ...additionalCivilizations,

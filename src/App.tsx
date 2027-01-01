@@ -282,18 +282,23 @@ function GameSession({online,practice,onReset,onExit}: {
   useEffect(() => {
     if (!practice && started && !home) analysis.sync(history);
   }, [analysis, revision, started, home, practice, history.length]);
+  const serverRP=online.room?.rankChanges?.[settings.humanColor];
   useEffect(() => {
     if (practice || !started) return;
     const id = settings.mode === 'online' ? 'online-' + onlineRound.current : archiveId;
     if (status.over && archived.current !== id) {
       archived.current = id;
-      persistRecord(id, finishedMatch(id,game,players,resigned,loadouts,settings));
+      const record = finishedMatch(id,game,players,resigned,loadouts,settings);
+      if (record && settings.mode==='online') {
+        record.summary.serverRP = serverRP ?? null;
+      }
+      persistRecord(id, record);
     } else if (!status.over && archived.current === id) {
       // Undoing a resignation or the final move reopens this same match.
       archived.current = null;
       persistRecord(id,null);
     }
-  }, [game, archiveId, started, practice, status.over, players, loadouts, resigned, settings, persistRecord]);
+  }, [game, archiveId, started, practice, status.over, players, loadouts, resigned, settings, persistRecord, serverRP]);
   const analyze = !practice && status.over && history.length ? () => setAnalyzing(true) : undefined;
   useEffect(() => { setAnalyzing(false); }, [game, status.over]);
   const turn = game.turn();

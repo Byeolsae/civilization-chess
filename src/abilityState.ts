@@ -1,4 +1,4 @@
-import type { RomanLaw } from './romanLaws';
+import type { RomanLaw } from './romanLaws.js';
 import type { Color, PieceSymbol, Square } from "chess.js";
 
 // Ability state is independent of chess.js history. Every action snapshots both.

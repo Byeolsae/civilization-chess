@@ -1,7 +1,9 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { type CSSProperties } from 'react';
 import { Crown } from 'lucide-react';
-import { listRecords } from './matchArchive';
-import { rankHistory, rankPoints, tiers, tierStep } from './rank';
+import { useLadder } from './rankClient';
+import { rankPoints } from './ladder';
+import SystemNotice from './SystemNotice';
+import { tierIndex, tiers, tierStep } from './rank';
 import { formatMessage, translateUi as t, useLocale } from './i18n';
 import './rank.css';
 
@@ -24,22 +26,18 @@ function Crest({index}:{index:number}) {
 
 export default function RankPanel() {
   useLocale();
-  const [rank,setRank] = useState<ReturnType<typeof rankHistory>>();
-  const [failed,setFailed] = useState(false);
-  useEffect(()=>{
-    let active=true;
-    listRecords().then(records=>{if(active)setRank(rankHistory(records));})
-      .catch(()=>{if(active)setFailed(true);});
-    return ()=>{active=false;};
-  },[]);
-  if (!rank) return <p role="status">{failed?t('랭크를 불러오지 못했습니다.'):t('랭크 불러오는 중…')}</p>;
-  const {points,index,stats} = rank;
+  const {data,failed,reload}=useLadder();
+  if(failed)return <SystemNotice kind="network" onRetry={reload}>{t('랭크를 불러오지 못했습니다.')}</SystemNotice>;
+  if(!data)return <p role="status">{t('랭크 불러오는 중…')}</p>;
+  const stats=data.me;
+  const {points,position}=stats;
+  const index=tierIndex(points);
   const tier = tiers[index], next = tiers[index+1];
   return <section className="rank-panel" aria-label={t('온라인 랭크')} style={{'--rank':tier.color} as CSSProperties}>
     <div className="rank-info">
       <Crest index={index}/>
       <div className="rank-data">
-        <div className="rank-caption"><span>{t('온라인 랭크')}</span>
+        <div className="rank-caption"><span>{t('온라인 랭크')} {position && '#'+position}</span>
           <span>{formatMessage('{0}승 · {1}무 · {2}패',[stats.win,stats.draw,stats.loss])}</span>
         </div>
         <div className="rank-value"><strong>{t(tier.name)}</strong><span>{points} RP</span></div>
@@ -51,6 +49,6 @@ export default function RankPanel() {
       <li key={item.name} aria-current={index===i?'step':undefined} style={{'--metal':item.color} as CSSProperties}>
         <span>{t(item.name)}</span><small>{i*tierStep}</small>
       </li>)}</ol>
-    <p>{formatMessage('이 브라우저의 온라인 대전 기준 · 승리 +{0} / 무승부 0 / 패배 −{1} RP',[rankPoints.win,-rankPoints.loss])}</p>
+    <p>{formatMessage('서버 온라인 대전 · 승리 +{0} / 무승부 0 / 패배 −{1} RP',[rankPoints.win,-rankPoints.loss])}</p>
   </section>;
 }

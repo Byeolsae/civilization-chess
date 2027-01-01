@@ -1,3 +1,4 @@
+import { rankPoints } from './ladder';
 import { personalResult, type RecordSummary } from './matchArchive';
 
 export const tiers = [
@@ -14,13 +15,13 @@ export const tiers = [
 ] as const;
 
 export const tierStep = 100;
-export const rankPoints = {win:25, loss:-20, draw:0};
+
 export const tierIndex = (points:number) => Math.min(tiers.length-1, Math.floor(points/tierStep));
 
 // Match IDs are unique in the archive. Rebuild from history so retries, replays
 // and reopening a finished game never need a second, synchronized points store.
 export function rankHistory(records:readonly RecordSummary[]) {
-  const games = records.filter(r=>r.settings.mode==='online')
+  const games = records.filter(r=>r.settings.mode==='online' && r.serverRP===undefined)
     .sort((a,b)=>a.date-b.date || a.id.localeCompare(b.id));
   const changes = new Map<string,number>();
   const stats = {win:0,loss:0,draw:0};

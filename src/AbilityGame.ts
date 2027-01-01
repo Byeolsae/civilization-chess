@@ -1,5 +1,5 @@
 import { validRules, type Rules } from './matchRules.js';
-import { romanLaws, type RomanLaw } from './romanLaws';
+import { romanLaws, type RomanLaw } from './romanLaws.js';
 import {
   Chess,
   Move,

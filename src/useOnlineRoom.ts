@@ -1,3 +1,4 @@
+import { rankHeaders } from './rankClient';
 import { useCallback,useEffect,useRef,useState } from 'react';
 import type { RoomCommand,RoomSession,RoomView } from './onlineProtocol';
 const KEY='civilization-chess.online.session.v1';
@@ -16,7 +17,7 @@ export function useOnlineRoom(){
  },[session,accept]);
  const enter=async(kind:'create'|'join',id='')=>{
   if(sending.current)return;sending.current=true;setBusy(true);setError('');const secret=token();
-  try{const r=await fetch('/api/pvp',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+secret},body:JSON.stringify({kind,room:id.trim().toUpperCase()}),signal:AbortSignal.timeout(12000)});const d=await r.json();if(!r.ok)throw Error(d.error??'방 입장 실패');const next={id:d.room.id,token:secret,color:d.color} as RoomSession;sessionStorage.setItem(KEY,JSON.stringify(next));setSession(next);accept(d.room,d.color);}
+  try{const r=await fetch('/api/pvp',{method:'POST',headers:{...rankHeaders(),'Content-Type':'application/json',Authorization:'Bearer '+secret},body:JSON.stringify({kind,room:id.trim().toUpperCase()}),signal:AbortSignal.timeout(12000)});const d=await r.json();if(!r.ok)throw Error(d.error??'방 입장 실패');const next={id:d.room.id,token:secret,color:d.color} as RoomSession;sessionStorage.setItem(KEY,JSON.stringify(next));setSession(next);accept(d.room,d.color);}
   catch(e){setError(e instanceof Error?e.message:'방 입장 실패');}finally{sending.current=false;setBusy(false);}
  };
  const send=useCallback(async(command:RoomCommand)=>{

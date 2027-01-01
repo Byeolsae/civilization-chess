@@ -1,11 +1,11 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
-import { isMatchSettings, localSettings, type MatchSettings } from './matchSettings';
-import { validLoadouts, type Loadouts } from './draft';
-import { AbilityGame } from './AbilityGame';
+import { isMatchSettings, localSettings, type MatchSettings } from './matchSettings.js';
+import { validLoadouts, type Loadouts } from './draft.js';
+import { AbilityGame } from './AbilityGame.js';
 
-import type { Civilization } from './civilizations';
-import { civilizations } from './civilizations';
-export { civilizations, type Civilization } from './civilizations';
+import type { Civilization } from './civilizations.js';
+import { civilizations } from './civilizations.js';
+export { civilizations, type Civilization } from './civilizations.js';
 export type Players = Record<Color, Civilization>;
 export type Promotion = 'q' | 'r' | 'b' | 'n';
 export const pieceNames: Record<PieceSymbol, string> = { p: '폰', n: '나이트', b: '비숍', r: '룩', q: '퀸', k: '킹' };

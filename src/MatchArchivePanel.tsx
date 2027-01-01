@@ -199,7 +199,7 @@ export default function MatchArchive() {
         </div>}
         {visible?.map(r=><article key={r.id} data-result={personalResult(r)??'neutral'}>
           <div className="archive-meta">
-            <Result record={r} change={changes.get(r.id)}/><b>{localize(modes[r.settings.mode][ko?0:1])} · {moveCount(r.count)}</b>
+            <Result record={r} change={r.serverRP===undefined?changes.get(r.id):r.serverRP??undefined}/><b>{localize(modes[r.settings.mode][ko?0:1])} · {moveCount(r.count)}</b>
             <small title={t(r.detail)}>{t(r.detail.split(' · ')[0])}</small>
             <time>{new Date(r.date).toLocaleString(locale,{dateStyle:'short',timeStyle:'short'})}</time>
           </div>

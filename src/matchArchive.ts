@@ -5,7 +5,7 @@ import type { Loadouts } from './draft';
 import type { MatchSettings } from './matchSettings';
 
 export type RecordSummary = {
-  id: string; date: number; players: Players; settings: MatchSettings; loadouts: Loadouts | null;
+  serverRP?:number|null; id: string; date: number; players: Players; settings: MatchSettings; loadouts: Loadouts | null;
   winner: Color | null; detail: string; count: number;
 };
 
