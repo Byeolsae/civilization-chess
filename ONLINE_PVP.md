@@ -7,7 +7,7 @@ The existing Vercel site serves the client and `/api/pvp`. Production room data 
 1. In the Vercel Marketplace, connect an Upstash Redis database to `civilization-chess` for Production (and Preview if desired).
 2. The server accepts either `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`, or the integration's `KV_REST_API_URL` + `KV_REST_API_TOKEN`.
 3. Redeploy after adding environment variables. Never use `VITE_` prefixes for these server secrets.
-4. Check `/api/pvp?health=1` returns `{"configured":true}`; then create a room and join from a second browser/tab. A production configuration error must never fall back to memory.
+4. Check `/api/pvp?health=1` for configuration, then `/api/pvp?health=redis` for a live Redis PING. Only a PONG yields HTTP 200 and `connected: true`. Test room creation and a color change to verify writes and atomic updates. Check the store status in Vercel if configured credentials no longer connect. Production never falls back to memory.
 
 Upstash REST and atomic EVAL documentation: https://upstash.com/docs/redis/features/restapi
 
@@ -18,7 +18,7 @@ Upstash REST and atomic EVAL documentation: https://upstash.com/docs/redis/featu
 - Draft, passive placements, moves, skills, quizzes and resignation are server-validated. Only each side's turn may act. Client board snapshots and quiz results are never accepted.
 - Revision compare-and-swap is atomic in Redis. Mutation retries carry a request ID for deduplication.
 - Foreground clients poll roughly once per second, background clients every three seconds, with automatic reconnection. This version uses HTTP polling, not WebSockets.
-- Rooms expire after 24 hours. Current version has no accounts, rating, matchmaking, spectators or negotiated undo.
+- Rooms expire after 24 hours. The server keeps rankings separately. A browser-local key identifies a player across rooms. Only two distinct ranking identities can score. A player who clears site data loses access to that identity. The leaderboard lists up to 100 players by RP and shows the requesting player’s rank even outside that range. Account recovery and matchmaking are not available.
 - Clocks use server elapsed time and pause during passive placement. Sphinx answers/timeouts are judged on the server.
 - Sandstorm is still a visual fog effect; the complete game history is sent to both players. This is a friends-play alpha, not a hidden-information tournament protocol.
 - Same-origin requests, body-size limits and Redis-backed per-IP request limits protect the endpoint; quotas/billing remain controlled in Vercel/Upstash.

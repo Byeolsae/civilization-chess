@@ -25,9 +25,38 @@ end
 return {redis.call('ZCARD',KEYS[1]),redis.call('ZREVRANK',KEYS[1],ARGV[1]),
         redis.call('HGET',KEYS[2],ARGV[1]),rows}`;
 
+// Never return provider messages, connection URLs or secrets to a client.
+export class StorageError extends RoomError {
+ constructor(public reason:'configuration'|'dns'|'timeout'|'connection'|'credentials'|'quota'|'service'|'response'){
+   super(503,'온라인 저장소에 연결하지 못했습니다.');
+ }
+}
+
 export class RedisRoomStore implements RoomStore {
  constructor(private url:string,private token:string){}
- async command(args:(string|number)[]){const response=await fetch(this.url,{method:'POST',headers:{Authorization:`Bearer ${this.token}`,'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(8000)});if(!response.ok)throw new RoomError(503,'온라인 저장소에 연결하지 못했습니다.');const data=await response.json();if(data.error)throw new RoomError(503,'온라인 저장소 요청에 실패했습니다.');return data.result;}
+ async command(args:(string|number)[]){
+   let response:Response;
+   try {
+     const endpoint=new URL(this.url);
+     if(endpoint.protocol!=='https:' || endpoint.username || endpoint.password)throw new TypeError();
+   } catch {throw new StorageError('configuration');}
+   try {
+     response=await fetch(this.url,{method:'POST',redirect:'error',
+       headers:{Authorization:`Bearer ${this.token}`,'Content-Type':'application/json'},
+       body:JSON.stringify(args),signal:AbortSignal.timeout(8000)});
+   } catch(error) {
+     const code=(error as {cause?:{code?:string}})?.cause?.code;
+     if(code==='ENOTFOUND'||code==='EAI_AGAIN')throw new StorageError('dns');
+     if(error instanceof Error && error.name==='TimeoutError')throw new StorageError('timeout');
+     throw new StorageError('connection');
+   }
+   if(response.status===401||response.status===403)throw new StorageError('credentials');
+   if(response.status===429)throw new StorageError('quota');
+   if(!response.ok)throw new StorageError('service');
+   const data=await response.json().catch(()=>null);
+   if(!data || data.error || !Object.hasOwn(data,'result'))throw new StorageError('response');
+   return data.result;
+ }
  async get(id:string){const raw=await this.command(['GET','chess:room:'+id]);return raw?JSON.parse(raw) as Room:null;}
  async create(room:Room){return await this.command(['SET','chess:room:'+room.id,JSON.stringify(room),'NX','EX',86400])==='OK';}
  async ratings(w:string,b:string):Promise<(Rating|null)[]> {
@@ -65,4 +94,18 @@ export class MemoryRoomStore implements RoomStore {
    return true;
  }
 }
-export function productionStore(){const url=process.env.UPSTASH_REDIS_REST_URL??process.env.KV_REST_API_URL;const token=process.env.UPSTASH_REDIS_REST_TOKEN??process.env.KV_REST_API_TOKEN;return url&&token?new RedisRoomStore(url,token):null;}
+function setting(value:string|undefined){
+ return value?.trim().replace(/^"([^"]*)"$/,'$1').replace(/^'([^']*)'$/,'$1').trim();
+}
+
+export function productionStore(env:NodeJS.ProcessEnv=process.env){
+ const pairs=[
+   [env.UPSTASH_REDIS_REST_URL,env.UPSTASH_REDIS_REST_TOKEN],
+   [env.KV_REST_API_URL,env.KV_REST_API_TOKEN],
+ ];
+ for(const [url,token] of pairs){
+   const endpoint=setting(url), secret=setting(token);
+   if(endpoint && secret)return new RedisRoomStore(endpoint,secret);
+ }
+ return null;
+}

@@ -1,12 +1,16 @@
 import { publicLadder } from '../server/ranking.js';
 import type { IncomingMessage,ServerResponse } from 'node:http';
 import { settleClock,commandRoom,createRoom,getRoom,joinRoom,publicRoom,seat,RoomError,tokenHash,checkedToken,type RoomStore } from '../server/rooms.js';
-import { productionStore,RedisRoomStore } from '../server/roomStore.js';
+import { productionStore,RedisRoomStore,StorageError } from '../server/roomStore.js';
 export function roomHandler(injected?:RoomStore){return async(req:IncomingMessage&{body?:unknown},res:ServerResponse)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
  const send=(status:number,data:unknown)=>{res.statusCode=status;res.end(JSON.stringify(data));};
  try{
  const url=new URL(req.url??'/api/pvp','http://localhost');const store=injected??productionStore();
+ if(req.method==='GET' && url.searchParams.get('health')==='redis'){
+   const connected=store instanceof RedisRoomStore && await store.command(['PING'])==='PONG';
+   send(connected?200:503,{configured:store instanceof RedisRoomStore,connected});return;
+ }
  if(req.method==='GET'&&url.searchParams.has('health')){send(200,{configured:!!store});return;}
  if(!store)throw new RoomError(503,'온라인 서버 준비 중입니다. 방 저장소 연결 후 이용할 수 있어요.');
  if(!['GET','POST'].includes(req.method??''))throw new RoomError(405,'지원하지 않는 요청입니다.');
@@ -27,6 +31,8 @@ export function roomHandler(injected?:RoomStore){return async(req:IncomingMessag
  const identity=typeof key==='string' && /^[a-f0-9]{64}$/.test(key)?tokenHash('ladder:'+key):undefined;
  const room=body.kind==='create'?await createRoom(store,token,Date.now(),identity):body.kind==='join'?await joinRoom(store,body.room,token,Date.now(),identity):await commandRoom(store,body.room,token,body.revision,body.requestId,body.command);
  send(200,{room:publicRoom(room),color:seat(room,token)});
- }catch(error){if(error instanceof RoomError)send(error.status,{error:error.message});else send(400,{error:'요청을 처리하지 못했습니다. 최신 상태를 확인하고 다시 시도하세요.'});}
+ }catch(error){
+   if(error instanceof StorageError){send(503,{error:error.message,storage:error.reason});return;}
+   if(error instanceof RoomError)send(error.status,{error:error.message});else send(400,{error:'요청을 처리하지 못했습니다. 최신 상태를 확인하고 다시 시도하세요.'});}
 };}
 export default roomHandler();
