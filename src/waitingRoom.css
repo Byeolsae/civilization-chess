@@ -3,7 +3,7 @@
   filter:blur(3px);
 }
 .app-shell .online-lobby.room-wait:not(.room-entry) {
-  --gold:#f3cf8f;max-width:none;width:80vw;margin:1vh auto 0;padding:0;
+  --gold:#f3cf8f;max-width:none;width:80vw;margin:0 auto;padding:0;
   border:0;background:none;color:#fff4df;text-align:center;font-size:2vh;
 }
 .room-wait button {background:none;border:0;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:1vh;font:inherit}
@@ -20,8 +20,8 @@
 .waiting-invite button+button {border-left:1px solid #ffe4ab66;color:var(--gold)}
 .waiting-invite b {font-size:2.5vh;letter-spacing:.14em;color:white}
 .waiting-invite input {position:absolute;top:100%;width:36vw;background:#091524;color:white;border:1px solid var(--gold);z-index:2;padding:1vh}
-.waiting-stage {display:grid;grid-template-columns:18vw 38vw 18vw;gap:3vw;align-items:start;min-height:62vh}
-.waiting-seat {filter:drop-shadow(0 1.6vh 2vh #0006);border-top:.65vh solid #edca88;margin-top:3vh}
+.waiting-stage {display:grid;grid-template-columns:18vw 38vw 18vw;gap:3vw;align-items:center;min-height:55vh}
+.waiting-seat {filter:drop-shadow(0 1.6vh 2vh #0006);border-top:.65vh solid #edca88}
 .waiting-pennant {
   height:50vh;clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%);
   background:linear-gradient(100deg,#0002,transparent 28%,#fff1 47%,#0001 90%),linear-gradient(#1b3650,#0a1929);
@@ -35,7 +35,7 @@
 .waiting-pennant svg {width:10vh;height:10vh;stroke-width:1.15;margin:4vh 0 3vh}
 .waiting-pennant strong {font-size:3.6vh}
 .waiting-pennant span {padding-top:1.4vh;margin-top:1.6vh;border-top:1px solid #ac9257aa;width:60%}
-.waiting-center {padding:2vh 2vw;background:linear-gradient(90deg,transparent,#081421bf 15%,#081421bf 85%,transparent);align-self:stretch}
+.waiting-center {padding:2vh 2vw;background:linear-gradient(90deg,transparent,#081421bf 15%,#081421bf 85%,transparent);align-self:stretch;align-content:center}
 .waiting-center h2 {font-size:2.5vh;margin:0 0 1.3vh}
 .waiting-colors {display:flex;gap:.6vw}
 .waiting-colors button {flex:1;height:5.4vh;background:#0915228c;border:1px solid #ffffff47;position:relative}

@@ -36,11 +36,14 @@
 .online-banner [role=alert] {right:0;max-width:45vw}
 .online-banner .waiting-invite input {color:white;width:30vw}
 .app-shell:has(.online-draft) {min-height:100vh;background:#081522}
-.app-shell:has(.online-draft) > main {width:100%;max-width:none;padding:0;margin:0}
+.app-shell:not(.is-playing) > main:has(> .online-draft) {
+  width:100%;max-width:none;padding:0;margin:0 auto;
+  display:flex;flex-direction:column;min-height:100svh;
+}
 .app-shell:has(.online-draft) footer {display:none}
 .online-draft.home-draft-stage {
   display:flex;flex-direction:column;position:relative;
-  height:92vh;width:88vw;margin:auto;padding-block:2vh 3vh;
+  height:92vh;width:88vw;margin:auto;padding-block:2.5vh;
 }
 .online-draft.home-draft-stage .ban-stage {top:50%}
 .online-draft.home-draft-stage .draft-screen.draft-selection-room {width:100%;max-width:none;margin:0}
