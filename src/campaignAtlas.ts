@@ -1,7 +1,7 @@
 import { civilizations, type Civilization } from './civilizations';
 import { civilizationEras } from './civilizationFilters';
 
-export const ages = ['고대', '중세', '근세·근대', '현대'] as const;
+export const ages = ['고대', '중세', '근대', '현대'] as const;
 export type Age = typeof ages[number];
 export type Site = {id:string; name:string; civ?:Civilization; lon:number; lat:number};
 
@@ -44,7 +44,7 @@ export function sitesFor(age:Age):Site[]{
   if(age==='현대')return modern.map(([name,lon,lat])=>({id:'modern-'+name,name,lon,lat}));
   return civilizations.filter(c=>{
     const periods=civilizationEras[c.id];
-    return age==='근세·근대' ? periods.includes('근세') || periods.includes('근대') : periods.includes(age);
+    return age==='근대' ? periods.includes('근세') || periods.includes('근대') : periods.includes(age);
   }).map(({id,name})=>{
     const [lon,lat]=anchors[id];
     return {id,name,civ:id,lon,lat};

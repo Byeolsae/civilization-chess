@@ -26,12 +26,12 @@ test('atlas zoom limits, reset and era separation',()=>{
   assert.deepEqual(bound({lat:60,lon:150,zoom:.9}),overview);
   assert.equal(bound({...overview,zoom:25}).zoom,16);
   assert.ok(sitesFor('고대').some(s=>s.id==='greece'));
-  assert.ok(sitesFor('근세·근대').some(s=>s.id==='korea'));
+  assert.ok(sitesFor('근대').some(s=>s.id==='korea'));
   assert.ok(sitesFor('현대').every(s=>!s.civ));
 });
 
 test('campaign combines early modern and modern sites without duplicate pins',()=>{
-  assert.deepEqual(ages,['고대','중세','근세·근대','현대']);
+  assert.deepEqual(ages,['고대','중세','근대','현대']);
   const expected=civilizations.filter(c=>civilizationEras[c.id].some(e=>e==='근세'||e==='근대'));
-  assert.deepEqual(sitesFor('근세·근대').map(s=>s.id).sort(),expected.map(c=>c.id).sort());
+  assert.deepEqual(sitesFor('근대').map(s=>s.id).sort(),expected.map(c=>c.id).sort());
 });
