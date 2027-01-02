@@ -39,6 +39,17 @@
   width:6vh;height:6vh;color:var(--accent);background:none;border:none;margin:0 auto 2vh;
 }
 .home-panel[data-page] .profile-avatar svg{width:100%;height:100%}
+.profile-photo{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.profile-link .profile-photo{width:1.55em;height:1.55em}
+.home-panel[data-page] .photo-editor{display:grid;justify-items:center;margin-bottom:1.7vh}
+.home-panel[data-page] .profile-identity .photo-editor button{display:grid;justify-items:center;gap:1vh;padding:.45vh 0;font-size:1.65vh}
+.home-panel[data-page] .profile-identity .photo-editor button+button{font-size:1.45vh;color:#c4cfdb;font-weight:400}
+.home-panel[data-page] .photo-editor .profile-avatar{
+  position:relative;width:11vh;height:11vh;margin:0;
+  border:1px solid #e6ca8f88;background:#101b2999;
+}
+.home-panel[data-page] .profile-avatar>svg{width:58%;height:58%}
+.profile-avatar i{position:absolute;bottom:0;right:0;width:3.3vh;height:3.3vh;padding:.6vh;border-radius:50%;background:#e6ca8f;color:#101b29}
 .home-panel[data-page] .community-kicker{color:var(--accent);font-size:1.25vh}
 .home-panel[data-page] :is(.community-page) h2{font-size:3.3vh;overflow-wrap:anywhere;margin:1vh 0}
 .home-panel[data-page] :is(.community-page h3){font-size:2.2vh}

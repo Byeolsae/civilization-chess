@@ -1,4 +1,7 @@
 {
+  "Change photo": "Foto ändern",
+  "Restore default photo": "Standardbild wiederherstellen",
+  "Could not save your photo. Check the JPG, PNG or WebP file and your browser storage.": "Das Foto konnte nicht gespeichert werden. Prüfen Sie die JPG-, PNG- oder WebP-Datei und den verfügbaren Browserspeicher.",
   "Top 100": "Top 100",
   "Tier up": "Aufstieg",
   "Tier down": "Abstieg",

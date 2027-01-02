@@ -1,9 +1,10 @@
+import ProfilePhoto from './ProfilePhoto';
 import Leaderboard from './Leaderboard';
 import RankPanel from './RankPanel';
 import SystemNotice from './SystemNotice';
 import MatchArchive from './MatchArchivePanel';
 import { useState } from 'react';
-import { Trophy, UserRound, Users, UserPlus, Swords, ArrowRight, Clock3 } from 'lucide-react';
+import { Trophy, Users, UserPlus, Swords, ArrowRight, Clock3 } from 'lucide-react';
 import { localize, useLocale } from './i18n';
 import './communityPages.css';
 
@@ -28,7 +29,7 @@ export function ProfilePage({canResume,onResume,onPlay}:{canResume:boolean;onRes
   return <div className="community-page">
     <header className="battle-heading"><span className="home-eyebrow">{localize("PLAYER PROFILE")}</span><h1>{text('프로필','Profile')}</h1></header>
     <div className="profile-layout">
-      <aside className="profile-identity"><div className="profile-avatar"><UserRound size={64}/></div><span className="community-kicker">{text('로컬 프로필','LOCAL PROFILE')}</span><h2 dir="auto">{name||text('플레이어','Player')}</h2><p>{text('이 브라우저에 저장되는 프로필입니다.','This profile is saved in this browser.')}</p>
+      <aside className="profile-identity"><ProfilePhoto editable/><span className="community-kicker">{text('로컬 프로필','LOCAL PROFILE')}</span><h2 dir="auto">{name||text('플레이어','Player')}</h2><p>{text('이 브라우저에 저장되는 프로필입니다.','This profile is saved in this browser.')}</p>
         {editing?<form onSubmit={e=>{e.preventDefault();save();}}><label htmlFor="profile-name">{text('표시 이름','Display name')}</label><input disabled={saving} dir="auto" id="profile-name" maxLength={24} value={draft} onChange={e=>{setDraft(e.target.value);setError(false);}} autoFocus/>
           <small>{text('저장한 이름은 글로벌 랭킹에 공개됩니다. 비워서 저장하면 태그만 표시됩니다.','Saved names are public on the global leaderboard. Save a blank name to show only your tag.')}</small>
           <div className="community-actions"><button disabled={saving} type="submit">{text('저장','Save')}</button><button disabled={saving} type="button" onClick={()=>{setDraft(name);setEditing(false);setError(false);}}>{text('취소','Cancel')}</button></div>{error&&<SystemNotice kind="storage">{text('이름을 저장하지 못했어요.','Unable to save your name.')}</SystemNotice>}</form>:<button onClick={()=>setEditing(true)}>{text('이름 변경','Edit name')}</button>}

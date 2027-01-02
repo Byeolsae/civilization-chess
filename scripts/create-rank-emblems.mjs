@@ -37,7 +37,15 @@ const wings = [
   [[[54,-29],[114,-78],[102,-24],[52,6]],[[51,19],[102,-11],[91,24],[33,58]],[[31,69],[90,36],[72,64],[14,82]],[[32,-62],[64,-80],[48,-47]]],
 ];
 
-function emblem(i) {
+// The global badge shares the final tier's cut, with swept silver wings.
+const rankerWings = [
+  [[54,-29],[91,-72],[114,-78],[100,-34],[52,5]],
+  [[51,18],[111,-24],[98,12],[32,58]],
+  [[31,69],[91,31],[73,64],[14,82]],
+  [[32,-62],[64,-80],[48,-47]],
+];
+
+function emblem(i, ranker=false) {
   const polygon = (points, fill, width=0, stroke=fill) =>
     `<polygon points="${points.map(p=>p.join(',')).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round"/>`;
   const reflect = points => points.map(([x,y])=>[-x,y]);
@@ -55,10 +63,10 @@ function emblem(i) {
   }
   const half = dies[i];
   const body = [...half,...reflect(half.slice(1,-1)).reverse()];
-  const base = i===9?'gold':'steel';
-  const blades = wings[i].map((points,row)=>{
-    const trim = (i===7 && row===2) || (i===8 && row!==1) || (i===9 && row!==3);
-    return cast(points,trim?'gold':'steel')
+  const base = ranker?'ice':i===9?'gold':'steel';
+  const blades = (ranker?rankerWings:wings[i]).map((points,row)=>{
+    const trim = ranker ? row===3 : (i===7 && row===2) || (i===8 && row!==1) || (i===9 && row!==3);
+    return cast(points,trim?'gold':ranker && row===1?'ice':'steel')
       + polygon([points[0],points[1],points.at(-1)],'#fff5');
   }).join('');
   const [peak,edge] = half;
@@ -71,7 +79,7 @@ function emblem(i) {
   const gem = [[0,-r-7],[r,0],[0,r+11],[-r,0]];
   function cutDiamond() {
     const w=r+7, tip=[0,r+14], table=[r-4,-r-4], corner=[w,-6], ridge=[12,-6];
-    const finish=i===9?'ice':i>=7?'gold':'steel';
+    const finish=ranker?'gold':i===9?'ice':i>=7?'gold':'steel';
     return cast([left(table),table,corner,tip,left(corner)],finish)
       + polygon([left(table),table,[0,-6]],'#fff9')
       + polygon([left(corner),left(table),left(ridge)],'#fff')
@@ -83,7 +91,7 @@ function emblem(i) {
     + polygon([gem[0],gem[1],gem[2]],'#14172d66')
     + polygon([gem[0],[0,0],gem[3]],'#fffb'));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -90 240 180">
-<defs>${metal('steel',metals[i])}${metal('gold',metals[3])}${i===9?metal('ice','ecffff 59dfff 1751bb'):''}</defs>
+<defs>${metal('steel',ranker?'ffffff bcf2ff 438bcb':metals[i])}${metal('gold',metals[3])}${i===9?metal('ice','ecffff 59dfff 1751bb'):''}</defs>
 <g transform="translate(0 ${i===0?-7:i===1?-5:-2})">
 ${blades}<g transform="scale(-1 1)">${blades}</g>
 ${cast(body,base)}
@@ -95,20 +103,4 @@ ${inset}
 
 mkdirSync('public/ranks',{recursive:true});
 metals.forEach((_,i)=>writeFileSync(`public/ranks/${i}.svg`,emblem(i)));
-writeFileSync('public/ranks/top100.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -90 240 180">
-<defs>
-  <linearGradient id="ice" x2="0" y2="1">
-    <stop stop-color="#6ecaff"/><stop offset=".4" stop-color="#f6ffff"/>
-    <stop offset=".58" stop-color="#8eeaff"/><stop offset="1" stop-color="#3758dd"/>
-  </linearGradient>
-  <g id="blade">
-    <path d="M37 -19 78 -62 111 -62 76 -19Z M38 21 75 20 57 47 16 70Z" fill="url(#ice)" stroke="#0c1426" stroke-width="7"/>
-    <path d="M45 -23 80 -58 94 -58Z M43 25 68 24 28 59Z" fill="#fff" opacity=".65"/>
-  </g>
-</defs>
-<use href="#blade"/><use href="#blade" transform="scale(-1 1)"/>
-<path d="M0 -84 26 -18 98 0 26 18 0 84 -26 18 -98 0 -26 -18Z" fill="url(#ice)" stroke="#0c1426" stroke-width="8" stroke-linejoin="round"/>
-<path d="M0 -74V0L24 -15 83 0H0L-24 15 -83 0H0V74L24 15 0 0 -24 -15Z" fill="#2438a1" opacity=".45"/>
-<path d="M0 -34 22 0 0 34 -22 0Z" fill="#fff5c3" stroke="#101629" stroke-width="8"/>
-<path d="M0 -27 17 0 0 27 -17 0Z" fill="#ffca55"/><path d="M0 -27V0H-17Z" fill="white"/><path d="M0 27V0H17Z" fill="#b46b22"/>
-</svg>\n`);
+writeFileSync('public/ranks/top100.svg',emblem(9,true));

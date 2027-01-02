@@ -1,4 +1,7 @@
 {
+  "사진 변경": "Change photo",
+  "기본 사진으로 복원": "Restore default photo",
+  "사진을 저장하지 못했어요. JPG, PNG, WebP 파일과 브라우저 저장 공간을 확인해 주세요.": "Could not save your photo. Check the JPG, PNG or WebP file and your browser storage.",
   "상위 100명": "Top 100",
   "티어 승급": "Tier up",
   "티어 강등": "Tier down",

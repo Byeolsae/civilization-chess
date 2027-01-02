@@ -1,4 +1,7 @@
 {
+  "Change photo": "写真を変更",
+  "Restore default photo": "初期画像に戻す",
+  "Could not save your photo. Check the JPG, PNG or WebP file and your browser storage.": "写真を保存できませんでした。画像の形式とブラウザの空き容量をご確認ください。",
   "Top 100": "上位100人",
   "Tier up": "昇格",
   "Tier down": "降格",

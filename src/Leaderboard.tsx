@@ -6,6 +6,11 @@ import { tiers, tierIndex } from './rank';
 import SystemNotice from './SystemNotice';
 import './rank.css';
 
+function RankingName({name,tag}:{name?:string;tag:string}) {
+  return name ? <><bdi className="ranking-name">{name}</bdi> <small className="ranking-tag">#{tag}</small></>
+    : <bdi>#{tag}</bdi>;
+}
+
 export default function Leaderboard(){
   const {data,failed,reload}=useLadder();
   const ko=useLocale()==='ko';
@@ -16,7 +21,7 @@ export default function Leaderboard(){
   return <section className="server-ladder">
     <header>
       <strong>{t('내 순위')}　<RankerEmblem position={me.position}/>{me.position?'#'+me.position:'—'}　·　{me.points} RP</strong>
-      <span><bdi>{me.name}</bdi> #{me.tag}　·　{formatMessage('전체 {0}명 · 상위 100명',[total])}</span>
+      <span><RankingName {...me}/>　·　{formatMessage('전체 {0}명 · 상위 100명',[total])}</span>
       <button onClick={reload}><RefreshCw size={16}/> {t('순위 새로고침')}</button>
     </header>
     <div className="ladder-scroll">
@@ -28,7 +33,7 @@ export default function Leaderboard(){
         <tbody>{top.map(row=>{
           const index=tierIndex(row.points),tier=tiers[index];
           return <tr key={row.position} aria-current={row.position===me.position}>
-            <td><RankerEmblem position={row.position}/>{row.position}</td><td>{row.name&&<bdi>{row.name} </bdi>}<small>#{row.tag}</small> {row.position===me.position&&text('나','You')}</td>
+            <td><RankerEmblem position={row.position}/>{row.position}</td><td><RankingName {...row}/> {row.position===me.position&&text('나','You')}</td>
             <td style={{color:tier.color}}><RankEmblem index={index}/>{t(tier.name)}</td>
             <td>{row.win}</td><td>{row.draw}</td><td>{row.loss}</td><td>{row.points}</td>
           </tr>;
