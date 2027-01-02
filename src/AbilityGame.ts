@@ -273,6 +273,17 @@ export class AbilityGame extends Chess {
     copy.restore(ply === this.journal.length ? this.state : this.journal[ply].before);
     return copy;
   }
+  // Isolate speculative board rendering from clocks, history and server saves.
+  previewOnlineMove(action: AbilityAction): AbilityGame | null {
+    if (action.kind !== "move" || this.needsQuiz(action.from, action.to)) return null;
+    const preview = new AbilityGame(this.loadouts, undefined, this.rules);
+    preview.restore(this.state);
+    preview.placements = this.placements;
+    // perform checks the state key before reusing the legal moves from selection.
+    preview.actionCache = this.actionCache;
+    preview.perform(action);
+    return preview;
+  }
   snapshot() {
     return structuredClone(this.state);
   }

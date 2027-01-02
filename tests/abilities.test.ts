@@ -358,6 +358,33 @@ test("Poseidon cannot push off-board and Vesta no longer blocks shock", () => {
   skill(v, "zeus", undefined, "a2");
   assert.ok(v.unit("a2")?.effects.shock);
 });
+test("online preview is isolated until the confirmed save arrives", () => {
+  const game = create();
+  const server = create();
+  for (const [from,to] of [["e2","e4"],["a7","a6"],["e4","e5"],["d7","d5"],["e5","d6"]]) {
+    const before = game.snapshot();
+    const saved = game.save();
+    const action = game.actions().find(a=>a.kind==="move" && a.from===from && a.to===to)!;
+    const preview = game.previewOnlineMove(action)!;
+    assert.deepEqual(game.snapshot(),before);
+    assert.deepEqual(game.save(),saved);
+    server.perform(action);
+    game.acceptOnlineSave(server.save());
+    assert.equal(preview.fen(),game.fen());
+    assert.equal(game.history().length,server.history().length);
+  }
+});
+test("online preview moves both castling pieces, respects promotion and waits for Sphinx", () => {
+  const castle = create({}, {}, "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
+  const board = castle.previewOnlineMove({kind:"move",from:"e1",to:"g1"})!;
+  assert.equal(board.get("f1")?.type,"r");
+  assert.equal(board.get("g1")?.type,"k");
+  assert.equal(castle.get("h1")?.type,"r");
+  const pawn = create({}, {}, "4k3/P7/8/8/8/8/8/4K3 w - - 0 1");
+  assert.equal(pawn.previewOnlineMove({kind:"move",from:"a7",to:"a8",promotion:"n"})?.get("a8")?.type,"n");
+  const sphinx = create({}, {piece:"sphinx"}, "4k3/8/8/8/3n4/2B5/8/4K3 w - - 0 1");
+  assert.equal(sphinx.previewOnlineMove({kind:"move",from:"c3",to:"d4"}),null);
+});
 test("variant castling and en passant preserve ordinary chess behavior", () => {
   const g = create({}, {}, "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
   g.move({ from: "e1", to: "g1" });

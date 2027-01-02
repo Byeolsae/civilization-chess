@@ -104,6 +104,13 @@ function GameSession({online,practice,onReset,onExit}: {
   const [settings, setSettings] = useState<MatchSettings>(onlineRequested ? {...defaultSettings,mode:'online',humanColor:online.session?.color??'w'} : restored?.settings ?? preparation ?? defaultSettings);
   const [setupReady, setSetupReady] = useState(onlineRequested || !!restored || !!preparation);
   const [game, setGame] = useState(() => restored?.game ?? new Chess());
+  const [pendingBoard,setPendingBoard] = useState<AbilityGame|null>(null);
+  const boardGame = pendingBoard ?? game;
+  // A socket update may confirm the move before the POST finishes. A failed
+  // POST simply drops the preview, revealing the unchanged authoritative game.
+  useEffect(()=>{
+    if (!online.busy) setPendingBoard(null);
+  },[online.busy,pendingBoard]);
   const archiveId = useMemo(() => (game === restored?.game && 'archiveId' in restored && typeof restored.archiveId === 'string')
     ? restored.archiveId : 'local-' + (crypto.randomUUID?.() ?? Date.now()+'-'+Math.random()), [game, restored]);
   const [archiveError, setArchiveError] = useState<Parameters<typeof saveRecord> | null>(null);
@@ -143,7 +150,7 @@ function GameSession({online,practice,onReset,onExit}: {
   const historyRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const skipAnimationFen = useRef<string | null>(null);
-  useMoveAnimation(boardRef, game, flipped, skipAnimationFen);
+  useMoveAnimation(boardRef, boardGame, flipped, skipAnimationFen);
   const dragRef = useRef<DragSession | null>(null);
   const suppressClick = useRef(false);
   const [dragVisual, setDragVisual] = useState<DragVisual | null>(null);
@@ -184,6 +191,7 @@ function GameSession({online,practice,onReset,onExit}: {
     const roundKey=room.id+':'+(room.round??0);
     const newRound=onlineRound.current!==roundKey;
     if(newRound){
+      setPendingBoard(null);
       setQueued(null);setDraw(null);
       onlineRound.current=roundKey;
       setConfirm(null);setResigned(null);setReviewPly(null);setSelected(null);setPromotion(null);setQuiz(null);
@@ -197,6 +205,7 @@ function GameSession({online,practice,onReset,onExit}: {
     if(room.variant?.clocks && (room.variant.clocks.w===0 || room.variant.clocks.b===0)){setPromotion(null);setConfirm(null);}
     if (room.joined && room.variant && onlineApplied.current !== key) {
       const complete=completeDraft(room.picks);if(!complete)return;
+      setPendingBoard(null);
       if(!newRound && game instanceof AbilityGame && started && JSON.stringify(game.loadouts)===JSON.stringify(room.variant.loadouts)) game.acceptOnlineSave(room.variant);
       else setGame(AbilityGame.restoreSave(room.variant));
       setSettings({...defaultSettings,mode:"online",humanColor:online.session.color,rules:room.rules});
@@ -278,6 +287,7 @@ function GameSession({online,practice,onReset,onExit}: {
       && legalMoves(game,queued.from).some(m=>m.to===queued.to))requestMove(queued.from,queued.to);
   },[queued,humanTurn,confirm,home,promotion,incoming,revision,online.room?.rematch]);
   const lastMove = history.at(-1);
+  const boardLastMove = pendingBoard?.history({verbose:true}).at(-1) ?? lastMove;
   const analysis = useMemo(() => new LiveAnalysis(game), [game]);
   useEffect(() => () => analysis.stop(), [analysis]);
   useEffect(() => {
@@ -386,7 +396,12 @@ function GameSession({online,practice,onReset,onExit}: {
     if (!humanTurn) return;
     if (settings.mode === 'online' && game instanceof AbilityGame) {
       const action=game.actions().find(a=>a.kind==='move'&&a.from===from&&a.to===to&&(!choice||a.promotion===choice));
-      if(action)void online.send({kind:'action',action});setSelected(null);setPromotion(null);return;
+      if(action){
+        void online.send({kind:'action',action});
+        try { setPendingBoard(game.previewOnlineMove(action)); }
+        catch { setPendingBoard(null); } // Server validation still proceeds.
+      }
+      setSelected(null);setPromotion(null);return;
     }
     if (game instanceof AbilityGame && game.needsQuiz(from, to)) {
       setQuiz({ kind: 'move', from, to, ...(choice ? { promotion: choice } : {}) }); return;
@@ -621,15 +636,15 @@ function GameSession({online,practice,onReset,onExit}: {
             <div className={`board ${dragVisual ? 'is-dragging' : ''} ${activeTarget.armed || pieceMode ? 'is-targeting' : ''}`} ref={boardRef} {...marks.events} onPointerLeave={()=>{if(canPlace) setPlacementHover(null);}} role="group" aria-label={translateUi("체스판. 클릭 또는 드래그로 이동. 방향키로 칸 이동, Enter로 선택")}>
               {translateUi(ranks.flatMap((rank, row) => files.map((file, column) => {
                 const square = `${file}${rank}` as Square;
-                const piece = game.get(square);
-                const possible = moves.some(move => move.to === square); const abilityNote = game instanceof AbilityGame ? game.squareNote(square) : ''; const viewer = settings.mode !== 'local' ? settings.humanColor : game.turn(); const fogged = game instanceof AbilityGame && game.state.stormUntil[viewer] > 0 && game.state.stormUntil[viewer] >= game.state.turns[viewer] && (viewer === 'w' ? rank >= 5 : rank <= 4);
+                const piece = boardGame.get(square);
+                const possible = moves.some(move => move.to === square); const abilityNote = boardGame instanceof AbilityGame ? boardGame.squareNote(square) : ''; const viewer = settings.mode !== 'local' ? settings.humanColor : boardGame.turn(); const fogged = boardGame instanceof AbilityGame && boardGame.state.stormUntil[viewer] > 0 && boardGame.state.stormUntil[viewer] >= boardGame.state.turns[viewer] && (viewer === 'w' ? rank >= 5 : rank <= 4);
                 const markerNote = abilityNote.split(' · ').filter(note => !note.startsWith('성화 ') && !note.startsWith('영광 ') && !note.startsWith('재사용 ') && !note.startsWith('심판 ') && !note.startsWith('탑승 ') && !['행동불가', '무장해제', '매혹', '추가 목숨', '사막', '피라미드', '도로', '포위망'].includes(note)).join(' · ');
-                const cooldownUnit = game instanceof AbilityGame ? game.unit(square) : undefined;
-                const checked = piece?.type === 'k' && piece.color === game.turn() && game.isCheck();
+                const cooldownUnit = boardGame instanceof AbilityGame ? boardGame.unit(square) : undefined;
+                const checked = piece?.type === 'k' && piece.color === boardGame.turn() && boardGame.isCheck();
                 return <button key={square} type="button" data-square={square} data-practice-hint={guide.marked && !fogged && guide.squares.includes(square) || undefined} data-queued={queued?.from===square||queued?.to===square}
-                  className={`square ${placementArea.includes(square) ? 'placement-preview' : ''} ${flameChoices.some(a=>a.to===square) ? 'vesta-choice' : activeTarget.valid.has(square) ? 'active-target' : ''} ${activeTarget.chosen.has(square) ? 'judgment-chosen' : ''} ${activeTarget.area.includes(square) ? 'active-area' : ''} ${(file.charCodeAt(0) - 97 + rank) % 2 === 1 ? 'dark' : 'light'} ${selected === square ? 'selected' : ''} ${highlightsSquare(lastMove, square) ? 'last-move' : ''} ${checked ? 'in-check' : ''} ${piece?.color === game.turn() && humanTurn ? 'can-drag' : ''} ${dragVisual?.from === square ? 'drag-origin' : ''} ${dragVisual?.over === square ? 'drop-target' : ''}`}
+                  className={`square ${placementArea.includes(square) ? 'placement-preview' : ''} ${flameChoices.some(a=>a.to===square) ? 'vesta-choice' : activeTarget.valid.has(square) ? 'active-target' : ''} ${activeTarget.chosen.has(square) ? 'judgment-chosen' : ''} ${activeTarget.area.includes(square) ? 'active-area' : ''} ${(file.charCodeAt(0) - 97 + rank) % 2 === 1 ? 'dark' : 'light'} ${selected === square ? 'selected' : ''} ${highlightsSquare(boardLastMove, square) ? 'last-move' : ''} ${checked ? 'in-check' : ''} ${piece?.color === boardGame.turn() && humanTurn ? 'can-drag' : ''} ${dragVisual?.from === square ? 'drag-origin' : ''} ${dragVisual?.over === square ? 'drop-target' : ''}`}
                   title={translateUi(abilityNote || undefined)} aria-label={translateUi(`${square}${fogged ? ' 시야 제한' : piece ? ` ${colorNames[piece.color]} ${pieceNames[piece.type]}` : ' 빈 칸'}${possible ? ' 이동 가능' : ''}${checked ? ' 체크' : ''}`)}
-                  aria-pressed={placementOwner ? placementSquare===square : selected===square} disabled={placementOwner ? !canPlace : (!humanTurn&&!queueing) || (game instanceof AbilityGame && !!game.state.duel)}
+                  aria-pressed={placementOwner ? placementSquare===square : selected===square} disabled={placementOwner ? !canPlace : (!humanTurn&&!queueing) || (boardGame instanceof AbilityGame && !!boardGame.state.duel)}
                   onPointerDown={event => beginDrag(event, square)}
                   onPointerEnter={event => {
                     if (canPlace && !placementSquare && event.pointerType==='mouse') setPlacementHover(square);
@@ -660,12 +675,12 @@ function GameSession({online,practice,onReset,onExit}: {
                     const next = row * 8 + column + offsets[event.key];
                     if (next >= 0 && next < 64) boardRef.current?.querySelectorAll('button')[next]?.focus();
                   }}>
-                  {translateUi(game instanceof AbilityGame && <BoardTerrain game={game} square={square} row={row} column={column} flipped={flipped}/>)}
+                  {translateUi(boardGame instanceof AbilityGame && <BoardTerrain game={boardGame} square={square} row={row} column={column} flipped={flipped}/>)}
                   {translateUi((pieceTargets.has(square) || pieceArea.includes(square)) && <span className={`piece-target-mark ${pieceMode ? 'armed' : ''} ${pieceArea.includes(square) ? 'area' : ''}`} aria-label={translateUi(pieceMode ? '스킬 적용 대상' : '스킬 가능 대상')} />)}
                   {translateUi(activeTarget.area.includes(square) && <span className="target-mark" />)}{translateUi(column === 0 && <span className="rank-label">{translateUi(rank)}</span>)}
                   {translateUi(row === 7 && <span className="file-label">{translateUi(file)}</span>)}
-                  {translateUi(!fogged && piece && <Piece key={`${square}-${piece.type}-${piece.color}`} type={piece.type} color={piece.color} civilization={players[piece.color]} revived={game instanceof AbilityGame ? game.unit(square)?.revived : undefined} lives={game instanceof AbilityGame ? game.unit(square)?.lives : undefined} skill={game instanceof AbilityGame ? game.loadouts[piece.color].piece : undefined} />)}
-                  {translateUi(!fogged && game instanceof AbilityGame && <PieceStatusEffects game={game} square={square} />)}{translateUi(!fogged && cooldownUnit && game instanceof AbilityGame && <BoardCooldown game={game} unit={cooldownUnit}/>)}{translateUi(markerNote && !fogged && <span className="ability-marker">{translateUi(markerNote)}</span>)}{translateUi(possible && <span className={piece ? 'capture-ring' : 'move-dot'} />)}
+                  {translateUi(!fogged && piece && <Piece key={`${square}-${piece.type}-${piece.color}`} type={piece.type} color={piece.color} civilization={players[piece.color]} revived={boardGame instanceof AbilityGame ? boardGame.unit(square)?.revived : undefined} lives={boardGame instanceof AbilityGame ? boardGame.unit(square)?.lives : undefined} skill={boardGame instanceof AbilityGame ? boardGame.loadouts[piece.color].piece : undefined} />)}
+                  {translateUi(!fogged && boardGame instanceof AbilityGame && <PieceStatusEffects game={boardGame} square={square} />)}{translateUi(!fogged && cooldownUnit && boardGame instanceof AbilityGame && <BoardCooldown game={boardGame} unit={cooldownUnit}/>)}{translateUi(markerNote && !fogged && <span className="ability-marker">{translateUi(markerNote)}</span>)}{translateUi(possible && <span className={piece ? 'capture-ring' : 'move-dot'} />)}
                 </button>;
               })))}
               {translateUi(game instanceof AbilityGame && <Sandstorm game={game} viewer={settings.mode !== 'local' ? settings.humanColor : game.turn()} flipped={flipped} />)}
