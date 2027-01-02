@@ -8,6 +8,16 @@ const base: MatchAudioState = {
 };
 const move = { color: 'w', flags: 'n' } as const;
 const next = { ...base, ply: 1, move };
+test('online preview sounds immediately, confirmation stays silent and rollback permits retry',()=>{
+  assert.deepEqual(matchSounds(base,next),['move-self']);
+  assert.deepEqual(matchSounds(next,{...next}),[]);
+  assert.deepEqual(matchSounds(next,base),[]);
+  assert.deepEqual(matchSounds(base,next),['move-self']);
+  const check={...next,check:true};
+  assert.deepEqual(matchSounds(base,check),['move-check']);
+  assert.deepEqual(matchSounds(check,{...check,over:true,mate:true}),['game-end']);
+  assert.deepEqual(matchSounds(next,{...next,over:true}),['game-end']);
+});
 test('sound follows a fresh game and newly committed moves only', () => {
   assert.deepEqual(matchSounds(undefined, base), ['game-start']);
   assert.deepEqual(matchSounds(undefined, {...base, fresh:false}), []);

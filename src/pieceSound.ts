@@ -32,7 +32,8 @@ export function matchSounds(previous: MatchAudioState | undefined, state: MatchA
   if (state.request && !previous.request) return ['notify'];
   if (over) {
     if (previous.over) return [];
-    return state.mate ? ['move-check','game-end'] : ['game-end'];
+    const checkAlreadyPlayed = previous.ply===ply && previous.check;
+    return state.mate && !checkAlreadyPlayed ? ['move-check','game-end'] : ['game-end'];
   }
   if (state.illegal !== previous.illegal) return ['illegal'];
   if (ply === previous.ply + 1) {
@@ -73,7 +74,7 @@ export async function playSounds(names: Sound[]) {
   if (!names.length) return;
   try {
     const ctx = audioContext();
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+    if (ctx.state === 'suspended') await ctx.resume();
     const clips = await Promise.all(names.map(load));
     if (ctx.state !== 'running') return;
     let start = ctx.currentTime;

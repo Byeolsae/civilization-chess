@@ -187,8 +187,8 @@ function GameSession({online,practice,onReset,onExit}: {
   }, [online.session]);
   useEffect(() => {
     const room=online.room;if (practice || !online.session || !room) return;
-    const key=room.id+':'+room.revision+':'+room.variant?.actions.length;
     const roundKey=room.id+':'+(room.round??0);
+    const key=roundKey+':'+room.revision+':'+room.variant?.actions.length+':'+room.resigned;
     const newRound=onlineRound.current!==roundKey;
     if(newRound){
       setPendingBoard(null);
@@ -206,6 +206,11 @@ function GameSession({online,practice,onReset,onExit}: {
     if (room.joined && room.variant && onlineApplied.current !== key) {
       const complete=completeDraft(room.picks);if(!complete)return;
       setPendingBoard(null);
+      if(room.resigned && !resigned){
+        setConfirm(null);setReviewPly(null);setDraw(null);setQueued(null);
+        setEntering(false);setPieceMode('');setPieceCargo('');activeTarget.cancel();
+        dragRef.current=null;setDragVisual(null);
+      }
       if(!newRound && game instanceof AbilityGame && started && JSON.stringify(game.loadouts)===JSON.stringify(room.variant.loadouts)) game.acceptOnlineSave(room.variant);
       else setGame(AbilityGame.restoreSave(room.variant));
       setSettings({...defaultSettings,mode:"online",humanColor:online.session.color,rules:room.rules});
@@ -715,11 +720,11 @@ function GameSession({online,practice,onReset,onExit}: {
         <aside className="side-panel">
           <MatchAtmosphere showHome={!practice && settings.mode!=='online'} panel={historyPanel} entering={entering}
             guide={<MatchTools practice={!!practice} mode={settings.mode} abilities={game instanceof AbilityGame} />} audioState={{
-            round: game, fresh: !practice && game !== restored?.game, ply: history.length,
-            move: !(game instanceof AbilityGame) || game.lastActionKind === 'move' || game.lastActionKind === 'duel' || game.lastActionKind === 'skill' || lastMove?.captured ? lastMove : undefined,
-            skillAction: game instanceof AbilityGame && game.lastActionKind === 'skill' ? game.analysisStep(history.length-1).action : undefined,
+            round: game, fresh: !practice && game !== restored?.game, ply: history.length + (pendingBoard ? 1 : 0),
+            move: pendingBoard || !(game instanceof AbilityGame) || game.lastActionKind === 'move' || game.lastActionKind === 'duel' || game.lastActionKind === 'skill' || lastMove?.captured ? boardLastMove : undefined,
+            skillAction: !pendingBoard && game instanceof AbilityGame && game.lastActionKind === 'skill' ? game.analysisStep(history.length-1).action : undefined,
             player: watching || settings.mode === 'local' ? undefined : settings.humanColor,
-            check: status.kind === 'check', over: status.over,
+            check: pendingBoard ? pendingBoard.isCheck() : status.kind === 'check', over: status.over,
             mate: status.over && !resigned && !(game instanceof AbilityGame && game.winner()) && game.isCheckmate(),
             reviewing: reviewPly !== null, illegal: illegalAttempts,
             request: settings.mode === 'online' && !!online.room?.rematch && online.room.rematch.color !== online.session?.color,

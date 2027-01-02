@@ -11,6 +11,12 @@ export function useOnlineRoom(){
  const [configured,setConfigured]=useState<boolean|null>(null),[networkError,setNetworkError]=useState(''),[error,setError]=useState(''),[connected,setConnected]=useState(false),[busy,setBusy]=useState(false);
  const current=useRef(session),latest=useRef(room),sending=useRef(false);current.current=session;latest.current=room;
  const accept=useCallback((value:RoomView,color?:'w'|'b')=>{if(latest.current?.id===value.id&&(latest.current.revision>value.revision||(latest.current.revision===value.revision&&latest.current.serverTime>value.serverTime)))return;if(color)setSession(previous=>{if(!previous||previous.id!==value.id||previous.color===color)return previous;const next={...previous,color};sessionStorage.setItem(KEY,JSON.stringify(next));return next;});setRoom(previous=>previous&&previous.id===value.id&&previous.revision>value.revision?previous:value);setConnected(true);},[]);
+ const refreshRoom=useCallback(async(s:RoomSession)=>{
+   const response=await fetch(api+'?room='+s.id,{headers:{Authorization:'Bearer '+s.token},cache:'no-store',signal:AbortSignal.timeout(8000)});
+   const data=await response.json();
+   if(!response.ok)throw Error(data.error??'서버 연결 실패');
+   return data;
+ },[]);
  const [detectedRegion,setDetectedRegion]=useState<Region>();
  useEffect(()=>{fetch(api+'?health=1').then(r=>r.json()).then(d=>{
    setConfigured(d.configured===true);
@@ -18,7 +24,7 @@ export function useOnlineRoom(){
  }).catch(()=>setConfigured(false));},[]);
  useEffect(()=>{
   if(!session)return;let cancelled=false,timer:ReturnType<typeof setTimeout>;
-  const poll=async()=>{try{const r=await fetch(api+'?room='+session.id,{headers:{Authorization:'Bearer '+session.token},cache:'no-store',signal:AbortSignal.timeout(8000)});const d=await r.json();if(!r.ok)throw Error(d.error??'서버 연결 실패');if(!cancelled){accept(d.room,d.color);setNetworkError('');}}catch(e){if(!cancelled){setConnected(false);setNetworkError(e instanceof Error?e.message:'서버 연결 실패');}}finally{if(!cancelled && (api!==cloudApi || attempts>0))timer=setTimeout(poll,document.hidden?3000:latest.current?.variant?.duelMs!==undefined?350:1000);}};
+  const poll=async()=>{try{const d=await refreshRoom(session);if(!cancelled){accept(d.room,d.color);setNetworkError('');}}catch(e){if(!cancelled){setConnected(false);setNetworkError(e instanceof Error?e.message:'서버 연결 실패');}}finally{if(!cancelled && (api!==cloudApi || attempts>0))timer=setTimeout(poll,document.hidden?3000:latest.current?.variant?.duelMs!==undefined?350:1000);}};
   if(api!==cloudApi){void poll();return()=>{cancelled=true;clearTimeout(timer);};}
   let socket:WebSocket|undefined, retry:ReturnType<typeof setTimeout>, sync:ReturnType<typeof setTimeout>;
   let attempts=0, received=0;
@@ -41,7 +47,7 @@ export function useOnlineRoom(){
       if(Date.now()-received>45000){ws.close();return;}
       const room=latest.current;
       const delay=document.hidden?10000:room?.variant?.duelMs!==undefined?350:
-        room?.quiz||room?.variant?.clocks?1000:25000;
+        room?.quiz||room?.variant?.clocks?1000:room?.variant&&!room.resigned?5000:25000;
       if(ws.readyState===WebSocket.OPEN && Date.now()-received>=delay)ws.send('sync');
       sync=setTimeout(refresh,350);
     };
@@ -53,9 +59,23 @@ export function useOnlineRoom(){
       retry=setTimeout(connect,Math.min(30000,1000*2**attempts++));
     };
   };
+  // Recover a missed broadcast immediately when the browser wakes up.
+  const resume=()=>{
+    if(document.hidden)return;
+    if(socket?.readyState===WebSocket.OPEN)socket.send('sync');
+    else if(!socket||socket.readyState===WebSocket.CLOSED){clearTimeout(retry);connect();}
+  };
+  document.addEventListener('visibilitychange',resume);
+  window.addEventListener('online',resume);
+  window.addEventListener('pageshow',resume);
   connect();
-  return()=>{cancelled=true;clearTimeout(timer);clearTimeout(retry);clearTimeout(sync);socket?.close();};
- },[session,accept]);
+  return()=>{
+    cancelled=true;clearTimeout(timer);clearTimeout(retry);clearTimeout(sync);socket?.close();
+    document.removeEventListener('visibilitychange',resume);
+    window.removeEventListener('online',resume);
+    window.removeEventListener('pageshow',resume);
+  };
+ },[session,accept,refreshRoom]);
  const enterMatch=(secret:string,value:RoomView,color:'w'|'b')=>{
    const next={id:value.id,token:secret,color};
    sessionStorage.setItem(KEY,JSON.stringify(next));
@@ -73,9 +93,19 @@ export function useOnlineRoom(){
   try{
    // Network retry uses the same request ID, so a lost response cannot apply twice.
    let response:Response;try{response=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.token},body,signal:AbortSignal.timeout(10000)});}catch{response=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.token},body,signal:AbortSignal.timeout(10000)});}
-   const d=await response.json();if(!response.ok)throw Error(d.error??'행동 전송 실패');if(current.current?.token===s.token)accept(d.room,d.color);return true;
+   const d=await response.json();
+   // A concurrent resignation can win the revision race against a local move.
+   if(response.status===409 && current.current?.token===s.token){
+     const snapshot=await refreshRoom(s);
+     if(current.current?.token!==s.token)return false;
+     accept(snapshot.room,snapshot.color);
+     if(snapshot.room.resigned && !r.resigned)return false;
+   }
+   if(!response.ok)throw Error(d.error??'행동 전송 실패');
+   if(current.current?.token===s.token)accept(d.room,d.color);
+   return true;
   }catch(e){setError(e instanceof Error?e.message:'행동 전송 실패');return false;}finally{sending.current=false;setBusy(false);}
- },[accept]);
+ },[accept,refreshRoom]);
  const leave=()=>{sessionStorage.removeItem(KEY);setSession(null);setRoom(null);setConnected(false);setError('');setNetworkError('');const url=new URL(location.href);url.searchParams.delete('room');history.replaceState(null,'',url);};
  return {session,room,configured,detectedRegion,error:error||networkError,connected,busy,enter,enterMatch,send,leave};
 }
