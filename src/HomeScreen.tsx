@@ -1,3 +1,4 @@
+import CampaignMap from './CampaignMap';
 import ProfilePhoto from './ProfilePhoto';
 import './battleSetup.css';
 import './menuPages.css';
@@ -14,7 +15,7 @@ import ProgressFilters from './ProgressFilters';
 import { defaultProgressFilter, matchesProgress } from './civilizationProgress';
 import { filterCivilizations } from './civilizationFilters';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crown, Pause, Play, Globe2, Swords, Users, LockKeyhole, ScrollText } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crown, Pause, Play, Globe2, Swords, Users, ScrollText } from 'lucide-react';
 import { civilizations, civilizationAppearance, type Civilization } from './civilizations';
 import CivilizationDetail, { type CivilizationDetailTab } from './CivilizationDetail';
 import { civilizationMedia, MEDIA_SETTINGS_KEY, parseMediaPreferences } from './civilizationMedia';
@@ -37,7 +38,7 @@ const battleModes = [
   { id:'online', name:'온라인', english:'Online', description:'상대를 찾거나 친구와 대전하세요', hint:'Find an opponent or play with friends', icon:Globe2, art:civilizationMedia.greece?.background },
   { id:'ai', name:'AI 대전', english:'Versus AI', description:'AI와 대전하거나 AI 대전을 관전하세요', hint:'Challenge eight AI levels or watch AI vs AI', icon:Swords, art:'/media/ai-ranks/deity.webp' },
   { id:'local', name:'로컬', english:'Local', description:'한 화면에서 두 사람이 번갈아 두세요', hint:'Take turns on the same screen', icon:Users, art:civilizationMedia.korea?.background },
-  { id:'campaign', name:'캠페인', english:'Campaign', description:'준비 중', hint:'Coming soon', icon:ScrollText, art:civilizationMedia.aztec?.background },
+  { id:'campaign', name:'캠페인', english:'Campaign', description:'세계지도를 탐색하세요', hint:'Explore the world map', icon:ScrollText, art:civilizationMedia.aztec?.background },
 ] as const;
 
 const scenes = civilizations.filter(c => civilizationMedia[c.id]?.background);
@@ -109,7 +110,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
   },[menuMusic.status]);
   useEffect(()=>{try{localStorage.setItem('civilization-chess.home-cycle',String(cycling));}catch{setSaveError(true);}},[cycling]);
   useEffect(()=>{if(scenes.length<2||draft||!cycling||(page==='civilizations'||page==='civilization-detail'))return;const timer=setInterval(()=>setScene(v=>(v+1)%scenes.length),10000);return()=>clearInterval(timer);},[cycling,page,draft]);
-  useEffect(()=>{const listener=(e:KeyboardEvent)=>{if(e.key==='Escape'){if(draft || practicing || document.querySelector('dialog[open]'))return;if(aiOptions)setAiOptions(false);else if(demoSkill)setDemoSkill(null);else if(page==='civilization-detail')leaveDetail();else setPage('main');}};window.addEventListener('keydown',listener);return()=>window.removeEventListener('keydown',listener);},[page,demoSkill,draft,practicing,aiOptions]);
+  useEffect(()=>{const listener=(e:KeyboardEvent)=>{if(e.key==='Escape'){if(page==='campaign'||draft || practicing || document.querySelector('dialog[open]'))return;if(aiOptions)setAiOptions(false);else if(demoSkill)setDemoSkill(null);else if(page==='civilization-detail')leaveDetail();else setPage('main');}};window.addEventListener('keydown',listener);return()=>window.removeEventListener('keydown',listener);},[page,demoSkill,draft,practicing,aiOptions]);
   const drafting=!!draft;
   const wasDrafting=useRef(drafting);
   useEffect(()=>{if(drafting)window.scrollTo(0,0);else if(wasDrafting.current)setPage('play');wasDrafting.current=drafting;},[drafting]);
@@ -122,6 +123,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
   const [rules,setRules]=useState(standard);
   function start(mode:MatchSettings['mode']){setAiOptions(mode==='ai');window.scrollTo(0,0);if(mode==='local')setPendingMatch({...defaultSettings,mode});else if(mode!=='ai')onPlay({...defaultSettings,mode});}
   const mainMenu = !draft && !pendingMatch && !aiOptions && page==='main';
+  if(page==='campaign')return <CampaignMap back={()=>setPage('play')}/>;
   return <main className={`home-screen ${mainMenu?'is-main-menu':''} ${draft?'is-drafting':''} ${page==='settings'?'is-settings-page':''} ${page==='profile'||page==='social'?'is-community-page':''} ${detailTransition?'is-detail-leaving':''} ${page==='civilization-detail'?'is-reading-civilization':''}`}>
     <div className="home-scenery" aria-hidden="true">
       {page==='civilization-detail' && !civilizationMedia[selected]?.background && <div className="detail-horizon"/>}{scenes.map((c,index)=><div key={c.id} className={`home-scene ${index===displayScene?'visible':''}`}><SceneImage className="home-scene-art" src={civilizationMedia[c.id]!.background!} visible={index===displayScene}/></div>)}</div>
@@ -143,12 +145,12 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
       </div>
     </section> : aiOptions ? (
       <AiBattleMenu settings={aiSettings} onChange={setAiSettings} onBack={()=>setAiOptions(false)} onPlay={()=>setPendingMatch(aiSettings)}/>
-    ) : <div className={`home-content ${page==='main'?'home-content-main':page==='play'||page==='campaign'?'home-content-play':page==='civilizations'||page==='civilization-detail'?'home-content-archive':''}`}>
+    ) : <div className={`home-content ${page==='main'?'home-content-main':page==='play'?'home-content-play':page==='civilizations'||page==='civilization-detail'?'home-content-archive':''}`}>
       <nav hidden={page==='play'||page==='civilizations'||page==='civilization-detail'} className="home-nav" aria-label={text('메인 메뉴','Main menu')}><span className="home-eyebrow">{localize("WRITE YOUR HISTORY")}</span>
         {menus.map(([id,ko,en],index)=><button key={id} className={`${page===id?'active':''} ${index===0?'home-play':''}`} onClick={()=>setPage(id)} aria-current={page===id?'page':undefined}><span>{text(ko,en)}</span><ArrowRight/></button>)}
         {canResume&&<button className="home-resume" onClick={onResume}>{text('이어서 플레이','RESUME')}<Play size={16}/></button>}
       </nav>
-      {page!=='main'&&<section data-page={page} className={`home-panel ${page==='play'||page==='campaign'?'home-play-stage':page==='civilizations'||page==='civilization-detail'?'home-archive-stage':''}`} aria-label={text('메뉴 내용','Menu content')} key={page}>
+      {page!=='main'&&<section data-page={page} className={`home-panel ${page==='play'?'home-play-stage':page==='civilizations'||page==='civilization-detail'?'home-archive-stage':''}`} aria-label={text('메뉴 내용','Menu content')} key={page}>
         <button className="home-back" onClick={()=>demoSkill?setDemoSkill(null):page==='civilization-detail'?leaveDetail():setPage('main')}><ArrowLeft size={16}/>{demoSkill?text('시연 닫기','Close demonstration'):page==='civilization-detail'?text('문명 목록으로','All civilizations'):text('처음으로','Back')}</button>
         {page==='play'&&<>
           <div className="battle-heading">
@@ -163,7 +165,7 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
                 <span className="mode-crest" aria-hidden="true"><Icon/></span>
                 <strong>{text(name,english)}</strong>
                 <span className="mode-caption">{text(description,hint)}</span>
-                <span className="mode-rule" aria-hidden="true">{id==='campaign'?<LockKeyhole/>:<ArrowRight/>}</span>
+                <span className="mode-rule" aria-hidden="true"><ArrowRight/></span>
               </button>)}
           </div>
         </>}
@@ -192,7 +194,6 @@ export default function HomeScreen({onPlay,onResume,canResume,draft,draftCiviliz
         {page==='settings'&&<SettingsPage preferences={preferences} onChange={save} cycling={cycling} onCycling={setCycling} sceneCount={scenes.length} saveError={saveError}/>}
         {page==='profile'&&<ProfilePage canResume={canResume} onResume={onResume} onPlay={()=>setPage('play')}/>}
         {page==='social'&&<SocialPage onOnline={()=>{setPage('play');start('online');}}/>}
-        {page==='campaign'&&<div className="home-coming campaign-stage"><span className="home-eyebrow">{localize("COMING SOON")}</span><h1>{text('캠페인','Campaign')}</h1><p>{text('새로운 이야기를 준비하고 있습니다.','A new chapter is on its way.')}</p><button onClick={()=>setPage('play')}>{text('플레이하기','Play')}<ArrowRight size={18}/></button></div>}
       </section>}
     </div>}
     {page==='main'&&!draft&&scenes.length>0&&<div className="home-scene-controls"><div><small>{localize("THE WORLD OF")}</small><strong>{t(background?.name??civilizations.find(c=>c.id===draftCivilization)?.name??'문명체스')}</strong></div><button aria-label={text('이전 배경','Previous background')} onClick={()=>setScene(v=>(v+scenes.length-1)%scenes.length)}><ChevronLeft/></button><button aria-label={text(cycling?'배경 자동 전환 멈춤':'배경 자동 전환 시작',cycling?'Pause background rotation':'Start background rotation')} onClick={()=>setCycling(v=>!v)}>{cycling?<Pause size={16}/>:<Play size={16}/>}</button><button aria-label={text('다음 배경','Next background')} onClick={()=>setScene(v=>(v+1)%scenes.length)}><ChevronRight/></button></div>}

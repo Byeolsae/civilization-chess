@@ -26,18 +26,6 @@
 }
 .ai-arena .ai-actions .ai-next:hover{filter:brightness(1.12)}
 .ai-arena .ai-heading .ai-watch[aria-pressed=true]{color:#111b26;background:var(--gold)}
-.home-play-stage .campaign-stage{
-  display:grid;place-items:center;align-content:center;
-  height:58vh;width:72vw;margin:7vh auto 0;padding:0;
-  background:linear-gradient(#0d14212b,#1d132da6 45%,#080e19f5),url(/media/aztec/background-clear-v1.webp) center/cover;
-  border:2px solid #d3bee9;border-radius:10px;text-shadow:0 4px 12px #070d18;
-}
-.campaign-stage .home-eyebrow{font-size:1.3vh;letter-spacing:.35em;color:#e3c7ff}
-.home-play-stage .campaign-stage h1{font-size:5vh;margin:1vh 0}
-.home-play-stage .campaign-stage p{font-size:2vh;color:#fff4df}
-.home-play-stage .campaign-stage button{font-size:1.8vh;padding:1vh 2vw;border-color:#d3bee9;background:#231934c9;color:#fff}
-.home-play-stage .campaign-stage button:hover{background:#463455}
-
 .app-shell:has(.online-lobby) {
   isolation:isolate;min-height:100vh;color:#fff4de;
   --accent:#91dcff;--ink:#0c283f;

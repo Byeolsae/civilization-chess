@@ -1,0 +1,8 @@
+Made with Natural Earth. Public domain map data from naturalearthdata.com.
+1:50m physical land polygons projected onto a 5400 by 2700 equirectangular grid.
+https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_land.geojson
+Shaded Relief Basic 1:50m v3.2.0, converted from GeoTIFF to JPEG.
+https://naturalearth.s3.amazonaws.com/50m_raster/SR_50M.zip
+Rivers and lakes through scale rank 5, same projection.
+https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_rivers_lake_centerlines.geojson
+https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_lakes.geojson
