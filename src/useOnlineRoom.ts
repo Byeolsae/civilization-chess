@@ -1,3 +1,4 @@
+import {restartSearch} from './useRankQueue';
 import { rankHeaders } from './rankClient';
 import { api, cloudApi } from './onlineEndpoint';
 import { isRegion,type Region } from './regions';
@@ -17,6 +18,8 @@ export function useOnlineRoom(){
    if(!response.ok)throw Error(data.error??'서버 연결 실패');
    return data;
  },[]);
+ const [ping,setPing]=useState<number|null>(null);
+ const [notice,setNotice]=useState<'left'|'search'|null>(null);
  const [detectedRegion,setDetectedRegion]=useState<Region>();
  useEffect(()=>{fetch(api+'?health=1').then(r=>r.json()).then(d=>{
    setConfigured(d.configured===true);
@@ -24,7 +27,8 @@ export function useOnlineRoom(){
  }).catch(()=>setConfigured(false));},[]);
  useEffect(()=>{
   if(!session)return;let cancelled=false,timer:ReturnType<typeof setTimeout>;
-  const poll=async()=>{try{const d=await refreshRoom(session);if(!cancelled){accept(d.room,d.color);setNetworkError('');}}catch(e){if(!cancelled){setConnected(false);setNetworkError(e instanceof Error?e.message:'서버 연결 실패');}}finally{if(!cancelled && (api!==cloudApi || attempts>0))timer=setTimeout(poll,document.hidden?3000:latest.current?.variant?.duelMs!==undefined?350:1000);}};
+  setPing(null);
+  const poll=async()=>{try{const start=performance.now();const d=await refreshRoom(session);if(!cancelled){setPing(Math.round(performance.now()-start));accept(d.room,d.color);setNetworkError('');}}catch(e){if(!cancelled){setConnected(false);setNetworkError(e instanceof Error?e.message:'서버 연결 실패');}}finally{if(!cancelled && (api!==cloudApi || attempts>0))timer=setTimeout(poll,document.hidden?3000:latest.current?.variant?.duelMs!==undefined?350:1000);}};
   if(api!==cloudApi){void poll();return()=>{cancelled=true;clearTimeout(timer);};}
   let socket:WebSocket|undefined, retry:ReturnType<typeof setTimeout>, sync:ReturnType<typeof setTimeout>;
   let attempts=0, received=0;
@@ -33,10 +37,15 @@ export function useOnlineRoom(){
     const ws=new WebSocket(api.replace('https:','wss:')+'?room='+session.id);
     socket=ws;
     received=Date.now();
+    let pingAt=0;
     ws.onopen=()=>ws.send(session.token);
     ws.onmessage=event=>{
       if(cancelled||socket!==ws)return;
       const data=JSON.parse(event.data);
+      if(data.pong){
+        if(pingAt)setPing(Math.round(performance.now()-pingAt));
+        return;
+      }
       if(data.room?.id!==session.id)return;
       received=Date.now();attempts=0;
       clearTimeout(timer);
@@ -45,6 +54,9 @@ export function useOnlineRoom(){
     const refresh=()=>{
       if(cancelled||socket!==ws)return;
       if(Date.now()-received>45000){ws.close();return;}
+      if(ws.readyState===WebSocket.OPEN && (!pingAt||performance.now()-pingAt>=5000)){
+        pingAt=performance.now();ws.send('ping');
+      }
       const room=latest.current;
       const delay=document.hidden?10000:room?.variant?.duelMs!==undefined?350:
         room?.quiz||room?.variant?.clocks?1000:room?.variant&&!room.resigned?5000:25000;
@@ -53,8 +65,8 @@ export function useOnlineRoom(){
     };
     refresh();
     ws.onclose=()=>{
-      clearTimeout(sync);
-      if(cancelled)return;
+      if(cancelled||socket!==ws)return;
+      clearTimeout(sync);setPing(null);setConnected(false);
       if(attempts===0)void poll();
       retry=setTimeout(connect,Math.min(30000,1000*2**attempts++));
     };
@@ -77,12 +89,13 @@ export function useOnlineRoom(){
   };
  },[session,accept,refreshRoom]);
  const enterMatch=(secret:string,value:RoomView,color:'w'|'b')=>{
+   setNotice(null);
    const next={id:value.id,token:secret,color};
    sessionStorage.setItem(KEY,JSON.stringify(next));
    setError('');setNetworkError('');setSession(next);accept(value,color);
  };
  const enter=async(kind:'create'|'join',id='')=>{
-  if(sending.current)return;sending.current=true;setBusy(true);setError('');const secret=token();
+  if(sending.current)return;setNotice(null);sending.current=true;setBusy(true);setError('');const secret=token();
   try{const r=await fetch(api,{method:'POST',headers:{...rankHeaders(),'Content-Type':'application/json',Authorization:'Bearer '+secret},body:JSON.stringify({kind,room:id.trim().toUpperCase()}),signal:AbortSignal.timeout(12000)});const d=await r.json();if(!r.ok)throw Error(d.error??'방 입장 실패');const next={id:d.room.id,token:secret,color:d.color} as RoomSession;sessionStorage.setItem(KEY,JSON.stringify(next));setSession(next);accept(d.room,d.color);}
   catch(e){setError(e instanceof Error?e.message:'방 입장 실패');}finally{sending.current=false;setBusy(false);}
  };
@@ -100,6 +113,8 @@ export function useOnlineRoom(){
      if(current.current?.token!==s.token)return false;
      accept(snapshot.room,snapshot.color);
      if(snapshot.room.resigned && !r.resigned)return false;
+     if(command.kind==='answer'&&!snapshot.room.quiz)return true;
+     if(command.kind==='leave'&&snapshot.room.closedBy)return true;
    }
    if(!response.ok)throw Error(d.error??'행동 전송 실패');
    if(current.current?.token===s.token)accept(d.room,d.color);
@@ -107,6 +122,11 @@ export function useOnlineRoom(){
   }catch(e){setError(e instanceof Error?e.message:'행동 전송 실패');return false;}finally{sending.current=false;setBusy(false);}
  },[accept,refreshRoom]);
  const leave=()=>{sessionStorage.removeItem(KEY);setSession(null);setRoom(null);setConnected(false);setError('');setNetworkError('');const url=new URL(location.href);url.searchParams.delete('room');history.replaceState(null,'',url);};
- return {session,room,configured,detectedRegion,error:error||networkError,connected,busy,enter,enterMatch,send,leave};
+ useEffect(()=>{
+   if(!session||!room?.closedBy||room.id!==session.id||(room.joined&&room.variant)||busy)return;
+   if(room.closedBy!==session.color)setNotice(room.automatched&&restartSearch()?'search':'left');
+   leave();
+ },[room,session,busy]);
+ return {ping,notice,session,room,configured,detectedRegion,error:error||networkError,connected,busy,enter,enterMatch,send,leave};
 }
 export type OnlineController=ReturnType<typeof useOnlineRoom>;

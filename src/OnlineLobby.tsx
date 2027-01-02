@@ -86,6 +86,7 @@ export function OnlineLobby({online,onBack}:{online:OnlineController;onBack:()=>
        <button className="primary-button" disabled={code.length!==8||disabled||queue.searching}>{translateUi("참가하기")}</button>
      </form>
    </div>
+   {online.notice&&!warning&&!online.error&&<p className="online-warning" role="status">{translateUi(online.notice==='search'&&queue.searching?'상대가 나가 새 상대를 찾고 있습니다.':'상대가 방을 나갔습니다.')}</p>}
    {online.configured===false&&<p className="online-warning" role="status">{translateUi("온라인 서버 준비 중입니다. 방 저장소가 연결되면 이용할 수 있어요.")}</p>}
    {(warning||online.error)&&<SystemNotice kind="network">{warning||translateUi(online.error)}</SystemNotice>}
    <small>{formatMessage('자동 매칭과 친구 대전 모두 점수 반영 · 승리 +{0} / 무승부 0 / 패배 −{1} RP',[rankPoints.win,-rankPoints.loss])}</small>
@@ -119,6 +120,27 @@ function RoomInvite({id}:{id:string}){
     </div>;
 }
 
+function NetworkStatus({online,ended=false}:{online:OnlineController;ended?:boolean}){
+  const {room,session,ping,connected}=online;
+  const opponent=session?.color==='w'?'b':'w';
+  const until=room?.disconnected?.[opponent];
+  const deadline=ended?undefined:until??room?.draftUntil;
+  const [stamp,setStamp]=useState(()=>performance.now());
+  const [now,setNow]=useState(stamp);
+  useEffect(()=>{
+    const at=performance.now();
+    setStamp(at);setNow(at);
+    if(!deadline)return;
+    const timer=setInterval(()=>setNow(performance.now()),250);
+    return ()=>clearInterval(timer);
+  },[deadline,room?.serverTime]);
+  const seconds=Math.max(0,Math.ceil(((deadline??0)-(room?.serverTime??0)-(now-stamp))/1000));
+  return <span className="network-timing">
+    {connected&&ping!==null&&<small data-slow={ping>=200}>{ping} ms</small>}
+    {room?.closedBy===opponent?<b>{translateUi('상대가 방을 나갔습니다.')}</b>:
+      connected&&deadline?<b data-urgent={!!until||seconds<=5}>{until?formatMessage('상대 연결 끊김 · {0}초',[seconds]):formatMessage('자동 선택까지 {0}초',[seconds])}</b>:null}
+  </span>;
+}
 export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:OnlineController;onLeave:()=>void}){
   const ko=useLocale()==='ko';
   const t=(kr:string,en:string)=>ko?kr:localize(en);
@@ -136,6 +158,7 @@ export function OnlineBanner({online,onLeave,ended}:{ended:boolean;online:Online
     <span className="room-signal" role="status" data-connected={connected}>
       {connected?<Wifi/>:<WifiOff/>}{status}
     </span>
+    <NetworkStatus online={online} ended={ended}/>
     {!room?.variant&&room?.profiles?.w&&room.profiles.b?<div className="draft-players">
       {(['w','b'] as const).map(side=><div key={side} className="room-side">
         <i data-side={side}/><OnlineIdentity player={room.profiles![side]!}/>
@@ -197,7 +220,7 @@ export function OnlineWaitingRoom({online,onLeave}:{online:OnlineController;onLe
     <div className="waiting-top">
       <button onClick={onLeave} disabled={busy}><ArrowLeft/>{translateUi('나가기')}</button>
       <h1 id="waiting-title">{t('온라인 대기실','Online lobby')}</h1>
-      <span role="status"><Users/>{room?(room.joined?'2 / 2':'1 / 2'):'…'}</span>
+      <span role="status"><NetworkStatus online={online}/><Users/>{room?(room.joined?'2 / 2':'1 / 2'):'…'}</span>
     </div>
     {session && <RoomInvite id={session.id}/>}
     <div className="waiting-stage">
@@ -210,7 +233,7 @@ export function OnlineWaitingRoom({online,onLeave}:{online:OnlineController;onLe
               onClick={()=>setChoice(color)}><i data-color={color}/>{sideName(color==='w')}{choice===color&&<Check/>}</button>)}
           </div>
           <RuleOptions value={rules} onChange={setRules}/>
-          <button className="waiting-confirm" disabled={busy||!connected}
+          <button className="waiting-confirm" disabled={busy||!connected||!!Object.keys(room?.disconnected??{}).length}
             onClick={()=>void online.send({kind:'color',color:choice,rules})}>
             <Swords/>{t('진영과 규칙 확정','Confirm side and rules')}
           </button>

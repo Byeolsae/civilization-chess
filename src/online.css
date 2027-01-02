@@ -72,3 +72,10 @@
 .online-banner .draft-players,.draft-players .room-side {display:flex;align-items:center;gap:1vw}
 .draft-players .online-identity {flex-direction:column;align-items:flex-start;font-size:1.7vh;gap:.12em}
 .draft-players .online-identity bdi {max-width:10vw}
+
+.network-timing {display:inline-flex;align-items:center;gap:1vw;font-variant-numeric:tabular-nums}
+.network-timing:empty {display:none}
+.network-timing small {color:#9edac4;font-size:1.55vh}
+.network-timing b {font-weight:500;color:#efd49c;font-size:1.65vh}
+.network-timing [data-urgent=true],.network-timing [data-slow=true] {color:#ffac83}
+.app-shell > main > .online-banner:has(.network-timing b) {gap:1vw}

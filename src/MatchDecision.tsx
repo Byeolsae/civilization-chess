@@ -11,11 +11,11 @@ import './matchDecision.css';
 type Restart = 'skills' | 'repeat' | 'setup';
 type Props = {
   kind: 'new' | 'resign'; players: Players; resigning: Color; over: boolean;
-  hasSkills: boolean; online: boolean; blocked: boolean; pending: boolean; error?: string | null;
+  hasSkills: boolean; online: boolean; blocked: boolean; pending: boolean; closed?:boolean; error?: string | null;
   onClose: ()=>void; onRestart: (mode:Restart)=>void; onResign: ()=>void;
 };
 
-export default function MatchDecision({kind,players,resigning,over,hasSkills,online,blocked,pending,error,onClose,onRestart,onResign}:Props) {
+export default function MatchDecision({kind,players,resigning,over,hasSkills,online,blocked,pending,closed,error,onClose,onRestart,onResign}:Props) {
   const ko = useLocale()==='ko';
   const t = (kr:string,en:string)=>ko?kr:localize(en);
   const [choice,choose] = useState<Restart|null>(null);
@@ -28,7 +28,7 @@ export default function MatchDecision({kind,players,resigning,over,hasSkills,onl
     {id:'setup',icon:SlidersHorizontal,title:t('대전 다시 설정','New match setup'),
       detail:online?t('현재 방을 나가 대전을 다시 설정합니다.','Leave the room and return to setup.'):t('대전 방식과 규칙부터 새로 정합니다.','Choose the mode and rules again.')},
   ] as const;
-  const disabled = (id:Restart)=>id!=='setup' && (blocked || pending || (id==='repeat' && !hasSkills));
+  const disabled = (id:Restart)=>(online&&!over&&blocked) || (id!=='setup' && (closed || blocked || pending || (id==='repeat' && !hasSkills)));
   const note = resign ? t('기권하면 대전이 즉시 종료됩니다.','Resigning ends this match immediately.')
     : online && choice!=='setup' ? pending ? t('이미 재대전 요청이 있습니다.','A rematch request is pending.')
     : t('상대가 수락하면 같은 방에서 다시 시작합니다.','The rematch starts in this room once accepted.')

@@ -1,4 +1,9 @@
 {
+  "Opponent offline · {0}s": "Gegner offline · {0} s",
+  "Auto-pick in {0}s": "Automatische Wahl in {0} s",
+  "Your opponent left the room.": "Ihr Gegner hat den Raum verlassen.",
+  "Your opponent left. Finding a new match.": "Ihr Gegner hat die Partie verlassen. Ein neuer Gegner wird gesucht.",
+  "Reconnection time expired": "Zeit für die Wiederverbindung abgelaufen",
   "Change photo": "Foto ändern",
   "Restore default photo": "Standardbild wiederherstellen",
   "Publish photo": "Foto veröffentlichen",

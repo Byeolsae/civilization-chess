@@ -251,6 +251,7 @@ function GameSession({online,practice,onReset,onExit}: {
     }
   }
   const status = gameStatus(game, resigned);
+  if(settings.mode==='online'&&resigned&&online.room?.forfeited===resigned)status.detail='재접속 제한시간 초과';
   const aiTurn = !placementOwner && started && isAiSide(settings,game.turn()) && !status.over;
   const humanTurn = reviewPly === null && !entering && !placementOwner && started && !status.over && !aiTurn && !quiz && (settings.mode !== 'online' || (!!online.room && online.connected && !online.busy && game.turn() === settings.humanColor && !online.room.quiz));
   const resigningColor = settings.mode !== 'local' ? settings.humanColor : game.turn();
@@ -556,7 +557,10 @@ function GameSession({online,practice,onReset,onExit}: {
     else {game.placePassive(placementOwner,placement);setRevision(value=>value+1);}
   }
   async function leaveOnline() {
-    if (online.connected && online.room?.joined && online.room.variant && !online.room.resigned && !status.over) {if(!await online.send({kind:'resign'}))return;}
+    if(online.busy)return;
+    if(online.room&&!online.room.closedBy&&(online.connected||(!status.over&&online.room.joined&&online.room.variant))){
+      if(!await online.send({kind:'leave'}))return;
+    }
     reset();
   }
   const exitReview = useCallback(()=>setReviewPly(null),[]);
@@ -601,7 +605,7 @@ function GameSession({online,practice,onReset,onExit}: {
     {entering&&<VersusScene players={players} loadouts={loadouts} opening/>}
     <main>
       {translateUi(settings.mode === 'online' && online.session && (started || (online.room?.joined && online.room.colorsChosen)) && <OnlineBanner ended={status.over} online={online} onLeave={()=>void leaveOnline()}/>)}
-      {translateUi(!started ? settings.mode === 'online' ? !online.session ? <OnlineLobby online={online} onBack={()=>setSetupReady(false)}/> : !online.room?.joined || !online.room.colorsChosen ? <OnlineWaitingRoom online={online} onLeave={()=>void leaveOnline()}/> : <div className='online-draft home-draft-stage'><Draft settings={settings} network={{rules:online.room.rules,bans:online.room.bans,onBan:choice=>online.send({kind:"ban",choice}),picks:online.room.picks,color:online.session.color,busy:online.busy,connected:online.connected,onPick:choice=>online.send({kind:'pick',choice})}} onSettings={()=>void leaveOnline()} onStart={()=>{}}/></div> : localDraft : <>
+      {translateUi(!started ? settings.mode === 'online' ? !online.session ? <OnlineLobby online={online} onBack={()=>setSetupReady(false)}/> : !online.room?.joined || !online.room.colorsChosen ? <OnlineWaitingRoom online={online} onLeave={()=>void leaveOnline()}/> : <div className='online-draft home-draft-stage'><Draft settings={settings} network={{rules:online.room.rules,bans:online.room.bans,onBan:choice=>online.send({kind:"ban",choice}),picks:online.room.picks,color:online.session.color,busy:online.busy||!!Object.keys(online.room.disconnected??{}).length,connected:online.connected,onPick:choice=>online.send({kind:'pick',choice})}} onSettings={()=>void leaveOnline()} onStart={()=>{}}/></div> : localDraft : <>
 
 
       <div className="game-layout">
@@ -813,7 +817,7 @@ function GameSession({online,practice,onReset,onExit}: {
     {confirm && <MatchDecision kind={confirm} players={players} resigning={resigningColor}
       over={status.over} hasSkills={!!loadouts} online={settings.mode==='online'}
       blocked={settings.mode==='online' && (online.busy || !online.connected)}
-      pending={settings.mode==='online' && !!online.room?.rematch}
+      pending={settings.mode==='online' && !!online.room?.rematch} closed={settings.mode==='online' && !!online.room?.closedBy}
       error={settings.mode==='online' ? online.error : null} onClose={()=>setConfirm(null)}
       onRestart={mode=>{
         if(mode!=='setup') rematch(mode==='repeat');

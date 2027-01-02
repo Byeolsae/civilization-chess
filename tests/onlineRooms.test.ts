@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { createRoom,joinRoom,commandRoom,publicRoom,seat,getRoom,type Room } from '../server/rooms';
+import { presence,settleClock,nextDeadline,createRoom,joinRoom,commandRoom,publicRoom,seat,getRoom,type Room } from '../server/rooms';
 import { MemoryRoomStore } from '../server/roomStore';
 import { roomHandler } from '../api/pvp';
 import { AbilityGame, DUEL_ENTRY_MS } from '../src/AbilityGame';
-import { draftSteps } from '../src/draft';
+import {bannedForPick} from '../src/matchRules';
+import { optionsAt,completeDraft,confirmPick,draftSteps } from '../src/draft';
 import type { RoomCommand } from '../src/onlineProtocol';
 const w='a'.repeat(64),b='b'.repeat(64),intruder='c'.repeat(64),now=1000000;
 const ordinary=['greece','egypt','olympics','sandstorm','zeus','osiris','sparta','sphinx'];
@@ -271,6 +272,109 @@ test('untimed online Colosseum uses server time, rejects a late move and resumes
  assert.equal(resumed.state.duel,null);
  assert.equal(resumed.unit('c1'),undefined);
  assert.ok(resumed.unit('a8'));
- const next=await act(store,arena,{kind:'action',action:resumed.actions()[0]},b,opens+5100);
+ const settled=await getRoom(store,arena.id,opens+5100);
+ assert.equal(settled.revision,arena.revision+1);
+ const next=await act(store,settled,{kind:'action',action:resumed.actions()[0]},b,opens+5100);
  assert.equal(next.variant?.actions.at(-2)?.kind,'duel-timeout');
+});
+
+test('closed draft frees the remaining client without assigning a loss or admitting late guests',async()=>{
+ const {store,room}=await setup(['greece']);
+ const closed=await act(store,room,{kind:'leave'},b);
+ assert.equal(publicRoom(closed,now).closedBy,'b');
+ assert.equal(closed.rankChanges,undefined);
+ await assert.rejects(joinRoom(store,room.id,intruder,now+1));
+ await assert.rejects(act(store,closed,{kind:'pick',choice:'egypt'},b));
+});
+test('leaving during play is a resignation, including while a rematch is pending',async()=>{
+ let {store,room}=await setup();
+ room=await act(store,room,{kind:'rematch',mode:'loadouts'});
+ room=await act(store,room,{kind:'leave'},b);
+ assert.equal(room.resigned,'b');assert.equal(room.rematch,null);
+ assert.equal(room.closedBy,'b');
+});
+test('Sphinx expires without an answer or any action by the attacker',async()=>{
+ let {store,room}=await setup();
+ for(const [from,to,token] of [['e2','e4',w],['b8','c6',b],['f1','b5',w],['a7','a6',b],['b5','c6',w]])
+   room=await act(store,room,move(room,from,to),token);
+ assert.equal(nextDeadline(room),now+5000);
+ room=await settleClock(store,room,now+5000);
+ assert.equal(room.quiz,null);assert.equal(room.variant!.actions.length,5);
+ assert.equal(AbilityGame.restoreSave(room.variant!).unit('c6')?.owner,'b');
+ assert.equal((await settleClock(store,room,now+8000)).revision,room.revision);
+});
+test('all civilization pairs skip unconfigured skills when redrafting',async()=>{
+ for(const white of optionsAt([]))for(const black of optionsAt([white])){
+   const initial=confirmPick([white],black);
+   let picks=initial;
+   while(picks.length<8)picks=confirmPick(picks,optionsAt(picks)[0]);
+   const store=new MemoryRoomStore();
+   let room=await createRoom(store,w,now);room=await joinRoom(store,room.id,b,now);
+   room.colorsChosen=true;room.picks=picks;
+   room.variant=new AbilityGame(completeDraft(picks)!.loadouts).beginPlacement().save();
+   await store.swap(room,room.revision);
+   room=await act(store,room,{kind:'rematch',mode:'civilizations'});
+   room=await act(store,room,{kind:'rematch-answer',accept:true},b);
+   assert.deepEqual(room.picks,initial);
+   assert.equal(!!room.variant,initial.length===8);
+   assert.notDeepEqual(optionsAt(room.picks),['pending']);
+ }
+});
+test('automatic bans and picks alternate and respect scope and draft timer',async()=>{
+ for(const banScope of ['opponent','global'] as const){
+   let {store,room}=await setup([]);
+   room.rules={draft:'ban',banScope,banCount:5,minutes:0,increment:0};
+   await store.swap(room,room.revision);
+   let at=now;
+   for(let i=0;i<18&&!room.variant;i++){
+     at+=30000;
+     assert.equal(nextDeadline(room),at);
+     const rev=room.revision;
+     assert.equal((await settleClock(store,room,at-1)).revision,rev);
+     room=await settleClock(store,room,at);
+     assert.equal(room.revision,rev+1);
+   }
+   assert.ok(room.variant);assert.equal(room.bans?.length,10);
+   if(banScope==='global')assert.equal(new Set(room.bans).size,10);
+   for(const i of [0,1])assert.ok(!bannedForPick(room.bans!,i,room.rules).includes(room.picks[i]));
+ }
+});
+test('lost seat pauses draft and reconnecting gets a fresh selection clock',async()=>{
+ let {store,room}=await setup([]);
+ const missing={[room.seats.b!]:now};
+ room=await presence(store,room,missing,now);
+ assert.equal(publicRoom(room,now).disconnected?.b,now+60000);
+ assert.equal(publicRoom(room,now).draftUntil,undefined);
+ room=await settleClock(store,room,now+59000);
+ assert.equal(room.picks.length,0);
+ room=await presence(store,room,{},now+59000);
+ assert.equal(nextDeadline(room),now+89000);
+ room=await presence(store,room,{[room.seats.b!]:now+60000},now+60000);
+ room=await settleClock(store,room,now+120000);
+ assert.equal(room.closedBy,'b');assert.equal(room.resigned,null);
+});
+test('earliest clock or disconnect wins and cancels outstanding requests',async()=>{
+ for(const minutes of [0,1,3]){
+   let {store,room}=await setup();
+   room.variant=new AbilityGame(room.variant!.loadouts,undefined,{minutes,increment:0,draft:'standard'}).save();
+   room.identities={[room.seats.w!]:'white',[room.seats.b!]:'black'};
+   await store.swap(room,room.revision);
+   room=await act(store,room,{kind:'rematch',mode:'loadouts'});
+   room=await presence(store,room,{[room.seats.b!]:now+1000},now+1000);
+   room=await settleClock(store,room,now+200000);
+   assert.equal(room.rematch,null);
+   assert.equal(room.forfeited,minutes===1?undefined:'b');
+   assert.equal(room.rankChanges?.[minutes===1?'b':'w'],25);
+   const rev=room.revision;
+   assert.equal((await settleClock(store,room,now+300000)).revision,rev);
+ }
+});
+
+test('host deliberation does not consume draft time',async()=>{
+ const store=new MemoryRoomStore();
+ let room=await createRoom(store,w,now);
+ room=await joinRoom(store,room.id,b,now);
+ room=await act(store,room,{kind:'color',color:'w'},w,now+120000);
+ assert.equal(nextDeadline(room),now+150000);
+ assert.equal(room.picks.length,0);
 });

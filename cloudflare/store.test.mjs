@@ -252,3 +252,70 @@ test('both matched browsers receive the same public names and actual rating',asy
   assert.equal(first.room.profiles[first.color].points,100);
   assert.equal(second.room.profiles[second.color].name,'Rookie');
 });
+
+import {RoomLifecycle} from './lifecycle.js';
+import {nextDeadline} from '../server/rooms.ts';
+
+function mockRoomContext(){
+  const data=new Map();
+  let deadline=null;
+  return {storage:{
+    get:key=>structuredClone(data.get(key)),
+    put:(key,value)=>data.set(key,structuredClone(value)),
+    getAlarm:()=>deadline,setAlarm:ms=>{deadline=ms;},deleteAlarm:()=>{deadline=null;},
+  },getWebSockets:()=>[]};
+}
+
+test('hibernated room alarm settles a flag with both browsers gone once',async t=>{
+  const {store,close}=localPvp();t.after(close);
+  const a=ticket(1),b=ticket(2),now=Date.now();
+  let room=await createRoom(store,a,now,'host');
+  room=await joinRoom(store,room.id,b,now,'guest');
+  const play=async(token,command)=>{room=await commandRoom(store,room.id,token,room.revision,randomUUID(),command,now);};
+  await play(a,{kind:'color',color:'w',rules:{draft:'standard',minutes:1,increment:0}});
+  for(const [i,choice] of ['greece','egypt','olympics','sandstorm','hades','osiris','sparta','sphinx'].entries())
+    await play(i%2?b:a,{kind:'pick',choice});
+  const ctx=mockRoomContext();
+  async function wake(at){
+    ctx.storage.deleteAlarm();
+    const life=new RoomLifecycle(ctx,store);
+    return life.update(await life.load(room.id),at);
+  }
+  await wake(now);
+  assert.equal(ctx.storage.getAlarm(),now+15000);
+  const disconnected=await wake(now+15000);
+  assert.equal(publicRoom(disconnected,now+15000).disconnected.w,now+75000);
+  assert.equal(ctx.storage.getAlarm(),now+60000);
+  const ended=await wake(now+61000);
+  assert.equal(ended.variant.clocks.w,0);
+  assert.equal(ended.rankChanges.b,25);
+  assert.equal(ctx.storage.getAlarm(),null);
+  await wake(now+90000);
+  assert.equal((await store.leaderboard('guest')).self.win,1);
+});
+test('matched draft pauses for absent opponent, resumes, then closes without scoring',async t=>{
+  const {store,queue,close}=localPvp();t.after(close);
+  const now=Date.now(),a=ticket(3),b=ticket(4);
+  await queue('alice',a,'start',now);
+  const match=await queue('bob',b,'start',now);
+  const ctx=mockRoomContext();
+  const life=new RoomLifecycle(ctx,store);
+  let room=await life.load(match.room.id);
+  const side=match.color==='w'?'b':'w';
+  const keepAlive=async at=>{
+    await life.remember(tokenHash(b),at);
+    room=await life.update(room,at);
+  };
+  await keepAlive(now);
+  await keepAlive(now+16000);
+  assert.equal(publicRoom(room).disconnected[side],now+75000);
+  await life.remember(tokenHash(a),now+20000);
+  await keepAlive(now+20000);
+  assert.equal(nextDeadline(room),now+50000);
+  await keepAlive(now+36000);
+  await keepAlive(now+96000);
+  assert.equal(room.closedBy,side);
+  assert.equal(room.automatched,true);
+  assert.equal(room.variant,null);
+  assert.equal((await store.leaderboard('bob')).self,null);
+});

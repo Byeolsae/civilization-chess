@@ -21,6 +21,17 @@ function saved():Ticket|null{
     return /^[a-f0-9]{64}$/.test(data?.secret)?{...data,preferences:preferences(data.preferences)}:null;
   }catch{return null;}
 }
+function newTicket(prefs:Preferences):Ticket{
+  const secret=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+  return {secret,started:false,cancel:false,preferences:prefs};
+}
+export function restartSearch(){
+  try{
+    const prefs=preferences(JSON.parse(localStorage.getItem(prefKey)??'null'));
+    sessionStorage.setItem(key,JSON.stringify(newTicket(prefs)));
+    return true;
+  }catch{return false;}
+}
 export function hasRankSearch(){return saved()!==null;}
 
 export function useRankQueue(enter:(secret:string,room:RoomView,color:'w'|'b')=>void){
@@ -93,8 +104,7 @@ export function useRankQueue(enter:(secret:string,room:RoomView,color:'w'|'b')=>
   },[ticket]);
   function start(){
     if(ticket)return;
-    const secret=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
-    const next={secret,started:false,cancel:false,preferences:prefs};
+    const next=newTicket(prefs);
     try{sessionStorage.setItem(key,JSON.stringify(next));setError('');setTicket(next);}
     catch{setError('identity');}
   }

@@ -1,4 +1,9 @@
 {
+  "Opponent offline · {0}s": "対戦相手が切断 · 残り{0}秒",
+  "Auto-pick in {0}s": "自動選択まで{0}秒",
+  "Your opponent left the room.": "対戦相手が退出しました。",
+  "Your opponent left. Finding a new match.": "対戦相手が退出したため、新しい相手を探しています。",
+  "Reconnection time expired": "再接続の制限時間切れ",
   "Change photo": "写真を変更",
   "Restore default photo": "初期画像に戻す",
   "Publish photo": "写真を公開",

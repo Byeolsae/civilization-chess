@@ -38,3 +38,11 @@ Upstash REST and atomic EVAL documentation: https://upstash.com/docs/redis/featu
 Run `pnpm dev` with Node 24. The Vite plugin runs migrations against disposable in-memory SQLite. For matchmaking use separate browser profiles so each has a different ranking key. A restart clears local data.
 
 Run `pnpm test` and `pnpm build`. `tests/onlineRooms.test.ts` covers independent HTTP clients, seat takeover, concurrent joins/commands, stale revisions, retry deduplication, draft authorization, placement, move/skill validation, server clocks, resignation and Sphinx result forgery.
+
+## Online deadlines
+
+- Each ban, civilization or skill selection has 30 seconds. Auto-picks honor scope and prefer implemented options. A disconnected player pauses drafting. Reconnecting restarts the selection timer.
+- The production Durable Object tracks socket close events, five-second pings and HTTP fallback activity. Silence for 15 seconds is treated as disconnection when there is no explicit close. A seat then has 60 seconds to return. The match clock continues, and the first deadline decides the outcome.
+- Before play, departure closes the room without RP and the remaining automatic-match browser resumes searching with its saved preferences. During play, explicit departure resigns. Refreshing the same tab retains its token.
+- Server alarms resolve unanswered riddles, clock expiry and disconnections even when neither player polls. The local memory endpoint resolves game deadlines on requests and has no Durable Object presence monitoring.
+- Run `pnpm exec tsx cloudflare/smoke.mjs --deadlines` for reconnect, ping and auto-pick, or `pnpm exec tsx cloudflare/smoke.mjs --forfeit` for the full disconnect timeout. Both use private unranked production rooms.
