@@ -1,4 +1,4 @@
-import RankEmblem from './RankEmblem';
+import RankEmblem, { RankerEmblem } from './RankEmblem';
 import { RefreshCw } from 'lucide-react';
 import { formatMessage, translateUi as t, useLocale, localize } from './i18n';
 import { useLadder } from './rankClient';
@@ -15,7 +15,7 @@ export default function Leaderboard(){
   const {me,total,top}=data;
   return <section className="server-ladder">
     <header>
-      <strong>{t('내 순위')}　{me.position?'#'+me.position:'—'}　·　{me.points} RP</strong>
+      <strong>{t('내 순위')}　<RankerEmblem position={me.position}/>{me.position?'#'+me.position:'—'}　·　{me.points} RP</strong>
       <span><bdi>{me.name}</bdi> #{me.tag}　·　{formatMessage('전체 {0}명 · 상위 100명',[total])}</span>
       <button onClick={reload}><RefreshCw size={16}/> {t('순위 새로고침')}</button>
     </header>
@@ -28,7 +28,7 @@ export default function Leaderboard(){
         <tbody>{top.map(row=>{
           const index=tierIndex(row.points),tier=tiers[index];
           return <tr key={row.position} aria-current={row.position===me.position}>
-            <td>{row.position}</td><td>{row.name&&<bdi>{row.name} </bdi>}<small>#{row.tag}</small> {row.position===me.position&&text('나','You')}</td>
+            <td><RankerEmblem position={row.position}/>{row.position}</td><td>{row.name&&<bdi>{row.name} </bdi>}<small>#{row.tag}</small> {row.position===me.position&&text('나','You')}</td>
             <td style={{color:tier.color}}><RankEmblem index={index}/>{t(tier.name)}</td>
             <td>{row.win}</td><td>{row.draw}</td><td>{row.loss}</td><td>{row.points}</td>
           </tr>;

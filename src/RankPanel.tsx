@@ -1,5 +1,5 @@
 import { type CSSProperties } from 'react';
-import RankEmblem from './RankEmblem';
+import RankEmblem, { RankerEmblem } from './RankEmblem';
 import { useLadder } from './rankClient';
 import { rankPoints } from './ladder';
 import SystemNotice from './SystemNotice';
@@ -20,7 +20,7 @@ export default function RankPanel() {
     <div className="rank-info">
       <RankEmblem index={index}/>
       <div className="rank-data">
-        <div className="rank-caption"><span>{t('온라인 랭크')} {position && '#'+position}</span>
+        <div className="rank-caption"><span>{t('온라인 랭크')} <RankerEmblem position={position}/>{position && '#'+position}</span>
           <span>{formatMessage('{0}승 · {1}무 · {2}패',[stats.win,stats.draw,stats.loss])}</span>
         </div>
         <div className="rank-value"><strong>{t(tier.name)}</strong><span>{points} RP</span></div>

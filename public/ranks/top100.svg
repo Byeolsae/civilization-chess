@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -90 240 180">
+<defs>
+  <linearGradient id="ice" x2="0" y2="1">
+    <stop stop-color="#6ecaff"/><stop offset=".4" stop-color="#f6ffff"/>
+    <stop offset=".58" stop-color="#8eeaff"/><stop offset="1" stop-color="#3758dd"/>
+  </linearGradient>
+  <g id="blade">
+    <path d="M37 -19 78 -62 111 -62 76 -19Z M38 21 75 20 57 47 16 70Z" fill="url(#ice)" stroke="#0c1426" stroke-width="7"/>
+    <path d="M45 -23 80 -58 94 -58Z M43 25 68 24 28 59Z" fill="#fff" opacity=".65"/>
+  </g>
+</defs>
+<use href="#blade"/><use href="#blade" transform="scale(-1 1)"/>
+<path d="M0 -84 26 -18 98 0 26 18 0 84 -26 18 -98 0 -26 -18Z" fill="url(#ice)" stroke="#0c1426" stroke-width="8" stroke-linejoin="round"/>
+<path d="M0 -74V0L24 -15 83 0H0L-24 15 -83 0H0V74L24 15 0 0 -24 -15Z" fill="#2438a1" opacity=".45"/>
+<path d="M0 -34 22 0 0 34 -22 0Z" fill="#fff5c3" stroke="#101629" stroke-width="8"/>
+<path d="M0 -27 17 0 0 27 -17 0Z" fill="#ffca55"/><path d="M0 -27V0H-17Z" fill="white"/><path d="M0 27V0H17Z" fill="#b46b22"/>
+</svg>

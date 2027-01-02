@@ -24,6 +24,7 @@
 
 .rank-ladder li span {word-break:keep-all;overflow-wrap:anywhere}
 
+.ranker-emblem {width:2em;height:1.5em;object-fit:contain;vertical-align:middle;margin-right:.3em}
 .server-ladder {font-variant-numeric:tabular-nums}
 .server-ladder header {display:flex;align-items:center;gap:2vw;margin:1.6vh 0;font-size:1.8vh;color:#d4deed}
 .server-ladder header strong {color:#ffe1a3;font-size:2.4vh}

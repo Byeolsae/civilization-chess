@@ -1,8 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180">
-<g transform="translate(120 90) scale(1) translate(-120 -90)">
-<path fill="#87c7ce" d="M35 42 74 57 77 99 53 81Z M51 89 106 140 71 126Z"/><path fill="#defbfd" d="M35 42 74 58 74 68Z"/><path fill="#487888" d="M35 42 54 81 74 96Z"/><path fill="#c8f4ec" d="M61 22 92 44 78 51 71 47Z"/>
-<g transform="translate(240 0) scale(-1 1)"><path fill="#87c7ce" d="M35 42 74 57 77 99 53 81Z M51 89 106 140 71 126Z"/><path fill="#defbfd" d="M35 42 74 58 74 68Z"/><path fill="#487888" d="M35 42 54 81 74 96Z"/><path fill="#c8f4ec" d="M61 22 92 44 78 51 71 47Z"/></g>
-<path fill="#87c7ce" d="M120 45 84 62 84 76 112 86 115 108 120 114Z"/><path fill="#487888" d="M84 76 112 86 115 108 120 114 120 81Z"/><path fill="#defbfd" d="M84 62 120 45 120 51Z"/><path fill="#87c7ce" d="M84 86 104 94 105 123 84 105Z"/><path fill="#487888" d="M84 86 96 104 105 123 84 105Z"/><path fill="#defbfd" d="M84 86 104 94 104 99Z"/><path fill="#87c7ce" d="M120 126 111 118 111 132 120 141Z"/><path fill="#defbfd" d="M120 9 97 29 99 46 120 36Z"/><path fill="#487888" d="M120 9 97 29 120 26Z"/>
-<g transform="translate(240 0) scale(-1 1)"><path fill="#c8f4ec" d="M120 45 84 62 84 76 112 86 115 108 120 114Z"/><path fill="#87c7ce" d="M84 76 112 86 115 108 120 114 120 81Z"/><path fill="#c8f4ec" d="M84 62 120 45 120 51Z"/><path fill="#c8f4ec" d="M84 86 104 94 105 123 84 105Z"/><path fill="#87c7ce" d="M84 86 96 104 105 123 84 105Z"/><path fill="#c8f4ec" d="M84 86 104 94 104 99Z"/><path fill="#c8f4ec" d="M120 126 111 118 111 132 120 141Z"/><path fill="#c8f4ec" d="M120 9 97 29 99 46 120 36Z"/><path fill="#87c7ce" d="M120 9 97 29 120 26Z"/></g>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -90 240 180">
+<defs><linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#90ebe7"/><stop offset=".39" stop-color="#f1ffff"/>
+      <stop offset=".53" stop-color="#90ebe7"/><stop offset="1" stop-color="#33778b"/>
+    </linearGradient><linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ffce54"/><stop offset=".39" stop-color="#fffbcf"/>
+      <stop offset=".53" stop-color="#ffce54"/><stop offset="1" stop-color="#a75c13"/>
+    </linearGradient></defs>
+<g transform="translate(0 -2)">
+<polygon points="49,-18 82,-46 73,8 23,49 45,12" fill="#101019" stroke="#101019" stroke-width="10" stroke-linejoin="round"/><polygon points="49,-18 82,-46 73,8 23,49 45,12" fill="url(#steel)" stroke="#fff9" stroke-width="3" stroke-linejoin="round"/><polygon points="49,-18 82,-46 73,8 23,49 45,12" fill="none" stroke="#fff7" stroke-width="1.5" stroke-linejoin="round"/><polygon points="49,-18 82,-46 45,12" fill="#fff5" stroke="#fff5" stroke-width="0" stroke-linejoin="round"/><g transform="scale(-1 1)"><polygon points="49,-18 82,-46 73,8 23,49 45,12" fill="#101019" stroke="#101019" stroke-width="10" stroke-linejoin="round"/><polygon points="49,-18 82,-46 73,8 23,49 45,12" fill="url(#steel)" stroke="#fff9" stroke-width="3" stroke-linejoin="round"/><polygon points="49,-18 82,-46 73,8 23,49 45,12" fill="none" stroke="#fff7" stroke-width="1.5" stroke-linejoin="round"/><polygon points="49,-18 82,-46 45,12" fill="#fff5" stroke="#fff5" stroke-width="0" stroke-linejoin="round"/></g>
+<polygon points="0,-54 38,-23 34,14 0,58 -34,14 -38,-23" fill="#101019" stroke="#101019" stroke-width="10" stroke-linejoin="round"/><polygon points="0,-54 38,-23 34,14 0,58 -34,14 -38,-23" fill="url(#steel)" stroke="#fff9" stroke-width="3" stroke-linejoin="round"/><polygon points="0,-54 38,-23 34,14 0,58 -34,14 -38,-23" fill="none" stroke="#fff7" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="0,-54 38,-23 34,14 0,58" fill="#16153230" stroke="#16153230" stroke-width="0" stroke-linejoin="round"/>
+<polygon points="34,14 0,58 -34,14 0,39" fill="#12142955" stroke="#12142955" stroke-width="0" stroke-linejoin="round"/>
+<polygon points="-38,-23 0,-54 38,-23 0,-3" fill="#fff6" stroke="#fff6" stroke-width="0" stroke-linejoin="round"/><polygon points="0,-21 14,0 0,25 -14,0" fill="#101019" stroke="#101019" stroke-width="10" stroke-linejoin="round"/><polygon points="0,-21 14,0 0,25 -14,0" fill="url(#steel)" stroke="#fff9" stroke-width="3" stroke-linejoin="round"/><polygon points="0,-21 14,0 0,25 -14,0" fill="none" stroke="#fff7" stroke-width="1.5" stroke-linejoin="round"/><polygon points="0,-21 14,0 0,25" fill="#14172d66" stroke="#14172d66" stroke-width="0" stroke-linejoin="round"/><polygon points="0,-21 0,0 -14,0" fill="#fffb" stroke="#fffb" stroke-width="0" stroke-linejoin="round"/>
+</g></svg>
