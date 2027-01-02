@@ -120,3 +120,54 @@
 }
 @keyframes standard-lower {from{opacity:0;transform:translateY(-28%)}}
 @keyframes laurel-unfold {from{opacity:0;transform:rotate(-18deg) scale(.8)}}
+
+/* Leave the two banners and the action row anchored during settlement. */
+.victory-scene[data-scored=true] .victory-content {padding-bottom:13vh}
+.victory-scene[data-scored=true] .victory-crest {height:350px}
+.victory-scene[data-scored=true] .victory-score {margin-top:12px;font-size:54px}
+.victory-scene[data-scored=true] .victory-summary p {margin:16px 0 6px}
+.result-rank {
+  --travel:1;
+  width:750px;margin-top:42px;padding:22px 10px 0;
+  display:grid;grid-template-columns:172px 1fr;align-items:center;gap:26px;
+  position:relative;text-align:left;font-variant-numeric:tabular-nums;
+}
+.result-rank::before {
+  content:"";position:absolute;inset:0 0 auto;height:1px;
+  background:linear-gradient(90deg,transparent,var(--metal) 45%,var(--metal) 55%,transparent);opacity:.55;
+}
+.result-rank[data-direction=down] {--travel:-1}
+.result-badge {position:relative;display:grid;place-items:center}
+.result-badge .rank-emblem {display:block;width:172px;height:129px}
+.result-tier,.result-points {display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:1.2}
+.result-tier {color:var(--tier);font-weight:700;font-size:30px}
+.result-tier b {display:flex;align-items:center;gap:6px;color:var(--delta);font-size:25px;white-space:nowrap}
+.result-tier svg {width:32px;height:32px}
+.result-track {position:relative;background:#d1dcfa26;height:9px;margin:17px 0 12px}
+.result-track i {display:block;height:100%;background:var(--tier);transform-origin:left}
+.result-track::after {
+  content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#0b1422aa calc(10% - 2px) 10%);
+}
+.result-points strong {font-size:33px;color:#fff4db}
+.result-points b {font-size:29px;color:var(--delta)}
+@media(prefers-reduced-motion:no-preference) {
+  .result-rank {animation:result-rise .4s .35s both}
+  .result-rank[data-exiting=true] .rank-emblem {animation:rank-depart .2s ease-in both}
+  .result-rank[data-revealed=true] .rank-emblem {animation:rank-arrive .6s cubic-bezier(.15,.82,.22,1) both}
+  .result-rank[data-revealed=true] .result-tier {animation:rank-caption-in .42s ease-out both}
+  .result-rank[data-revealed=true] .result-badge::after {
+    content:"";position:absolute;width:82px;height:82px;transform:rotate(45deg);
+    border:2px solid var(--tier);animation:rank-pulse .62s ease-out both;
+  }
+}
+@keyframes rank-depart {
+  to {opacity:0;transform:translateY(calc(-26px * var(--travel))) scale(.82)}
+}
+@keyframes rank-arrive {
+  0% {opacity:0;transform:translateY(calc(50px * var(--travel))) scale(.7)}
+  60% {opacity:1;transform:translateY(calc(-6px * var(--travel))) scale(1.13)}
+  100% {transform:none}
+}
+@keyframes rank-caption-in {from {opacity:0;transform:translateY(calc(16px * var(--travel)))}}
+@keyframes rank-pulse {from {opacity:.85;scale:.65}to {opacity:0;scale:1.65}}

@@ -39,3 +39,32 @@ test('All ten ranks have localized names and the top rank keeps both titles',()=
   assert.equal(rankHistory(wins).index,1);
   assert.equal(rankHistory([...wins,game(4,'w')]).index,0);
 });
+
+import { rankFrame, revealAt, finishAt } from '../src/rankTransition';
+
+test('online settlement carries excess points across promotion and demotion',()=>{
+  const up={points:110,change:25},down={points:90,change:-20};
+  assert.equal(rankFrame(up,0).display,85);
+  assert.equal(rankFrame(up,revealAt-1).fill,1);
+  assert.equal(rankFrame(up,revealAt).fill,0);
+  assert.equal(rankFrame(up,finishAt).fill,.1);
+  assert.equal(rankFrame(up,finishAt).direction,'up');
+  assert.equal(rankFrame(down,0).index,1);
+  assert.equal(rankFrame(down,revealAt-1).fill,0);
+  assert.equal(rankFrame(down,revealAt).fill,1);
+  assert.equal(rankFrame(down,finishAt).fill,.9);
+  assert.equal(rankFrame(down,finishAt).direction,'down');
+});
+test('RP animation handles exact thresholds, capped losses, draws and the final tier',()=>{
+  for(const [points,change] of [[100,25],[99,-1],[0,-7],[0,0],[100,0],[920,25],[1020,-20],[890,-20]]){
+    const result={points,change};
+    assert.equal(rankFrame(result,0).display,points-change);
+    assert.equal(rankFrame(result,finishAt).display,points);
+    assert.equal(rankFrame(result,finishAt).index,tierIndex(points));
+    for(let ms=0;ms<=finishAt;ms+=25){
+      const frame=rankFrame(result,ms);
+      assert.ok(frame.fill>=0&&frame.fill<=1);
+      if(!change)assert.equal(frame.direction,'same');
+    }
+  }
+});

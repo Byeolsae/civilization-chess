@@ -8,6 +8,8 @@ import { civilizationMedia } from './civilizationMedia';
 import type { Players } from './game';
 import { categories, skills, type Loadouts } from './draft';
 import SkillSymbol from './SkillSymbol';
+import RankResultScene from './RankResultScene';
+import type { RankResult } from './rankTransition';
 import './victoryScene.css';
 
 function LaurelBranches() {
@@ -28,12 +30,13 @@ function LaurelBranches() {
   </svg>;
 }
 
-export default function VictoryScene({ notice, winner, players, detail, onNew, onAnalyze, perspective, delay=0, actions, completed, loadouts }: {
+export default function VictoryScene({ rankResult, notice, winner, players, detail, onNew, onAnalyze, perspective, delay=0, actions, completed, loadouts }: {
   winner: Color | null; players: Players; perspective?: Color; delay?:number; detail: string;
-  notice?: React.ReactNode; actions: number; completed: number; loadouts: Loadouts | null; onAnalyze?: () => void; onNew: () => void;
+  rankResult?: RankResult; notice?: React.ReactNode; actions: number; completed: number; loadouts: Loadouts | null; onAnalyze?: () => void; onNew: () => void;
 }) {
   const ko = useLocale() === 'ko';
   const dialog = useRef<HTMLDialogElement>(null);
+  const [visible,setVisible]=useState(false);
   const [dismissed, setDismissed] = useState(false);
   const result = !winner ? 'draw' : perspective && winner !== perspective ? 'defeat' : 'victory';
   const Icon = result==='draw' ? Handshake : result==='defeat' ? Swords : Crown;
@@ -47,14 +50,15 @@ export default function VictoryScene({ notice, winner, players, detail, onNew, o
   useEffect(() => {
     const element = dialog.current;
     const previous = document.activeElement as HTMLElement | null;
+    const show=()=>{element?.showModal();setVisible(true);};
     const timer=delay && !matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? setTimeout(()=>element?.showModal(),delay):undefined;
-    if(timer===undefined)element?.showModal();
+      ? setTimeout(show,delay):undefined;
+    if(timer===undefined)show();
     return () => { clearTimeout(timer); element?.close(); previous?.focus(); };
   }, [delay]);
   const close = () => { dialog.current?.close(); setDismissed(true); };
   if (dismissed) return null;
-  return <dialog ref={dialog} className="victory-scene" data-result={result}
+  return <dialog ref={dialog} className="victory-scene" data-result={result} data-scored={!!rankResult}
     aria-labelledby="victory-heading" aria-describedby="victory-detail" onCancel={event => { event.preventDefault(); close(); }}>
     <div className="victory-content">
       <button className="victory-close" onClick={close} aria-label={translateUi("승패 연출 닫고 보드 보기")}><X size={36}/></button>
@@ -97,6 +101,7 @@ export default function VictoryScene({ notice, winner, players, detail, onNew, o
         <div className="victory-score">{!winner?'½  –  ½':winner==='w'?'1  –  0':'0  –  1'}</div>
         <p id="victory-detail">{translateUi(detail)}</p>
         <small>{ko?`총 ${actions}수 · ${completed}턴 완료`:moveCount(actions)+' · '+moveCount(completed,true)}</small>
+        {visible&&rankResult&&<RankResultScene result={rankResult} key={rankResult.points+':'+rankResult.change}/>}
       </div>
       {notice}
       <div className="victory-actions">
