@@ -1,6 +1,9 @@
+import { translateUi as t } from './i18n';
+
 export function RankerEmblem({position}:{position:number|null}) {
   if (position === null || position < 1 || position > 100) return null;
-  return <img className="ranker-emblem" alt="TOP 100" title="TOP 100" draggable={false}
+  const label = t('상위 100명');
+  return <img className="ranker-emblem" alt={label} title={label} draggable={false}
     src="/ranks/top100.svg" width="240" height="180"/>;
 }
 
