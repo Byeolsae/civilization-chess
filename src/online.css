@@ -49,6 +49,12 @@
 .online-draft.home-draft-stage .draft-screen.draft-selection-room {width:100%;max-width:none;margin:0}
 .online-draft.home-draft-stage:has(.draft-selection-room) {width:90vw}
 
+.public-photo{width:1.85em;height:1.85em;object-fit:cover;border-radius:50%;flex:none;vertical-align:middle}
+.server-ladder .public-photo{margin-inline-end:.55em}
+.waiting-pennant:has(.public-photo)>svg{display:none}
+.waiting-pennant .public-photo{width:10vh;height:10vh;margin:2.8vh 0 2vh}
+.draft-players .online-identity:has(.public-photo){display:grid;grid-template-columns:auto 1fr;column-gap:.6em}
+.draft-players .public-photo{grid-row:span 2;align-self:center}
 .online-identity {
   display:flex;align-items:center;gap:.55em;min-width:0;
   font-size:15px;line-height:1.2;color:#fff4df;white-space:nowrap;

@@ -180,6 +180,43 @@ test('browser names change publicly without transferring tags or rank',async t=>
   assert.deepEqual(await (await request(1)).json(),before);
 });
 
+test('public thumbnails follow the browser, never expose original bytes in rooms, and can be removed',async t=>{
+  const {store,close}=localPvp(); t.after(close);
+  const server=createServer(roomHandler(store));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const url='http://127.0.0.1:'+server.address().port+'/api/pvp';
+  const headers={Authorization:'Bearer '+ticket(1),'Content-Type':'application/json'};
+  const change=image=>fetch(url,{method:'POST',headers,body:JSON.stringify({kind:'photo',image})});
+  const host=tokenHash('ladder:'+ticket(1)),guest=tokenHash('ladder:'+ticket(2));
+  const seed=await createRoom(store,ticket(8));
+  await store.swap({...seed,revision:1},0,[{id:host,previous:null,next:{points:25,win:1,loss:0,draw:0}}]);
+  // Synthetic RIFF header for transport and dimension checks, not a decoded image.
+  const frame=Buffer.from('524946461600000057454250565038200a0000001000009d012a60006000','hex');
+  const image=frame.toString('base64');
+  const {photo}=await (await change(image)).json();
+  assert.ok(photo);
+  assert.equal((await change('data:image/svg+xml,test')).status,400);
+  frame[26]=97;
+  assert.equal((await change(frame.toString('base64'))).status,400);
+  const load=()=>fetch(url+'?ladder=1',{headers}).then(r=>r.json());
+  assert.equal((await load()).top[0].photo,photo);
+  const room=await createRoom(store,ticket(3),Date.now(),host);
+  const view=publicRoom(await joinRoom(store,room.id,ticket(4),Date.now(),guest));
+  assert.equal(view.profiles.w.photo,photo);
+  assert.equal(view.profiles.b.photo,undefined);
+  assert.ok(!JSON.stringify(view).includes(image));
+  const download=await fetch(url+'?photo='+photo);
+  assert.equal(download.headers.get('content-type'),'image/webp');
+  assert.equal(Buffer.from(await download.arrayBuffer()).toString('base64'),image);
+  const replacement=await (await change(image)).json();
+  assert.notEqual(replacement.photo,photo);
+  assert.equal((await fetch(url+'?photo='+photo)).status,404);
+  assert.equal((await change(null)).status,200);
+  assert.equal((await load()).me.photo,undefined);
+  assert.equal((await fetch(url+'?photo='+replacement.photo)).status,404);
+});
+
 test('invited profiles follow the seat through color swaps, scoring and reconnects',async t=>{
   const {store,close}=localPvp(); t.after(close);
   const a=ticket(1),b=ticket(2),host=tokenHash('host'),guest=tokenHash('guest');

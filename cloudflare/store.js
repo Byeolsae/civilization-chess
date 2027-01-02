@@ -35,13 +35,14 @@ export class D1Store {
 
   async profiles(ids) {
     const {results}=await this.db.prepare(`
-      SELECT a.value AS id,p.name,coalesce(r.points,0) AS points
+      SELECT a.value AS id,p.name,f.photo,coalesce(r.points,0) AS points
       FROM json_each(?) a
       LEFT JOIN browser_profiles p ON p.id=a.value
+      LEFT JOIN profile_photos f ON f.id=a.value
       LEFT JOIN ratings r ON r.id=a.value
     `).bind(JSON.stringify(ids)).all();
-    return new Map(results.map(({id,name,points})=>[id,{
-      tag:id.slice(0,10).toUpperCase(),points,...(name?{name}:{})
+    return new Map(results.map(({id,name,points,photo})=>[id,{
+      tag:id.slice(0,10).toUpperCase(),points,...(name?{name}:{}),...(photo?{photo}:{})
     }]));
   }
 
@@ -50,19 +51,32 @@ export class D1Store {
     else await this.db.prepare('INSERT INTO browser_profiles(id,name) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name').bind(id,name).run();
   }
 
+  async setPhoto(id,photo,image) {
+    if(photo===null)await this.db.prepare('DELETE FROM profile_photos WHERE id=?').bind(id).run();
+    else await this.db.prepare('INSERT INTO profile_photos(id,photo,image) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET photo=excluded.photo,image=excluded.image').bind(id,photo,image).run();
+  }
+
+  async getPhoto(photo) {
+    const row=await this.db.prepare('SELECT image FROM profile_photos WHERE photo=?').bind(photo).first();
+    return row?.image??null;
+  }
+
   async leaderboard(id) {
     const [count, mine, top, profile] = await this.db.batch([
       this.db.prepare('SELECT count(*) AS total FROM ratings'),
       this.db.prepare(`SELECT stats, 1 + (SELECT count(*) FROM ratings
         WHERE (points,id) > (me.points,me.id)) AS position FROM ratings AS me WHERE id=?`).bind(id),
-      this.db.prepare(`SELECT r.id,r.stats,p.name FROM ratings r LEFT JOIN browser_profiles p ON p.id=r.id
+      this.db.prepare(`SELECT r.id,r.stats,p.name,f.photo FROM ratings r LEFT JOIN browser_profiles p ON p.id=r.id
+        LEFT JOIN profile_photos f ON f.id=r.id
         ORDER BY r.points DESC,r.id DESC LIMIT ?`).bind(limit),
-      this.db.prepare('SELECT name FROM browser_profiles WHERE id=?').bind(id)
+      this.db.prepare('SELECT (SELECT name FROM browser_profiles WHERE id=?) AS name,(SELECT photo FROM profile_photos WHERE id=?) AS photo').bind(id,id)
     ]);
     const row = mine.results[0];
     const names=new Map(top.results.filter(r=>r.name).map(r=>[r.id,r.name]));
-    if(profile.results[0])names.set(id,profile.results[0].name);
-    return {names,total: count.results[0].total, position: row?.position ?? null,
+    const photos=new Map(top.results.filter(r=>r.photo).map(r=>[r.id,r.photo]));
+    if(profile.results[0]?.name)names.set(id,profile.results[0].name);
+    if(profile.results[0]?.photo)photos.set(id,profile.results[0].photo);
+    return {names,photos,total: count.results[0].total, position: row?.position ?? null,
       self: row ? JSON.parse(row.stats) : null,
       rows: top.results.map(r => [r.id,JSON.parse(r.stats)])};
   }

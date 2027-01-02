@@ -1,3 +1,4 @@
+import {readPhoto,savePhoto} from '../server/profilePhotos.js';
 import { profileName } from '../src/profileName.js';
 import { DurableObject } from 'cloudflare:workers';
 import { D1Store } from './store.js';
@@ -57,6 +58,10 @@ export default {
         if (query.get('health')==='d1') await env.DB.prepare('SELECT id FROM rooms LIMIT 1').first();
         return json({configured:true,region:detectRegion(req.cf),storage:'d1',connected:query.get('health')==='d1'?true:undefined});
       }
+      if (!socket && req.method==='GET' && query.has('photo')) {
+        const image=await readPhoto(store,query.get('photo'));
+        return image?new Response(image,{headers:{...headers,'Content-Type':'image/webp','X-Content-Type-Options':'nosniff'}}):json({},404);
+      }
       const token=socket ? null : auth(req);
       if (!socket && req.method==='GET' && query.has('ladder')) {
         const id=tokenHash('ladder:'+token);
@@ -68,6 +73,11 @@ export default {
         const body=await req.clone().json();
         if (!body) return json({error:'잘못된 요청입니다.'},400);
         if ((['create','join'].includes(body.kind)||body.kind==='queue'&&body.action==='start') && !(await env.ENTRY_LIMIT.limit({key})).success) throw busy();
+        if(body.kind==='photo'){
+          if(!(await env.ENTRY_LIMIT.limit({key})).success)throw busy();
+          const {status,photo}=await savePhoto(store,tokenHash('ladder:'+token),body.image);
+          return json({photo},status);
+        }
         if(body.kind==='profile'){
           if(!(await env.ENTRY_LIMIT.limit({key})).success)throw busy();
           const name=profileName(body.name);

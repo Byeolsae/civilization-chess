@@ -1,7 +1,9 @@
 {
   "Change photo": "写真を変更",
   "Restore default photo": "初期画像に戻す",
-  "Could not save your photo. Check the JPG, PNG or WebP file and your browser storage.": "写真を保存できませんでした。画像の形式とブラウザの空き容量をご確認ください。",
+  "Publish photo": "写真を公開",
+  "New and published photos appear on the global leaderboard and in online matches.": "新しく選んだ写真や公開した写真は、世界ランキングとオンライン対戦に表示されます。",
+  "Could not save your photo. Check the image format and your connection.": "写真を保存できませんでした。画像の形式と接続状態をご確認ください。",
   "Top 100": "上位100人",
   "Tier up": "昇格",
   "Tier down": "降格",

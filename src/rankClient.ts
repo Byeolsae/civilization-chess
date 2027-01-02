@@ -24,6 +24,16 @@ export async function publishName(name:string){
   localStorage.setItem(profileKey,name);
 }
 
+export async function publishPhoto(image:string|null) {
+  const response=await fetch(api,{
+    method:'POST',headers:{Authorization:'Bearer '+identity(),'Content-Type':'application/json'},
+    body:JSON.stringify({kind:'photo',image}),signal:AbortSignal.timeout(12000),
+  });
+  if(!response.ok)throw Error();
+  const {photo}=await response.json();
+  if(image ? typeof photo!=='string' : photo!==null)throw Error();
+}
+
 export function rankHeaders():Record<string,string> {
   try {return {'X-Rank-Key':identity()};}
   catch {return {};} // Storage disabled: the room can still be played unranked.

@@ -1,7 +1,9 @@
 {
   "Change photo": "Foto ändern",
   "Restore default photo": "Standardbild wiederherstellen",
-  "Could not save your photo. Check the JPG, PNG or WebP file and your browser storage.": "Das Foto konnte nicht gespeichert werden. Prüfen Sie die JPG-, PNG- oder WebP-Datei und den verfügbaren Browserspeicher.",
+  "Publish photo": "Foto veröffentlichen",
+  "New and published photos appear on the global leaderboard and in online matches.": "Neue und veröffentlichte Fotos erscheinen in der globalen Rangliste und in Online-Partien.",
+  "Could not save your photo. Check the image format and your connection.": "Das Foto konnte nicht gespeichert werden. Prüfen Sie das Bildformat und Ihre Verbindung.",
   "Top 100": "Top 100",
   "Tier up": "Aufstieg",
   "Tier down": "Abstieg",

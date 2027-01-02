@@ -1,3 +1,4 @@
+import {PublicPhoto} from './ProfilePhoto';
 import RankEmblem from './RankEmblem';
 import SystemNotice, { RecoveryNotice } from './SystemNotice';
 import { ArrowLeft, KeyRound, Castle, Check, Copy, Crown, Link2, Users, Swords, Clock3, LogOut, X, Wifi, WifiOff } from 'lucide-react';
@@ -22,7 +23,7 @@ export function OnlineIdentity({player}:{player:OnlinePlayer}){
   const label=translateUi(tier.name);
   const name=player.name||'#'+player.tag;
   return <div className="online-identity" title={[name,player.name&&'#'+player.tag,label,player.points+' RP'].filter(Boolean).join(' · ')}>
-    <bdi>{name}</bdi>
+    <PublicPhoto photo={player.photo}/><bdi>{name}</bdi>
     <em style={{color:tier.color}}><RankEmblem index={index}/>{label}</em>
   </div>;
 }

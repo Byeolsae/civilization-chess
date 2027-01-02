@@ -1,3 +1,4 @@
+import {PublicPhoto} from './ProfilePhoto';
 import RankEmblem, { RankerEmblem } from './RankEmblem';
 import { RefreshCw } from 'lucide-react';
 import { formatMessage, translateUi as t, useLocale, localize } from './i18n';
@@ -6,9 +7,9 @@ import { tiers, tierIndex } from './rank';
 import SystemNotice from './SystemNotice';
 import './rank.css';
 
-function RankingName({name,tag}:{name?:string;tag:string}) {
-  return name ? <><bdi className="ranking-name">{name}</bdi> <small className="ranking-tag">#{tag}</small></>
-    : <bdi>#{tag}</bdi>;
+function RankingName({name,tag,photo}:{name?:string;tag:string;photo?:string}) {
+  return <><PublicPhoto photo={photo}/>{name ? <><bdi className="ranking-name">{name}</bdi> <small className="ranking-tag">#{tag}</small></>
+    : <bdi>#{tag}</bdi>}</>;
 }
 
 export default function Leaderboard(){

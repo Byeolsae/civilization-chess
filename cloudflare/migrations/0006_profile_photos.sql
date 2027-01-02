@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS profile_photos (
+  id TEXT PRIMARY KEY,
+  photo TEXT NOT NULL UNIQUE,
+  image TEXT NOT NULL CHECK(length(image) BETWEEN 40 AND 11000)
+);

@@ -1,3 +1,4 @@
+import {readPhoto,savePhoto} from '../server/profilePhotos.js';
 import { profileName } from '../src/profileName.js';
 import { publicLadder } from '../server/ranking.js';
 import { cloudApi } from '../src/onlineEndpoint.js';
@@ -18,6 +19,12 @@ export function roomHandler(injected?:RoomStore,queue?:QueueHandler){return asyn
  if(!store)throw new RoomError(503,'온라인 서버 준비 중입니다. 방 저장소 연결 후 이용할 수 있어요.');
  if(!['GET','POST'].includes(req.method??''))throw new RoomError(405,'지원하지 않는 요청입니다.');
  const origin=req.headers.origin;if(origin&&new URL(origin).host!==req.headers.host)throw new RoomError(403,'다른 사이트에서는 요청할 수 없습니다.');
+ if(req.method==='GET'&&url.searchParams.has('photo')){
+   if(!('getPhoto' in store)){send(503,{});return;}
+   const image=await readPhoto(store,url.searchParams.get('photo')!);
+   if(!image){send(404,{});return;}
+   res.setHeader('Content-Type','image/webp');res.setHeader('X-Content-Type-Options','nosniff');res.end(image);return;
+ }
  const token=(req.headers.authorization??'').replace(/^Bearer /,'');checkedToken(token);
  if(store instanceof RedisRoomStore){const ip=String(req.headers['x-forwarded-for']??'unknown').split(',')[0];await store.rate(tokenHash(ip),240);}
  if(req.method==='GET' && url.searchParams.has('ladder')){
@@ -30,6 +37,11 @@ export function roomHandler(injected?:RoomStore,queue?:QueueHandler){return asyn
  const body=typeof raw==='string'?JSON.parse(raw):raw as any;
  if(!body||JSON.stringify(body).length>12000)throw new RoomError(400,'잘못된 요청입니다.');
  if(store instanceof RedisRoomStore&&['create','join'].includes(body.kind))await store.rate('entry:'+tokenHash(String(req.headers['x-forwarded-for']??'unknown')),20);
+ if(body.kind==='photo'){
+   if(!('setPhoto' in store)){send(503,{});return;}
+   const {status,photo}=await savePhoto(store,tokenHash('ladder:'+token),body.image);
+   send(status,{photo});return;
+ }
  if(body.kind==='profile'){
    if(!("setProfileName" in store)||!store.setProfileName){send(503,{});return;}
    const name=profileName(body.name);
